@@ -271,3 +271,509 @@ T.Savage = {
         "Feathers everywhere. Hold still.",
     },
 }
+
+---------------------------------------------------------------------------
+-- Friendly ribbing: the Taunt button, keybind or /mono taunt with a player of your own side
+-- (or your duel opponent) targeted. Good-natured, never cruel: the kind of thing you say to a
+-- friend across the campfire. Any + the target's race + the target's class.
+-- Comeback: said by a Monologue user who was just ribbed (on their next key press).
+---------------------------------------------------------------------------
+
+T.Friendly = {
+    Any = {
+        "You fight like you're still reading the manual.",
+        "I've seen scarier things in my porridge.",
+        "Nice armour. Did it come free with a drink?",
+        "If you're the cavalry, we're in trouble.",
+        "You look like you've lost a fight with a hedge.",
+        "Stand up straight. You're embarrassing the rest of us.",
+        "Remind me, what is it you actually do in a fight?",
+        "I'd tell you to watch my back, but I've seen your aim.",
+        "Brave words from someone who ran from a kobold.",
+        "You've got the look of somebody who's lost again.",
+        "I've met bears with better manners.",
+        "If I wanted advice, I'd ask a murloc.",
+    },
+    Races = {
+        Human = {
+            "Humans. Always in a hurry, never on time.",
+            "Is that a moustache, or did something crawl onto your lip?",
+            "Another farm boy who thinks he's a knight.",
+            "Stormwind's finest. Heaven help us.",
+            "You lot build a castle, then argue about who owns it.",
+            "Don't worry, the guards will rescue you. Eventually.",
+        },
+        Dwarf = {
+            "Can you see over the counter, or should I order for you?",
+            "Is that a beard, or did a badger fall asleep on your face?",
+            "Mind your head. Oh, wait. You'll never need to.",
+            "Do you sleep in that armour, or just the ale?",
+            "Shorter than I remembered. Louder, too.",
+            "Have you ever finished a sentence without mentioning ale?",
+        },
+        Gnome = {
+            "I nearly stepped on you. Again.",
+            "Does that contraption do anything, or just make noise?",
+            "Speak up, I can't hear you from up here.",
+            "Did you build that hat, or did it build you?",
+            "Is it true your city is still glowing?",
+            "Careful, little one. Somebody might mistake you for a footstool.",
+        },
+        NightElf = {
+            "Ten thousand years old and still can't find the inn.",
+            "Do you ever stop glowing, or is that a condition?",
+            "Can those ears hear Ironforge from here?",
+            "You walk like you're above it all. Literally, in your case.",
+            "Hug a tree for me. I know you were going to anyway.",
+            "Purple suits you. Everything's purple on you, though.",
+        },
+        Orc = {
+            "Is that your thinking face or your angry face? I can't tell.",
+            "Do you ever talk without shouting?",
+            "Lok'tar yourself. Then sit down.",
+            "You've got a tusk out of place. Never mind, it's all of them.",
+            "Strong arms, slow feet. Classic.",
+            "I've heard boars with better table manners.",
+        },
+        Scourge = {
+            "You've got something on your face. Oh, that's your face.",
+            "Is that your arm, or did you borrow one?",
+            "You smell like a cellar that's given up.",
+            "Don't laugh too hard, your jaw might fall off.",
+            "Pale and bony. Have you tried eating something?",
+            "You're looking lively. For a corpse.",
+        },
+        Tauren = {
+            "Mind the doorframe. All of them.",
+            "Do you graze, or is that rude to ask?",
+            "Every time you sit down, the floor files a complaint.",
+            "Big as a barn and twice as gentle. It's unsettling.",
+            "I've seen you eat. The grass was afraid.",
+            "Careful with the bells. Somebody might think it's supper time.",
+        },
+        Troll = {
+            "Stand up straight, you look like a question mark.",
+            "Those tusks need a trim.",
+            "Is that hair, or a bird's nest with ambitions?",
+            "You regenerate. Why do you always look so tired?",
+            "Long arms, long legs, short patience.",
+            "Do you ever stop slouching?",
+        },
+        Skyborne = {
+            "Up in the clouds again, are we?",
+            "Come down to visit the rest of us?",
+            "Nice wings. Shame about the landing.",
+            "Do you look down on everyone, or just me?",
+            "Back to earth, feather-brain.",
+            "Did the wind blow you in, or did you mean to come?",
+        },
+    },
+    Classes = {
+        WARRIOR = { "Hit it harder. That's your whole plan, isn't it?", "All muscle, no map.", "Another warrior. Who's going to do the thinking?", "You've got the subtlety of a falling anvil." },
+        PALADIN = { "Do you ever stop shining?", "The Light called. It wants a break from you.", "Bubble up and run, is it?", "Holy, shiny and slightly smug." },
+        HUNTER = { "Your pet does all the work, doesn't it?", "Need more arrows, or more aim?", "I've seen your pet's manners. They're better than yours.", "Shoot first, think never." },
+        ROGUE = { "Stand where I can see you. Please.", "Count my coins. Go on, I'll wait.", "Lurking again? We can all see you.", "Do you own a single thing you paid for?" },
+        PRIEST = { "Heal me. Oh, you'd rather pray? Fine.", "You're the reason I keep dying, you know.", "Do you ever get your robes dirty?", "Forgive me for this one." },
+        SHAMAN = { "Talk to rocks much?", "Put the totems away, nobody's impressed.", "The spirits must be bored by now.", "Rain dance again? It never works." },
+        MAGE = { "Conjure me a drink. Water again? Thrilling.", "Read a lot of books, do we?", "One stiff breeze and you're done for.", "Nice robe. Very floaty." },
+        WARLOCK = { "Your imp has better manners than you.", "Smells like sulphur over here.", "Who did you sell your soul to, and was it worth it?", "Dark and broody. How original." },
+        DRUID = { "Pick a shape and stick to it.", "Are you a bear today, or a tree?", "Did you just moo at me?", "You've got leaves in your hair. Again." },
+    },
+    Comeback = {
+        "Big words. Let's see the big deeds.",
+        "I've been insulted by better.",
+        "Funny. Did you practise that in the mirror?",
+        "Said the one who got lost on the way to the inn.",
+        "Keep talking. I'm writing it all down.",
+        "Cheeky. You'll pay for that one.",
+        "And yet I'm still the one carrying you.",
+        "I'd laugh, but I've heard that one before.",
+        "Careful. I know where you sleep.",
+        "Was that meant to sting?",
+    },
+}
+
+---------------------------------------------------------------------------
+-- Friendly ribbing, continued: more of everything, and context.
+--   Context[key]   picked most of the time when it fits (see FriendlyContexts in the core):
+--                  Friend, Cool (a race you've set a cool stance toward), Duel, Party, Guild,
+--                  Unguilded, Higher / Lower (5+ levels), SameLevel, MaxLevel, Fresh (under 10),
+--                  SameRace, SameClass, Dead, Hurt, AFK, Drunk (you are), Dungeon, City, Inn,
+--                  Night, Companion (yours, from My Voice)
+--   Pairs["Mine>Theirs"]  your race ribbing theirs
+--   ComebackRaces[race]   a comeback aimed at the race of whoever ribbed you
+---------------------------------------------------------------------------
+
+do
+    local F = T.Friendly
+    local function more(list, lines) for _, line in ipairs(lines) do list[#list + 1] = line end end
+
+    more(F.Any, {
+        "Is that a battle stance or are you just stiff?",
+        "You've got the swagger. Now get the skill.",
+        "Every group needs a lucky charm. You're ours, apparently.",
+        "I've seen you fight. I've seen scarecrows fight better.",
+        "Did you dress in the dark, or is that on purpose?",
+        "Don't take this the wrong way, but you're terrible.",
+        "You talk a big game for someone who died to a boar.",
+        "If confidence killed things, you'd be a legend.",
+        "I'm not saying you're slow. I'm saying I had time for lunch.",
+        "How do you always find the one puddle on the road?",
+        "Your map's upside down. Again.",
+        "You're the reason they put signs on everything.",
+    })
+    more(F.Races.Human, { "Every human I meet says they're a knight's cousin.", "Do you ever stop talking about Stormwind?", "Human. Brave, loud, and lost.", "You lot would start a kingdom on a sandbar." })
+    more(F.Races.Dwarf, { "Do you trip over your beard much?", "How many pints until you're tall enough to ride?", "That axe is bigger than you are.", "You'd fight a mountain for looking at you funny." })
+    more(F.Races.Gnome, { "Stand on a crate, I can't see your face.", "Did something explode near you, or is the hair natural?", "Big brain, tiny boots.", "You'd build a machine to tie your shoelaces." })
+    more(F.Races.NightElf, { "Is it true you sleep in trees?", "How old are you really? Don't answer, I'll feel young.", "Do you ever come out in daylight, or does it hurt?", "Every elf I meet sighs like the world disappointed them." })
+    more(F.Races.Orc, { "Indoor voice, please.", "You've got the gentle touch of a battering ram.", "Every problem looks like a skull to you, doesn't it?", "Can you read, or do you just stare at the pictures?" })
+    more(F.Races.Scourge, { "Hold still, your ear's coming loose.", "Do you ever get cold, or is that not a thing anymore?", "You look like you slept in a crypt. Oh, you did.", "Smile. Carefully." })
+    more(F.Races.Tauren, { "Do you need two chairs, or should I bring a bench?", "You're the only one here who can carry the whole camp.", "Gentle giant, they say. Mind my foot, giant.", "I've seen smaller houses than you." })
+    more(F.Races.Troll, { "Your hair's taller than my mother.", "Hunched over like you're looking for coins.", "You'd sell me a voodoo doll of myself if I let you.", "Do trolls ever sit up straight?" })
+    more(F.Races.Skyborne, { "Wipe your feet. You've brought the sky in with you.", "Ever tried walking somewhere? Feet. Legs. It's easy.", "Your head's always in the clouds. Literally.", "Do you molt?" })
+    more(F.Classes.WARRIOR, { "Do you ever use a plan, or just a bigger sword?", "Shouting at it isn't a strategy.", "You charge in like the walls owe you money.", "Armour on, brain off." })
+    more(F.Classes.PALADIN, { "You glow every time you heal yourself. It's smug.", "Hammer, bubble, sermon. Every fight.", "Is that holy light, or are you just shiny?", "You'd bless a sandwich if I let you." })
+    more(F.Classes.HUNTER, { "Feed your pet. It's looking at me.", "You've got more ammo than sense.", "How many times has your pet saved you today?", "Ever hit anything you were aiming at?" })
+    more(F.Classes.ROGUE, { "Gave my pockets back yet?", "You're so sneaky nobody invites you anywhere.", "Do you ever walk in through a door?", "I can smell the poison from here." })
+    more(F.Classes.PRIEST, { "Bless me, I'm about to do something stupid.", "Do you heal everyone, or just the ones you like?", "Robes, candles and judgement. Lovely.", "Pray I don't need you. Because you'll be late." })
+    more(F.Classes.SHAMAN, { "Did your totem just wink at me?", "You smell like a thunderstorm.", "Do the elements ever tell you to stop talking?", "Wind, fire, water, and you. Weakest link's obvious." })
+    more(F.Classes.MAGE, { "Is the robe enchanted, or just ugly?", "You could freeze an enemy, but not a conversation.", "Do you blink out of every argument?", "Portal me somewhere quiet. Without you." })
+    more(F.Classes.WARLOCK, { "Your demon is the only one who likes you.", "Do you ever do anything without a pact?", "That green fire's not healthy.", "Stop curing your own curses, it's confusing." })
+    more(F.Classes.DRUID, { "Moonkin form. The worst idea anyone ever had.", "Have you ever been a cat that wasn't sulking?", "Trees don't talk back. Is that why you like them?", "You eat leaves, don't you? Admit it." })
+    more(F.Comeback, {
+        "Oh, that's rich, coming from you.",
+        "Hilarious. Truly. I'm laughing on the inside.",
+        "Look who found their tongue.",
+        "Remember that when I'm saving your hide later.",
+        "Is that the best one you had? Really?",
+        "I'll put that one in the book. Under 'feeble'.",
+        "Bold words. Let's see you back them up.",
+        "You wound me. Not really.",
+        "I'd answer, but I don't want to make you cry.",
+        "Keep practising. You'll get there.",
+    })
+
+    F.Context = {
+        Friend = {
+            "You're lucky I like you. Barely.",
+            "My oldest friend, and still the worst fighter I know.",
+            "I'd die for you. I'd rather not, though, so stop pulling everything.",
+            "Of all the friends I could have had. You.",
+            "We've been through a lot. Mostly your fault.",
+            "Never change. Actually, change a little.",
+        },
+        Cool = {
+            "Don't take this personally. Actually, do.",
+            "You lot and I will never see eye to eye.",
+            "I suppose we're on the same side. Lucky me.",
+            "I'll fight beside you. I won't enjoy it.",
+            "Keep your distance and we'll get along fine.",
+            "Smile all you want. I'm still watching you.",
+        },
+        Duel = {
+            "Ready to lose in front of everyone?",
+            "I'll go easy on you. That was a lie.",
+            "Loser buys the next round.",
+            "Count of three, then you fall over.",
+            "Say goodbye to your dignity.",
+            "Try not to cry when it's over.",
+        },
+        Party = {
+            "Whose idea was it to invite you?",
+            "Stay behind me. Way behind me.",
+            "If we wipe, I'm blaming you.",
+            "Don't touch anything. Don't pull anything. Don't do anything.",
+            "Every group has one. You're ours.",
+            "Follow the leader. That means not you.",
+        },
+        Guild = {
+            "And they let you in the guild?",
+            "Somebody check the guild charter. There must be a rule about you.",
+            "You're why the guild bank's always empty.",
+            "Guild tabard looks better on anyone else.",
+            "We should have voted on you.",
+            "Guild meeting's about you, by the way.",
+        },
+        Unguilded = {
+            "No guild? I can see why.",
+            "Even the Defias wouldn't take you, would they?",
+            "No tabard. No friends. No surprise.",
+            "Want me to find you a guild? A small one. Very small.",
+            "Still no guild? They must have heard about you.",
+            "Freelancer. That's the polite word.",
+        },
+        Higher = {
+            "All those levels and still no sense.",
+            "Show-off. You don't need to be that strong.",
+            "You're only ahead because you don't sleep.",
+            "Big hero now, are we? Still can't cook.",
+            "I'll catch up. Then you're in trouble.",
+            "Did you skip a few meals to get that far ahead?",
+        },
+        Lower = {
+            "Run along, little one. The grown-ups are talking.",
+            "Do your parents know you're out this far?",
+            "Cute. You'll be dangerous one day. Not today.",
+            "Mind the wolves. They're bigger than you.",
+            "Keep up, small fry.",
+            "I remember being that weak. Fun times.",
+        },
+        SameLevel = {
+            "Same level and I'm still better.",
+            "Neck and neck. My neck's prettier.",
+            "We started together. Only one of us got good.",
+            "Same level, different talent.",
+            "Race you to the next level. I'll even give you a head start.",
+            "Equals on paper. Only on paper.",
+        },
+        MaxLevel = {
+            "Top of the world, and still dying to falling.",
+            "Nothing left to learn. You certainly stopped trying.",
+            "All that power. Spent on fishing.",
+            "Sixty, and still asks for directions.",
+            "Legendary. Legendarily annoying.",
+            "You've seen everything. Seen a bath lately?",
+        },
+        Fresh = {
+            "Brand new, aren't you? It shows.",
+            "Fresh off the boat. Smells like it too.",
+            "Don't fight anything bigger than a rabbit.",
+            "Welcome. Lower your expectations.",
+            "You still think boars are scary, don't you?",
+            "Ah, the starting gear. Classic look.",
+        },
+        SameRace = {
+            "You give the rest of us a bad name.",
+            "Our ancestors would weep.",
+            "Same blood, and I still don't claim you.",
+            "If anyone asks, we're not related.",
+            "You're why our people get jokes made about them.",
+            "One of ours. Unfortunately.",
+        },
+        SameClass = {
+            "Same training, and you still do it wrong.",
+            "Watch me. Learn something.",
+            "Did we have the same trainer? Mine was good.",
+            "You make our class look easy. In a bad way.",
+            "Two of us, and only one knows what they're doing.",
+            "I'd give you lessons, but I'm not a miracle worker.",
+        },
+        Dead = {
+            "Comfortable down there?",
+            "You've looked better. Alive, mostly.",
+            "Taking a nap? Bold choice.",
+            "I'll tell everyone you died bravely. I'll be lying.",
+            "Want me to fetch the spirit healer, or leave you?",
+            "On the floor again. You do love the floor.",
+        },
+        Hurt = {
+            "You're leaking.",
+            "That's a lot of blood for someone who said they were fine.",
+            "Need a bandage, or a better plan?",
+            "Did it hurt? It looked like it hurt.",
+            "Walk it off. Slowly. With help.",
+            "You look like you lost a fight to a fence.",
+        },
+        AFK = {
+            "Hello? Anyone home?",
+            "Look at that. Not even moving. Same as in a fight.",
+            "Asleep on your feet again.",
+            "I could draw on your face right now.",
+            "Wake up. The war's not going to win itself.",
+            "Standing perfectly still. Your best tactic yet.",
+        },
+        Drunk = {
+            "You're... you're the worst. Hic.",
+            "There's two of you. Both terrible.",
+            "Hold still. You keep moving. Or I do.",
+            "I'll fight you. Both of you.",
+            "You're lucky I'm not sober, or I'd be meaner.",
+            "Which one of you said that?",
+        },
+        Dungeon = {
+            "Stay out of the traps. Not that you ever do.",
+            "Keep your torch away from my beard.",
+            "If you pull that room, I'm leaving you here.",
+            "Try not to die before the first boss this time.",
+            "Down here, nobody can hear you scream. Or complain.",
+            "Watch your feet. Also your mouth.",
+        },
+        City = {
+            "Look at you, strutting around the city like you own it.",
+            "Showing off your gear to the guards again?",
+            "City folk. Soft hands.",
+            "The auction house misses you. So does your gold.",
+            "Shopping again? Your bags are a disgrace.",
+            "Nobody here is impressed. I checked.",
+        },
+        Inn = {
+            "Your round. It's always your round.",
+            "Sit down before you fall down.",
+            "The innkeeper's been warned about you.",
+            "One more ale and you'll be singing. Please don't.",
+            "You've been in that chair since noon.",
+            "Last time you were here, they had to throw you out.",
+        },
+        Night = {
+            "Past your bedtime, isn't it?",
+            "Dark out. Perfect, nobody can see your face.",
+            "Moonlight doesn't flatter you.",
+            "Some of us sleep at night. Not you, apparently.",
+            "Late again. Even for you.",
+            "Don't get lost in the dark. Again.",
+        },
+        Companion = {
+            "{companion} thinks you're slow. {companion} is right.",
+            "Even {companion} fights better than you.",
+            "{companion} doesn't like you. Smart.",
+            "I'd trade you for {companion}. Easily.",
+            "{companion} wants to know why you're still here.",
+            "Watch out, {companion} bites. Mostly you.",
+        },
+    }
+
+    F.Pairs = {
+        ["Dwarf>Gnome"] = { "You're the only one shorter than me. Thank you.", "Build me a ladder, little cousin.", "Ironforge took you in. Don't make us regret it.", "Even I have to bend down to talk to you." },
+        ["Gnome>Dwarf"] = { "All beard, no brain.", "A dwarf who can count past ten? Rare.", "You'd hit a gear with a hammer to fix it.", "Smells like ale and soot. Must be a dwarf." },
+        ["Dwarf>NightElf"] = { "Come down here, beanpole.", "Too tall to fit in a proper tunnel.", "Elves. Ten thousand years and still no beard.", "Does the air up there taste better?" },
+        ["NightElf>Dwarf"] = { "I've had longer naps than your whole life.", "Do you ever stop drinking?", "Short, loud and covered in soot.", "The trees don't like your axe." },
+        ["Human>NightElf"] = { "Ten thousand years and you're still sulking.", "Your ears get in everyone's way.", "Do you ever smile, or does it hurt?", "Elves. Too old to be any fun." },
+        ["NightElf>Human"] = { "Humans. Born yesterday, dead tomorrow.", "So short-lived, so loud.", "Your whole kingdom is younger than my grudges.", "Have you finished building that city yet?" },
+        ["Human>Dwarf"] = { "Need a boost onto your horse?", "Ironforge called. They want their bad temper back.", "Your beard has crumbs in it. From last week.", "Strong drink, strong arms, short legs." },
+        ["Dwarf>Human"] = { "Humans. Can't hold their ale.", "Tall and fragile. Like a candle.", "Your kings change every week.", "You'd lose a drinking contest to a gnome." },
+        ["Human>Gnome"] = { "Watch out, I almost stepped on you.", "Did that machine just insult me, or did you?", "Is that hat taller than you?", "Your city's still glowing, I hear." },
+        ["Gnome>Human"] = { "Humans. All muscle, no wiring.", "You'd try to fix a clock with a sword.", "Big feet, small ideas.", "Slow down when you talk, I'll try to keep up." },
+        ["Orc>Troll"] = { "Stand up straight, your back's a question mark.", "You Darkspear would nap through a war.", "Your tusks are ridiculous. Mine are perfect.", "Stop talking to spirits and start hitting things." },
+        ["Troll>Orc"] = { "Green and grumpy. Same as always.", "You'd charge a mountain if it looked at you.", "So much shouting. So little thinking.", "Your tusks are small. Just saying." },
+        ["Orc>Tauren"] = { "Big, slow, and gentle. Disappointing.", "Moo at me again and see what happens.", "You'd hug an enemy before you hit it.", "The plains are too quiet. Like you." },
+        ["Tauren>Orc"] = { "Calm down. Breathe. Try it.", "So angry, little orc.", "You'd fight the wind if it blew the wrong way.", "Loud, for something so small." },
+        ["Scourge>Orc"] = { "Still breathing? How tiresome.", "Your blood's too warm. It's distracting.", "Orcs. So alive. So loud about it.", "You'll join us eventually." },
+        ["Orc>Scourge"] = { "You're falling apart. Literally.", "I've seen fresher meat on a butcher's floor.", "Do you creak when you walk, or is that me?", "Stay downwind, corpse." },
+        ["Troll>Tauren"] = { "Big cow, big heart, small brain.", "You stomp, I sneak. I win.", "You shake the ground every step.", "Too gentle for this world, you." },
+        ["Tauren>Troll"] = { "Sit still for once.", "Your hair is bigger than your plans.", "Hunched over and up to something.", "The Earth Mother sighs at you." },
+        ["Scourge>Troll"] = { "You regenerate. Show-off.", "Your voodoo doesn't scare the dead.", "So much life. What a waste.", "You'll make a fine skeleton one day." },
+        ["Troll>Scourge"] = { "You'd fall apart in a stiff wind.", "Even the loa won't touch you.", "Smells like old bones in here.", "Dead and still slower than me." },
+    }
+
+    F.ComebackRaces = {
+        Human = { "Says the one who'll be dead of old age in forty years.", "Brave words for a farmer.", "Go back to your field, plough boy.", "Every human thinks they're the hero.", "You'll forget this by tomorrow. Humans always do." },
+        Dwarf = { "Stand on a stool and say that.", "Pipe down, beard.", "That's the ale talking.", "Come back when you can reach my shoulder.", "Big talk from a small barrel." },
+        Gnome = { "I didn't hear that. It came from down there somewhere.", "Go wind yourself up, tinker.", "Careful, I could carry you in my pack.", "Was that a joke or a squeak?", "Build a better insult." },
+        NightElf = { "Ten thousand years and that's the best you've got?", "Go hug a tree.", "Purple and pompous.", "Your ears are bigger than your wit.", "Sulk somewhere else, elf." },
+        Orc = { "Did you think of that one all by yourself?", "Inside voice, green one.", "That was a lot of words for an orc.", "Go headbutt a wall.", "You're louder than you are clever." },
+        Scourge = { "Says the walking compost heap.", "Your jaw's loose. Careful.", "You smell worse than you joke.", "Go back to your crypt.", "Dead and still dull." },
+        Tauren = { "Big words from a big cow.", "Go eat some grass.", "You'd lose a race to a turtle.", "Moo yourself.", "The ground shakes when you talk. That's all it does." },
+        Troll = { "Stand up straight and say that, mon.", "Your tusks are crooked. Like your jokes.", "Go talk to your spirits.", "Slouching and sulking. A troll's day.", "Regenerate a better joke." },
+        Skyborne = { "Come back down to earth and say that.", "Hot air, as always.", "Fly off, feather-brain.", "Your head's in the clouds again.", "All wind, no thunder." },
+    }
+end
+
+-- Friendly ribbing, third pass: more of every pool
+do
+    local F = T.Friendly
+    local function more(list, lines) for _, line in ipairs(lines) do list[#list + 1] = line end end
+
+    more(F.Any, {
+        "You've got a face for helmets.",
+        "I'd say you're brave, but I've met you.",
+        "Every time you swing, something nearby gets safer.",
+        "You fight like the floor owes you money.",
+        "I've had sturdier allies made of straw.",
+        "Did you train, or just read about it once?",
+        "Most heroes have a theme song. Yours is a sigh.",
+        "You're living proof that luck runs out.",
+        "If you were any slower, you'd be scenery.",
+        "Your battle cry sounds like a sneeze.",
+        "I'd follow you anywhere. Out of curiosity.",
+        "Some people have a plan. You have enthusiasm.",
+    })
+    local R = F.Races
+    more(R.Human, { "Ten humans, eleven opinions.", "Is that a sword, or a very sharp letter opener?", "You'd sell your own boots for a title.", "Humans. Always one bad harvest from a revolution.", "Did your mother pack your lunch?", "Every one of you has a tragic backstory. Every one." })
+    more(R.Dwarf, { "Do you keep anything in that beard besides crumbs?", "I've met boulders with more charm.", "You snore like a collapsing mine.", "Can you swim, or do you just sink with dignity?", "Every dwarf I meet is the angriest one I've met.", "Your idea of a salad is a pickled onion." })
+    more(R.Gnome, { "Do you have to run to keep up, or is that a walk?", "Pocket-sized and still too loud.", "Your goggles are on your forehead. Again.", "I'd hire you as a doorstop. A clever one.", "Every gnome invention comes with a warning label and a funeral.", "Tiny, loud and slightly singed." })
+    more(R.NightElf, { "Do you get tired of being taller than everyone's patience?", "You sigh like the moon dumped you.", "Ancient, wise and still lost in a forest.", "Elves have long memories. Remember this one.", "Do the owls take you seriously? Nobody else does.", "You move like you're posing for a painting." })
+    more(R.Orc, { "Do you sleep with your axe, or is it just a phase?", "Your idea of diplomacy is a smaller axe.", "You've got the patience of a lit fuse.", "Did you just growl at a door?", "Honour, blood and very loud breakfasts.", "If you frown any harder, your tusks will fall off." })
+    more(R.Scourge, { "You're the only one here who can't catch a cold.", "Don't sneeze. Something might fall off.", "Ever think about a little rouge? Some colour, at least?", "You look like a ghost story told badly.", "Your bones rattle when you laugh. It's distracting.", "I've seen livelier furniture." })
+    more(R.Tauren, { "Is it true you can carry a kodo?", "You're the calmest thing I've ever been afraid of.", "Your hooves are bigger than my hopes.", "Do you need a tent, or a barn?", "Every time you sneeze, the trees bow.", "Mind the chandelier. And the ceiling. And the roof." })
+    more(R.Troll, { "You could pick fruit off the roof without trying.", "Your posture's a cry for help.", "Every time you grin, I count my fingers.", "Do your tusks get stuck in doorways?", "Lanky, loopy and a little suspicious.", "You'd haggle with a spirit for a better deal." })
+    more(R.Skyborne, { "Your feathers are molting on my boots.", "Too good for the ground, are we?", "You walk like gravity is a rumour.", "Do you sleep standing up, like a bird?", "Ever been grounded? You should try it.", "Look at you, hovering above the rest of us. Literally." })
+    local C = F.Classes
+    more(C.WARRIOR, { "Your strategy has one step: hit.", "You've been hit in the head too often.", "Rage isn't a personality.", "Your shield has more dents than ideas." })
+    more(C.PALADIN, { "Do you ever take that armour off, or are you sleeping in it?", "Heal yourself again, I dare you.", "Your hammer's shinier than your wit.", "You'd judge a puppy for being too cheerful." })
+    more(C.HUNTER, { "Your pet looks embarrassed to be seen with you.", "Stop sniffing tracks, it's weird.", "Do you talk to your pet more than people?", "You'd tame a rock if it stood still long enough." })
+    more(C.ROGUE, { "Your shadow's more trustworthy than you are.", "Stop checking for exits. We're at a campfire.", "You've got a dagger for every occasion, don't you?", "You'd stab someone just to see if your blade was sharp." })
+    more(C.PRIEST, { "Is that a halo, or did you burn your hair?", "Your prayers sound like complaints.", "Heal me before you lecture me, please.", "You look at everyone like they need saving. Do I?" })
+    more(C.SHAMAN, { "Your totems are prettier than you.", "Ever tried a plain old sword?", "Did your wolf just roll its eyes?", "Every time you chant, I get rained on." })
+    more(C.MAGE, { "Blink once if you're out of mana. Again.", "Fireball, fireball, fireball. Very creative.", "You think a lot of yourself for someone tripping over their own robe.", "Your hat has more personality than you." })
+    more(C.WARLOCK, { "Is your felhunter judging me? It's judging me.", "You'd make a pact with the devil just for the paperwork.", "Life tap again? You look terrible.", "Even your soul shards look tired of you." })
+    more(C.DRUID, { "You've been a bear so long you've started grunting.", "Is that mud on your robe, or bark?", "You'd hibernate through a war if they let you.", "Shapeshift into something useful for once." })
+
+    local X = F.Context
+    more(X.Friend, { "If I had a better friend, I'd have mentioned it.", "I've watched your back for years. It's not a pretty back.", "You're the one I'd want beside me. Unfortunately.", "We'll be telling stories about you. Embarrassing ones." })
+    more(X.Cool, { "I'll be polite. Don't push it.", "Keep your hands where I can see them.", "We'll get along, as long as you stay over there.", "On the same side. Don't remind me." })
+    more(X.Duel, { "I'll try not to embarrass you. Much.", "Ready? It'll be quick. For me.", "Everyone's watching. No pressure.", "Bet you a gold piece you're on the floor in a minute." })
+    more(X.Party, { "Pull one more mob and I'm leaving.", "I'll heal you. Eventually.", "Remember, the tank goes first. You're not the tank.", "This group was doing fine until you spoke." })
+    more(X.Guild, { "Guild officer material, you. No, I'm joking.", "Who vouched for you? I want a word.", "You're the reason the guild has rules.", "Our guild leader asks about you. Worriedly." })
+    more(X.Unguilded, { "No guild, no tabard, no shame.", "Nobody's claimed you yet? Fancy that.", "Lone wolf. Or just nobody asked?", "I'd invite you to mine, but I like my guild." })
+    more(X.Higher, { "Look at you. Fancy gear and the same bad jokes.", "You can afford a better haircut now, surely.", "Some of us have lives, you know.", "Powerful, sure. Wise? Debatable." })
+    more(X.Lower, { "Careful, the rabbits round here bite.", "Cute armour. Did you make it from bark?", "When you grow up, you can be just like me.", "Don't worry, everyone starts small. You just stayed small." })
+    more(X.SameLevel, { "We climbed together. You just tripped more.", "Same level, and you still look up to me.", "Fair fight, then. Pity for you.", "Matched in power, not in looks." })
+    more(X.MaxLevel, { "The strongest you'll ever be. And this is it?", "You've seen it all. Did any of it help?", "Top level, bottom of the barrel.", "All that power and nobody to impress." })
+    more(X.Fresh, { "Is that a training sword? It's adorable.", "Mind the kobolds, they're tougher than they look.", "First day? It gets worse.", "You still read the quest text, don't you?" })
+    more(X.SameRace, { "We've all got one in the family. You're ours.", "The elders warned us about you.", "You make our race look easy. Too easy.", "Kin, and still a disappointment." })
+    more(X.SameClass, { "I'd swap my trainer for yours. Then I'd get a refund.", "Watch and learn. Please. For all our sakes.", "You're doing it wrong. All of it.", "Same tools. Very different results." })
+    more(X.Dead, { "I'll hold your gold for you. Safekeeping.", "Ghost suits you. Quieter.", "Should've ducked.", "Lie there and think about what you did." })
+    more(X.Hurt, { "Bleeding on my boots, are we?", "You look awful. Even for you.", "Want me to carry you? I won't, but you can ask.", "Is that a flesh wound, or your personality?" })
+    more(X.AFK, { "They've gone somewhere. Probably the privy.", "Perfect target practice.", "Stood there like a statue. An ugly one.", "I could steal your boots and you'd never know." })
+    more(X.Drunk, { "I love you. No, I hate you. One of those.", "Stand still. No, not you, the floor.", "I could take you. Both of you. All three.", "Why are there so many of your face?" })
+    more(X.Dungeon, { "If you see a lever, do not pull it.", "Mind the ledge. Actually, go ahead.", "Quiet. You'll wake the boss. Again.", "Don't loot everything. Leave something for the rest of us." })
+    more(X.City, { "Stop posing by the fountain.", "The guards are watching you. So am I.", "Bank's that way. Your gold's not, though.", "Buy a better cloak while you're here." })
+    more(X.Inn, { "Your tab's longer than your sword.", "Don't start singing. Please.", "Last call was an hour ago, friend.", "If you fall asleep at the table again, I'm leaving you." })
+    more(X.Night, { "Can't sleep? Me neither. You're too loud.", "The stars are out. Even they're laughing.", "Torch up. I can't see your ugly face.", "Night watch, and you're the thing I'm watching." })
+    more(X.Companion, { "{companion} keeps staring at you. It's not affection.", "{companion} has better manners than you.", "Say sorry to {companion}. You know what you did.", "{companion} voted to leave you behind." })
+
+    local P = F.Pairs
+    more(P["Dwarf>Gnome"], { "Mind your step, the grass is taller than you.", "If you fell in my ale, I'd never find you." })
+    more(P["Gnome>Dwarf"], { "Your idea of engineering is a bigger hammer.", "If I stand on your shoulders, I'm tall. That's sad for you." })
+    more(P["Dwarf>NightElf"], { "Need help reaching the ground?", "Elves live forever and never learn to brew." })
+    more(P["NightElf>Dwarf"], { "Your beard has more history than your city.", "Loud, small and smelling of mead." })
+    more(P["Human>NightElf"], { "How many centuries does it take you to choose a sword?", "Ten thousand years and you still can't cook." })
+    more(P["NightElf>Human"], { "Your grandparents' grandparents were children when I was born.", "Humans. Like mayflies with swords." })
+    more(P["Human>Dwarf"], { "Do you fight sitting down, or is that standing?", "Every dwarf I meet owes somebody a grudge." })
+    more(P["Dwarf>Human"], { "Humans think a pint is a lot.", "Your whole history fits in our appendix." })
+    more(P["Human>Gnome"], { "I'd shake your hand, but I'd have to kneel.", "Your inventions explode more than they work." })
+    more(P["Gnome>Human"], { "You lot invented the wheel and stopped there.", "Humans. Tall, but not much else." })
+    more(P["Orc>Troll"], { "Your tusks are bigger than your brain.", "Trolls. All teeth and no table manners." })
+    more(P["Troll>Orc"], { "You'd lose a staring contest to a raptor.", "Orcs. So serious all the time." })
+    more(P["Orc>Tauren"], { "Do you ever get angry? It's unnatural.", "You'd stop a war to watch a sunset." })
+    more(P["Tauren>Orc"], { "Rest a moment. The world won't run away.", "Your temper is louder than your drums." })
+    more(P["Scourge>Orc"], { "Your heart's beating so loud I can hear it.", "Enjoy that skin while it's still attached." })
+    more(P["Orc>Scourge"], { "Something died in here. Oh, it's you.", "Your jaw's hanging. Literally." })
+    more(P["Troll>Tauren"], { "So big, so slow, so easy to sneak past.", "Do you ever run, or just thunder?" })
+    more(P["Tauren>Troll"], { "Stand still and let the spirits look at you.", "You sneak like a kodo in a teahouse." })
+    more(P["Scourge>Troll"], { "Regenerating doesn't make you pretty.", "Your loa can't save you from my jokes." })
+    more(P["Troll>Scourge"], { "Even your bones look tired.", "You'd lose a race to a slow zombie. Oh, wait." })
+
+    more(F.Comeback, {
+        "Was that supposed to hurt? I've had worse from a mosquito.",
+        "Brilliant. Did you practise in front of a mule?",
+        "And you wonder why nobody invites you to things.",
+        "Says the one who fell off their mount last week.",
+        "I'll get you back. Not today. But soon.",
+        "That's the best you could do? I'm almost disappointed.",
+        "Ha. No.",
+        "Remind me to laugh later.",
+        "You're lucky I'm in a good mood.",
+        "I'll remember that when you need a heal.",
+    })
+    local CR = F.ComebackRaces
+    more(CR.Human, { "Go polish your little crown.", "Says the one with the attention span of a squirrel.", "Big talk from a race that can't live past eighty." })
+    more(CR.Dwarf, { "Go shave, then talk to me.", "I'd answer, but you'd need a ladder to hear it.", "That's a lot of noise for something that fits in a mine cart." })
+    more(CR.Gnome, { "Speak up, tiny.", "Did your contraption write that joke for you?", "I'd argue, but I'd have to bend down." })
+    more(CR.NightElf, { "Go meditate on that, elf.", "Your forest called. It wants its drama back.", "Spoken like someone ten thousand years too old to be funny." })
+    more(CR.Orc, { "Sit. Stay. Good orc.", "Your tusks just wobbled. Nervous?", "That was almost clever. For an orc." })
+    more(CR.Scourge, { "Sew your mouth back on before you try that again.", "Go haunt someone else.", "You're the last one who should talk about looks." })
+    more(CR.Tauren, { "Careful, you might step on your own joke.", "Go graze on that thought.", "Big, slow and wrong." })
+    more(CR.Troll, { "Sit up straight before you try that again.", "Your hair's got more wit than you.", "Go mutter at your spirits." })
+    more(CR.Skyborne, { "Fly away, birdie.", "Land first, then talk.", "Your feathers are showing. And so's your ego." })
+end

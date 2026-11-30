@@ -845,11 +845,14 @@ function UI:CreateLinesPanel()
     l.cry = Box(nil, "Battle Cry button", LEFT - 4, -466, function(self)
         UI:SetCryButtonShown(self:GetChecked())
     end)
-    l.greet = Box(nil, "Greet button", LEFT + 216, -466, function(self)
+    l.greet = Box(nil, "Greet button", LEFT + 136, -466, function(self)
         UI:SetGreetButtonShown(self:GetChecked())
     end)
-    l.taunt = Box(nil, "Taunt button", LEFT + 376, -466, function(self)
+    l.taunt = Box(nil, "Taunt button", LEFT + 256, -466, function(self)
         UI:SetTauntButtonShown(self:GetChecked())
+    end)
+    l.say = Box(nil, "Say button", LEFT + 376, -466, function(self)
+        UI:SetSayButtonShown(self:GetChecked())
     end)
     l.emotes = Box(nil, "Reply when players emote at me (/wave, /bow, /cheer...)", LEFT - 4, -490, function(self)
         MonologueDB.emoteReplies = self:GetChecked() and true or false
@@ -901,9 +904,9 @@ function UI:CreateLinesPanel()
         GameTooltip:Show()
     end)
     l.banter:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    Hint("Battle Cry shouts, Greet says hello (it glows when a line is waiting), Taunt jeers at an enemy "
-        .. "player, a boss or a creature. Right-drag to move. Rather not have buttons? Key Bindings > AddOns > Monologue, or "
-        .. "/mono cry, /mono greet, /mono taunt in a macro. Stories: /mono story or its keybind.", -590)
+    Hint("Battle Cry shouts, Greet says hello (it glows when a line is waiting), Taunt jeers at an enemy, a boss "
+        .. "or a creature, Say Something picks a line for the moment. Right-drag to move. Rather not have buttons? "
+        .. "Key Bindings > AddOns > Monologue, or /mono cry, /mono greet, /mono taunt, /mono say in a macro.", -590)
 
     -- Live status
     CreateSectionHeader(f, "Right Now", -622)
@@ -939,6 +942,7 @@ function UI:RefreshLines(skipSliders)
     l.cry:SetChecked(MonologueDB.buttonShown and true or false)
     l.greet:SetChecked(MonologueDB.greetButtonShown and true or false)
     l.taunt:SetChecked(MonologueDB.tauntButtonShown and true or false)
+    l.say:SetChecked(MonologueDB.sayButtonShown and true or false)
     l.emotes:SetChecked(MonologueDB.emoteReplies and true or false)
     l.moments:SetChecked(MonologueDB.momentLines ~= false)
     l.bubble:SetChecked(MonologueDB.queueBubble ~= false)
@@ -2308,7 +2312,7 @@ function UI:CreateTauntButton()
     button:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:AddLine("Taunt", 1, 0.82, 0)
-        GameTooltip:AddLine("Left-click: taunt your target: an enemy player, a dungeon boss or any creature", 1, 1, 1, true)
+        GameTooltip:AddLine("Left-click: taunt your target: an enemy player, a dungeon boss or any creature. On your own side, it's friendly ribbing (and they may fire back).", 1, 1, 1, true)
         local level = MonologueEngine:GetTauntLevel()
         GameTooltip:AddLine("Level: " .. (level and (level:sub(1, 1) .. level:sub(2):lower()) or "Civil (taunts are Off)")
             .. ". Change it on My Voice > Enemy Faction.", 0.7, 0.7, 0.7, true)
@@ -2319,6 +2323,70 @@ function UI:CreateTauntButton()
 
     button:SetShown(MonologueDB.tauntButtonShown == true)
     self.TauntButton = button
+end
+
+local SAY_BUTTON_DEFAULT_Y = -276
+
+-- Say Something: a line that fits the moment. Opt-in (MonologueDB.sayButtonShown). Counts
+-- down while /s is cooling down, since a line said sooner would only show in your own chat.
+function UI:CreateSayButton()
+    if self.SayButton or not MonologueDB then return end
+    local button = CreateFrame("Button", "MonologueSayButton", UIParent, "UIPanelButtonTemplate")
+    button:SetSize(CRY_BUTTON_WIDTH, CRY_BUTTON_HEIGHT)
+    button:SetText("Say Something")
+    button:SetFrameStrata("MEDIUM")
+    button:SetClampedToScreen(true)
+    button:SetMovable(true)
+    button:RegisterForClicks("LeftButtonUp")
+    button:RegisterForDrag("RightButton")
+    local pos = MonologueDB.sayButtonPos
+    if type(pos) == "table" and type(pos.point) == "string" and type(pos.relPoint) == "string"
+        and type(pos.x) == "number" and type(pos.y) == "number" then
+        button:SetPoint(pos.point, UIParent, pos.relPoint, pos.x, pos.y)
+    else
+        button:SetPoint("CENTER", UIParent, "CENTER", 0, SAY_BUTTON_DEFAULT_Y)
+    end
+    button:SetScript("OnClick", function() MonologueEngine:SaySomething() end)
+    button:SetScript("OnDragStart", function(self) self:StartMoving() end)
+    button:SetScript("OnDragStop", function(self)
+        self:StopMovingOrSizing()
+        local point, _, relPoint, x, y = self:GetPoint(1)
+        if point then MonologueDB.sayButtonPos = { point = point, relPoint = relPoint, x = x, y = y } end
+    end)
+    button:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:AddLine("Say Something", 1, 0.82, 0)
+        GameTooltip:AddLine("A line that fits right now: hurt, a boss, a kill, what you're fighting, a friend (hello, "
+            .. "then ribbing), an enemy player (a taunt), the dungeon, the moment, or your own idle voice.", 1, 1, 1, true)
+        GameTooltip:AddLine("Also a keybind (Key Bindings > AddOns > Monologue) and /mono say. Right-drag: move", 0.7, 0.7, 0.7, true)
+        GameTooltip:Show()
+    end)
+    button:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    button.tick = 0
+    button:SetScript("OnUpdate", function(self, elapsed)
+        self.tick = self.tick + elapsed
+        if self.tick < 0.2 then return end
+        self.tick = 0
+        local wait = MonologueEngine:PublicSendWait()
+        if wait > 0 then
+            self:SetText(string.format("Say (%d)", math.ceil(wait)))
+            self:Disable()
+        elseif not self:IsEnabled() or self:GetText() ~= "Say Something" then
+            self:SetText("Say Something")
+            self:Enable()
+        end
+    end)
+    button:SetShown(MonologueDB.sayButtonShown == true)
+    self.SayButton = button
+end
+
+function UI:SetSayButtonShown(show)
+    if not MonologueDB then return end
+    MonologueDB.sayButtonShown = show and true or false
+    self:CreateSayButton()
+    if self.SayButton then self.SayButton:SetShown(MonologueDB.sayButtonShown) end
+    self:RefreshLines()
+    if self.RefreshSimple then pcall(self.RefreshSimple, self) end
 end
 
 function UI:SetTauntButtonShown(show)
@@ -3164,6 +3232,7 @@ cryButtonFrame:SetScript("OnEvent", function(self)
     BuildSafely("Battle Cry button", function() UI:CreateBattleCryButton() end)
     BuildSafely("Greet button", function() UI:CreateGreetButton() end)
     BuildSafely("Taunt button", function() UI:CreateTauntButton() end)
+    BuildSafely("Say Something button", function() UI:CreateSayButton() end)
     BuildSafely("queue bubble", function() UI:CreateQueueBubble() end)
     BuildSafely("portrait menu entries", function() UI:HookFriendMenus() end)
     self:UnregisterEvent("PLAYER_LOGIN")
@@ -3512,9 +3581,12 @@ function UI:CreateSimplePanel()
     s.taunt = CreateCheckbox(f, "Taunt", -400,
         function() return MonologueDB.tauntButtonShown end,
         function(value) UI:SetTauntButtonShown(value) end)
-    for i, cb in ipairs({ s.cry, s.greet, s.taunt }) do
+    s.say = CreateCheckbox(f, "Say", -400,
+        function() return MonologueDB.sayButtonShown end,
+        function(value) UI:SetSayButtonShown(value) end)
+    for i, cb in ipairs({ s.cry, s.greet, s.taunt, s.say }) do
         cb:ClearAllPoints()
-        cb:SetPoint("TOPLEFT", CONTROL_X - 4 + (i - 1) * 104, -400)
+        cb:SetPoint("TOPLEFT", CONTROL_X - 4 + (i - 1) * 88, -400)
     end
 
     CreateSectionHeader(f, "Try Your Accent", -442)
@@ -3562,7 +3634,7 @@ end
 function UI:RefreshSimple()
     local s = self.Simple
     if not s or not self.SimpleFrame or not self.SimpleFrame:IsShown() or not MonologueDB then return end
-    for _, cb in ipairs({ s.enabled, s.ic, s.cry, s.greet, s.taunt }) do cb:Refresh() end
+    for _, cb in ipairs({ s.enabled, s.ic, s.cry, s.greet, s.taunt, s.say }) do cb:Refresh() end
     for _, dd in ipairs({ s.persona, s.temper, s.accent, s.mood, s.chatty, s.route, s.taunts }) do dd:Refresh() end
     if not s.companion:HasFocus() then
         local cv = MonologueEngine:GetCustomVoice()
@@ -3692,6 +3764,14 @@ function UI:CreateStoryPopup()
         f:Hide()
     end)
     f.close = close
+    -- Countdown on the button while /s is cooling down (a line said sooner only shows locally)
+    f.tick = 0
+    f:SetScript("OnUpdate", function(self, elapsed)
+        self.tick = self.tick + elapsed
+        if self.tick < 0.2 then return end
+        self.tick = 0
+        UI:UpdateStoryButton()
+    end)
     f:Hide()
     self.StoryPopup = f
 end
@@ -3730,6 +3810,8 @@ function UI:RefreshStoryPopup()
         f.text:SetText("At the inn. Tell a story?")
         f.tell:SetText("Tell a story")
     end
+    f.label = f.tell:GetText()
+    self:UpdateStoryButton()
     if spot == "answer" and not index then f.tell:LockHighlight() else f.tell:UnlockHighlight() end
     local written = #engine:GetWrittenStories() > 0
     if not written then self.StoryChoice = nil end
@@ -3948,4 +4030,18 @@ function UI:RefreshStories()
     end
     st.list:SetHeight(math.max(1, #stories) * STORY_ROW_HEIGHT)
     self:RefreshStoryCount()
+end
+
+-- Greys out the story card's button with a countdown until the next line can go out in /s
+function UI:UpdateStoryButton()
+    local f = self.StoryPopup
+    if not f or not f.tell then return end
+    local wait = MonologueEngine:PublicSendWait()
+    if wait > 0 then
+        f.tell:SetText(string.format("%s (%d)", f.label or "Go on", math.ceil(wait)))
+        f.tell:Disable()
+    else
+        if f.label then f.tell:SetText(f.label) end
+        f.tell:Enable()
+    end
 end

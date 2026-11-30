@@ -88,8 +88,9 @@ BINDING_HEADER_MONOLOGUE = "Monologue"
 BINDING_NAME_MONOLOGUE_GREET = "Greet target (or say the waiting greeting)"
 BINDING_NAME_MONOLOGUE_TOGGLE_IC = "Toggle in character / out of character"
 BINDING_NAME_MONOLOGUE_BATTLECRY = "Battle cry"
-BINDING_NAME_MONOLOGUE_TAUNT = "Taunt your target (enemy player, boss or creature)"
+BINDING_NAME_MONOLOGUE_TAUNT = "Taunt your target (enemy player, friend, boss or creature)"
 BINDING_NAME_MONOLOGUE_STORY = "Tell a story (press again for the next line)"
+BINDING_NAME_MONOLOGUE_SAY = "Say something (a line that fits the moment)"
 
 local frame = CreateFrame("Frame", "MonologueCoreFrame")
 Engine.Frame = frame
@@ -247,6 +248,7 @@ local DEFAULT_CONFIG = {
     abilityAuto = true,        -- Spells without their own lines speak from a shared pool for their kind (Abilities tab)
     dungeonQuiet = false,      -- Automatic lines a quarter as often in dungeons, none in raids (Abilities tab)
     tauntButtonShown = false,  -- Taunt HUD button: opt-in (Voice Lines tab)
+    sayButtonShown = false,    -- Say Something HUD button: opt-in (Voice Lines tab)
     storyPopup = true,         -- Story popup at campfires and inns (Stories tab; also a keybind, /mono story)
     ownStoryShare = 30,        -- % of random stories that are your own written ones, when you have some (Stories tab)
     translateKey = "ENTER",    -- Typed chat is translated on: "ENTER" (always), "SHIFT" or "CTRL" + Enter only (General tab)
@@ -300,7 +302,7 @@ end
 -- /mono bug report.
 ---------------------------------------------------------------------------
 
-Engine.VERSION = "0.1.6"
+Engine.VERSION = "0.1.6.1"
 Tune.DIAG_MAX = 20
 Tune.MAX_ERRORS = 3
 Engine.DiagnosticLog = {}
@@ -2589,6 +2591,7 @@ function Engine:HandleRosterUpdate()
     local inGroup = IsInGroup and IsInGroup()
     local party = self.State.PartyIdentities or {}
     self.State.PartyIdentities = party
+    pcall(self.NoteGroupJoins, self, inGroup)
     if not inGroup then
         wipe(party)
         self.State.WasInGroup = false
@@ -2616,14 +2619,16 @@ function Engine:HandleAddonMessage(prefix, text, channel, sender)
     local kind = text:sub(1, 1)
     -- Greetings, thanks and duels may come over the guild channel; everything else is group-only
     if channel == "GUILD" then
-        if kind ~= "G" and kind ~= "T" and kind ~= "D" then return end
+        if kind ~= "G" and kind ~= "T" and kind ~= "D" and kind ~= "J" then return end
     elseif not (UnitInParty(name) or UnitInRaid(name)) then
         return
     end
-    if kind == "G" or kind == "T" then
+    if kind == "G" or kind == "T" or kind == "J" then
         local target = text:match("^%a%^([^%^]+)$")
         if target and self:IsMyName(target) then
-            if kind == "G" then pcall(self.HandleGreetedBy, self, name) else pcall(self.HandleThanked, self, name) end
+            if kind == "G" then pcall(self.HandleGreetedBy, self, name)
+            elseif kind == "J" then pcall(self.HandleJested, self, name)
+            else pcall(self.HandleThanked, self, name) end
         end
     elseif kind == "R" then
         local target, topic = text:match("^R%^([^%^]+)%^(%a+)$")
@@ -3547,6 +3552,14 @@ end
 --   * at most one public /s, /y or /e line every Tune.SEND_MIN_GAP seconds; a faster one is shown
 --     in your own chat frame instead (and reported as sent, so nothing retries it)
 Tune.SEND_MIN_GAP = 6
+
+-- Seconds until /s, /y or an emote can be sent again (0 = now). Lines said sooner are only
+-- shown in your own chat, so the story card counts down instead.
+function Engine:PublicSendWait()
+    local last = self.State.LastPublicSendAt
+    if not last then return 0 end
+    return math.max(0, Tune.SEND_MIN_GAP - (GetTime() - last))
+end
 local ALLOWED_SEND_CHANNELS = { SAY = true, YELL = true, EMOTE = true, PARTY = true, RAID = true, GUILD = true }
 local RATE_LIMITED_CHANNELS = { SAY = true, YELL = true, EMOTE = true }
 
@@ -6956,6 +6969,13 @@ function Engine:TellStoryStep(choice)
     end
     local line = story.lines[story.index + 1]
     if not line then self.State.Story = nil; return false end
+    -- Too soon after the last line: it would only show in your own chat. Wait for /s.
+    local wait = self:PublicSendWait()
+    if wait > 0 then
+        Print(string.format("Next line in %d second%s.", math.ceil(wait), math.ceil(wait) == 1 and "" or "s"))
+        if MonologueUI and MonologueUI.RefreshStoryPopup then pcall(MonologueUI.RefreshStoryPopup, MonologueUI) end
+        return false
+    end
     self.Cooldowns.GlobalBreath = 0
     self.State.ExplicitLine = true
     self.State.BareLine = true
@@ -7153,6 +7173,11 @@ function Engine:TauntNow(hardware, quiet, gap)
     if not MonologueDB or not MonologueCharDB then return false end
     if hardware == nil and not quiet then hardware = true end
     if not IsHostilePlayer("target") then
+        -- Your own side (or a duel opponent): good-natured ribbing, button / keybind / slash only
+        if not quiet and UnitExists("target") and UnitIsPlayer("target") and not UnitIsUnit("target", "player")
+            and not IsOpposingFaction("target") then
+            return self:TauntFriend(hardware)
+        end
         -- A boss or creature: only from the button, keybind or /mono taunt (not Charge)
         if not quiet and self:TauntCreature(hardware) then return true end
         if not quiet then Print("Target an enemy: a player of the other faction, a boss or a creature.") end
@@ -7180,6 +7205,136 @@ function Engine:TauntNow(hardware, quiet, gap)
     ok = okSpeak and ok
     if ok then self.State.TauntedAt = now end
     return ok
+end
+
+-- Taunt button / keybind / /mono taunt on a player of your own side: friendly ribbing for
+-- their race and class (situations/Taunts.lua: Friendly). If they run Monologue, they may
+-- fire a comeback (J^name, party, raid or guild).
+Tune.JEST_REPLY_CHANCE = 0.75
+Tune.JEST_REPLY_GAP = 30
+function Engine:TauntFriend(hardware)
+    local now = GetTime()
+    if now - (self.State.TauntedAt or -math.huge) < Tune.TAUNT_BUTTON_GAP then return true end
+    local deckKey, pool = self:FriendlyTauntPool("target")
+    if not pool then return false end
+    local line = self:GetShuffledLine(deckKey, pool)
+    if not line then return false end
+    local name = ShortName(Clean(UnitName("target")))
+    self.Cooldowns.GlobalBreath = 0
+    self.State.ExplicitLine = true
+    self.State.CommOnSay = name and self:CommFor("J", name, "target") or nil
+    local okSpeak, ok = pcall(self.Speak, self, line, "SAY", "target", { key = "Taunt_Manual", duration = 2 }, nil, hardware)
+    self.State.CommOnSay = nil
+    self.State.ExplicitLine = nil
+    ok = okSpeak and ok
+    if ok then self.State.TauntedAt = now end
+    return ok
+end
+
+-- Everything that fits ribbing this player right now (situations/Taunts.lua: Friendly.Context):
+-- who they are to you, levels, what you share, the moment and the place. Returns a key list.
+function Engine:FriendlyContexts(unit)
+    local keys = {}
+    local function add(key) keys[#keys + 1] = key end
+    local name = ShortName(Clean(UnitName(unit)))
+    local relation = name and self:RelationTo(name, unit)
+    if relation then add(relation) end
+    if IsDuelOpponentUnit and IsDuelOpponentUnit(unit) then add("Duel") end
+    if UnitInParty(unit) or UnitInRaid(unit) then add("Party") end
+    local myGuild, theirGuild = Clean(GetGuildInfo("player")), Clean(GetGuildInfo(unit))
+    if myGuild and theirGuild and myGuild == theirGuild then add("Guild") elseif not theirGuild then add("Unguilded") end
+    local mine, theirs = Clean(UnitLevel("player")), Clean(UnitLevel(unit))
+    if type(mine) == "number" and type(theirs) == "number" and theirs > 0 then
+        if theirs - mine >= 5 then add("Higher") elseif mine - theirs >= 5 then add("Lower")
+        elseif theirs == mine then add("SameLevel") end
+        if theirs >= 60 then add("MaxLevel") elseif theirs < 10 then add("Fresh") end
+    end
+    local _, myRace = UnitRace("player")
+    local _, theirRace = UnitRace(unit)
+    local _, myClass = UnitClass("player")
+    local _, theirClass = UnitClass(unit)
+    myRace, theirRace, myClass, theirClass = Clean(myRace), Clean(theirRace), Clean(myClass), Clean(theirClass)
+    if myRace and myRace == theirRace then add("SameRace") end
+    if myClass and myClass == theirClass then add("SameClass") end
+    if UnitIsDeadOrGhost(unit) then add("Dead")
+    else
+        local hp, maxHp = Clean(UnitHealth(unit)), Clean(UnitHealthMax(unit))
+        if type(hp) == "number" and type(maxHp) == "number" and maxHp > 0 and hp / maxHp < 0.35 then add("Hurt") end
+    end
+    if UnitIsAFK and Clean(UnitIsAFK(unit)) then add("AFK") end
+    local recent = self:GetRecent()
+    if recent.drunkAt and GetTime() - recent.drunkAt <= Tune.SITUATION_DRUNK_WINDOW then add("Drunk") end
+    local _, instanceType = IsInInstance()
+    if Clean(instanceType) == "party" then add("Dungeon")
+    elseif Clean(IsResting()) then
+        local zone = Clean(GetRealZoneText())
+        if (self.Data.CityZones or {})[zone] then add("City") else add("Inn") end
+    end
+    local hour = Clean((GetGameTime()))
+    if type(hour) == "number" and (hour >= 21 or hour < 5) then add("Night") end
+    local cv = self:GetCustomVoice() or {}
+    if cv.companion then add("Companion") end
+    return keys, myRace, theirRace, theirClass
+end
+
+-- One pool of ribbing for this player: a fitting moment (most of the time, when there is
+-- one), your two races together, their race, their class, or anything. Returns deckKey, pool.
+Tune.FRIENDLY_WEIGHTS = { context = 45, pair = 15, race = 15, class = 15, any = 10 }
+function Engine:FriendlyTauntPool(unit)
+    local friendly = self.Data.Taunts and self.Data.Taunts.Friendly
+    if type(friendly) ~= "table" then return nil end
+    local keys, myRace, theirRace, theirClass = self:FriendlyContexts(unit)
+    local options, total = {}, 0
+    local function option(weight, deckKey, pool)
+        if UsablePool(pool) then
+            options[#options + 1] = { w = weight, deck = deckKey, pool = pool }
+            total = total + weight
+        end
+    end
+    local context = type(friendly.Context) == "table" and friendly.Context or {}
+    local usable = {}
+    for _, key in ipairs(keys) do if UsablePool(context[key]) then usable[#usable + 1] = key end end
+    for _, key in ipairs(usable) do option(Tune.FRIENDLY_WEIGHTS.context / #usable, "Taunt_Friendly_Ctx_" .. key, context[key]) end
+    local pair = myRace and theirRace and type(friendly.Pairs) == "table" and friendly.Pairs[myRace .. ">" .. theirRace]
+    option(Tune.FRIENDLY_WEIGHTS.pair, "Taunt_Friendly_Pair_" .. tostring(myRace) .. "_" .. tostring(theirRace), pair)
+    option(Tune.FRIENDLY_WEIGHTS.race, "Taunt_Friendly_Race_" .. tostring(theirRace), type(friendly.Races) == "table" and theirRace and friendly.Races[theirRace])
+    option(Tune.FRIENDLY_WEIGHTS.class, "Taunt_Friendly_Class_" .. tostring(theirClass), type(friendly.Classes) == "table" and theirClass and friendly.Classes[theirClass])
+    option(Tune.FRIENDLY_WEIGHTS.any, "Taunt_Friendly_Any", friendly.Any)
+    if total <= 0 then return nil end
+    local roll = math.random() * total
+    for _, o in ipairs(options) do
+        roll = roll - o.w
+        if roll <= 0 then return o.deck, o.pool end
+    end
+    local last = options[#options]
+    return last.deck, last.pool
+end
+
+-- Someone on your side ribbed you (J^you): now and then a comeback, on your next key press
+function Engine:HandleJested(sender)
+    if not MonologueDB or MonologueDB.partyBanter == false then return end
+    if UnitAffectingCombat("player") or UnitIsDeadOrGhost("player") then return end
+    -- Only when they're close enough to hear it
+    local okVisible, visible = pcall(UnitIsVisible, sender)
+    if not okVisible or not Clean(visible) then return end
+    local now = GetTime()
+    if now - (self.State.JestReplyAt or -math.huge) < Tune.JEST_REPLY_GAP then return end
+    if math.random() >= Tune.JEST_REPLY_CHANCE then return end
+    self.State.JestReplyAt = now
+    C_Timer.After(1.5 + math.random() * 1.5, function()
+        local friendly = Engine.Data.Taunts and Engine.Data.Taunts.Friendly
+        local pool, key = type(friendly) == "table" and friendly.Comeback, "Taunt_Comeback"
+        -- Half the time, aimed at their race
+        local unit = Engine:UnitForName(sender)
+        local race
+        if unit then
+            local _, raceFile = UnitRace(unit)
+            race = Clean(raceFile)
+        end
+        local byRace = race and type(friendly) == "table" and type(friendly.ComebackRaces) == "table" and friendly.ComebackRaces[race]
+        if UsablePool(byRace) and math.random() < 0.5 then pool, key = byRace, "Taunt_Comeback_" .. race end
+        Engine:SayPartyLine(key, pool, 1, sender, "greeting")
+    end)
 end
 
 -- Taunt button / keybind / /mono taunt on a boss or creature: a boss's own taunts (or shared
@@ -8185,11 +8340,49 @@ function Engine:NoteGreeted(name)
     self.State.GroupGreeted[NormalizeNameKey(name)] = GetTime()
 end
 
+-- When each group member joined (or when you joined them): only then is a hello natural.
+-- Members who leave are forgotten, so a rejoin counts as new.
+Tune.GROUP_GREET_WINDOW = 120   -- seconds after someone joins your group that a greeting still fits
+function Engine:NoteGroupJoins(inGroup)
+    local joined = self.State.GroupJoinedAt or {}
+    self.State.GroupJoinedAt = joined
+    -- The first look this session (login or /reload): whoever's already here isn't new
+    local seeding = not self.State.GroupJoinsSeeded
+    self.State.GroupJoinsSeeded = true
+    if not inGroup then wipe(joined); return end
+    local now, present = GetTime(), {}
+    local stamp = seeding and (now - Tune.GROUP_GREET_WINDOW - 1) or now
+    local prefix, count = "party", 4
+    if IsInRaid and IsInRaid() then prefix, count = "raid", 40 end
+    for i = 1, count do
+        local unit = prefix .. i
+        if UnitExists(unit) and not UnitIsUnit(unit, "player") then
+            local name = ShortName(Clean(UnitName(unit)))
+            if name then
+                local key = NormalizeNameKey(name)
+                present[key] = true
+                joined[key] = joined[key] or stamp
+            end
+        end
+    end
+    for key in pairs(joined) do if not present[key] then joined[key] = nil end end
+end
+
 function Engine:GreetBlocked(unit)
     local name = ShortName(UnitName(unit))
-    local met = self.State.GroupGreeted
-    if not name or type(met) ~= "table" then return false end
+    if not name then return false end
     local key = NormalizeNameKey(name)
+    -- In your group: a hello only right after they joined (or you joined them). Later on,
+    -- clicking their frame to heal or check them never sets off a "Well met" mid-dungeon.
+    if UnitInParty(unit) or UnitInRaid(unit) then
+        local joined = self.State.GroupJoinedAt and self.State.GroupJoinedAt[key]
+        if not joined or GetTime() - joined > Tune.GROUP_GREET_WINDOW then
+            self:NoteGreeted(name)
+            return true
+        end
+    end
+    local met = self.State.GroupGreeted
+    if type(met) ~= "table" then return false end
     local at = met[key]
     if not at then return false end
     if UnitInParty(unit) or UnitInRaid(unit) then
@@ -8366,6 +8559,7 @@ function Engine:SayOnDemand(kind, chanceText)
     if chance <= 0 or math.random() * 100 >= chance then return false end
     if kind == "cry" then return self:BattleCry() end
     if kind == "greet" then return self:GreetNow() end
+    if kind == "" or kind == "something" then return self:SaySomething() end
     local layer = Tune.SAY_KINDS[kind]
     if not layer then
         Print("Usage: /mono say <idle|kill|pull|hurt|interrupt|heal|defend|greet|cry> [chance %]")
@@ -8401,6 +8595,137 @@ function Engine:SayOnDemand(kind, chanceText)
     spoke = ok and spoke
     if spoke and inCombat and kind ~= "kill" then self:NoteFightLine(nil, nil) end
     return spoke
+end
+
+---------------------------------------------------------------------------
+-- Say Something (button, keybind, /mono say): one line that fits right now, most specific
+-- first: badly hurt, a boss, a kill, the fight and what it's against, a friendly player
+-- (hello, or ribbing once you've met), an enemy player (a taunt), a creature you're eyeing,
+-- the dungeon you're in, the moment (swimming, drunk, night), then your own idle voice.
+-- A real key press or click, so it goes out in /s; one line per 6s, fight limits apply.
+---------------------------------------------------------------------------
+Tune.SAY_SOMETHING_HURT = 0.35
+Tune.SAY_SOMETHING_FOE_SHARE = 0.6   -- in a fight with something we recognise: a line about it
+Tune.SAY_SOMETHING_MOMENT_SHARE = 0.4 -- swimming, drunk, night: a line about it instead of idle
+
+-- What fits right now. Returns deckKey, pool, tokens, what (for the debug log), or a
+-- function to call instead (greetings and taunts have their own rules), or nil.
+function Engine:PickSomething()
+    local inCombat = UnitAffectingCombat("player") and true or false
+    local hp, maxHp = Clean(UnitHealth("player")), Clean(UnitHealthMax("player"))
+    -- 1. Badly hurt
+    if type(hp) == "number" and type(maxHp) == "number" and maxHp > 0 and hp / maxHp < Tune.SAY_SOMETHING_HURT then
+        local deckKey, pool = self:MoodPool("LowHP")
+        if not pool then
+            local reactions = self.ActiveProfile.SpellReactions
+            deckKey, pool = self:PickLayeredPool("LowHP", "Spell_Tier3_LowHP", type(reactions) == "table" and reactions.Tier3_LowHP or nil, "low health")
+        end
+        if pool then return deckKey, pool, nil, "hurt" end
+    end
+    local hasTarget = UnitExists("target") and not UnitIsUnit("target", "player")
+    local isPlayer = hasTarget and UnitIsPlayer("target")
+    local hostile = hasTarget and UnitCanAttack("player", "target")
+    local dead = hasTarget and UnitIsDead("target")
+    -- 2. A dungeon boss
+    if hostile and not dead and not isPlayer then
+        local bossDeck, bossPool, bossTokens = self:DungeonBossPull("target")
+        if bossPool then return bossDeck, bossPool, bossTokens, "boss" end
+    end
+    -- 3. Something you just killed
+    if hostile and dead and not isPlayer then
+        local key, name = self:FoeKey("target")
+        local tokens = { mob = name }
+        local foeDeck, foePool = self:FoePool(key, "Kill")
+        if foePool and (key or math.random() < 0.5) then return foeDeck, foePool, tokens, "kill: foe" end
+        local deckKey, pool = self:PickIdentityPool("Kill")
+        if pool then return deckKey, pool, tokens, "kill" end
+        if foePool then return foeDeck, foePool, tokens, "kill: foe" end
+    end
+    -- 4. A player: friends get a hello (then ribbing), enemies a taunt
+    if isPlayer and not dead then
+        if hostile and IsHostilePlayer("target") then return function(hw) return Engine:TauntNow(hw) end, nil, nil, "taunt" end
+        if not hostile then
+            if self:GreetBlocked("target") or (self.State.GreetedAt or {})[Clean(UnitGUID("target")) or ""] then
+                return function(hw) return Engine:TauntFriend(hw) end, nil, nil, "ribbing"
+            end
+            return function() return Engine:GreetNow() end, nil, nil, "greeting"
+        end
+    end
+    -- 5. A fight, or a creature you're eyeing: about it, the dungeon, or your combat voice
+    if hostile and not dead and not isPlayer then
+        local key, name = self:FoeKey("target")
+        local tokens = { mob = name }
+        if key and math.random() < Tune.SAY_SOMETHING_FOE_SHARE then
+            local pool, deck = self:GetSituationPool(key)
+            if pool then return deck, pool, tokens, "foe: " .. key end
+        end
+        local dungeonDeck, dungeonPool = self:DungeonPool("Inside")
+        if dungeonPool and math.random() < 0.4 then return dungeonDeck, dungeonPool, { dungeon = (self:CurrentDungeon()) }, "dungeon" end
+        local deckKey, pool = self:PickLayeredPool("Combat")
+        if pool then return deckKey, pool, tokens, "combat" end
+    end
+    if inCombat then
+        local deckKey, pool = self:PickLayeredPool("Combat")
+        if pool then return deckKey, pool, nil, "combat" end
+    end
+    -- 6. The dungeon you're in
+    local dungeonDeck, dungeonPool = self:DungeonPool("Inside")
+    if dungeonPool and math.random() < 0.6 then return dungeonDeck, dungeonPool, { dungeon = (self:CurrentDungeon()) }, "dungeon" end
+    -- 7. The moment: swimming, drunk, night
+    local moments = {}
+    if IsSwimming and Clean(IsSwimming()) then moments[#moments + 1] = "Swimming" end
+    local recent = self:GetRecent()
+    if recent.drunkAt and GetTime() - recent.drunkAt <= Tune.SITUATION_DRUNK_WINDOW then moments[#moments + 1] = "Drunk" end
+    local hour = Clean((GetGameTime()))
+    if type(hour) == "number" and (hour >= 21 or hour < 5) then moments[#moments + 1] = "Night" end
+    if #moments > 0 and math.random() < Tune.SAY_SOMETHING_MOMENT_SHARE then
+        local key = moments[math.random(#moments)]
+        local pool, deck = self:GetSituationPool(key)
+        if pool then return deck, pool, nil, "moment: " .. key end
+    end
+    -- 8. Your own voice (an inn or city takes over now and then)
+    local deckKey, pool = self:PickIdentityPool("Idle")
+    if pool then return deckKey, pool, nil, "idle" end
+    if dungeonPool then return dungeonDeck, dungeonPool, nil, "dungeon" end
+    return nil
+end
+
+-- The button, keybind and /mono say. Returns true if a line went out.
+function Engine:SaySomething()
+    if not MonologueDB or not MonologueCharDB then return false end
+    local wait = self:PublicSendWait()
+    if wait > 0 then
+        Print(string.format("Next line in %d second%s.", math.ceil(wait), math.ceil(wait) == 1 and "" or "s"))
+        return false
+    end
+    local inCombat = UnitAffectingCombat("player") and true or false
+    if inCombat then
+        local allowed, why = self:FightLineAllowed(nil, nil, false)
+        if not allowed then
+            Print("Saving your breath: " .. why .. ".")
+            return false
+        end
+    end
+    local deckKey, pool, tokens, what = self:PickSomething()
+    if type(deckKey) == "function" then
+        self:Debug("say something: " .. tostring(what))
+        return deckKey(true) and true or false
+    end
+    if not UsablePool(pool) then return false end
+    local line = self:GetShuffledLine(deckKey, pool)
+    if not line then return false end
+    self:Debug("say something: " .. tostring(what) .. " -> " .. line)
+    self.Cooldowns.GlobalBreath = 0
+    self.State.ExplicitLine = true
+    self.State.BareLine = true
+    self.State.SituationTokens = tokens
+    local okSpeak, ok = pcall(self.Speak, self, line, "SAY", UnitExists("target") and "target" or nil, { key = "Say_Something", duration = 1 }, nil, true)
+    self.State.SituationTokens = nil
+    self.State.BareLine = nil
+    self.State.ExplicitLine = nil
+    ok = okSpeak and ok
+    if ok and inCombat then self:NoteFightLine(nil, nil) end
+    return ok
 end
 
 ---------------------------------------------------------------------------
@@ -9760,6 +10085,7 @@ local function PrintHelp()
     DEFAULT_CHAT_FRAME:AddMessage("  /mono ic | ooc - in character (translate, speak) or out of character (also a keybind)")
     DEFAULT_CHAT_FRAME:AddMessage("  /mono keep <word> | unkeep <word> - words that are never translated (/mono keep lists them)")
     DEFAULT_CHAT_FRAME:AddMessage("  /mono mood <grim|weary|cheerful|fierce|off> - how your character feels today")
+    DEFAULT_CHAT_FRAME:AddMessage("  /mono say - say something that fits the moment (also a button and a keybind)")
     DEFAULT_CHAT_FRAME:AddMessage("  /mono say <idle|kill|pull|hurt|interrupt|heal|defend|greet|cry> [chance %] - a line on demand, for macros")
     DEFAULT_CHAT_FRAME:AddMessage("  /mono map <spell> <attack|burst|defend|interrupt|heal|none|auto> - what kind of move a spell is (/mono map lists yours)")
     DEFAULT_CHAT_FRAME:AddMessage("  /mono test <text> - show what a message would turn into, without sending it")
