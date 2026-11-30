@@ -9,6 +9,7 @@ A roleplay voice addon for **WoW Forever**. Your character talks on their own: a
 ---
 
 ## Contents
+- [What's new in 0.1.6](#whats-new-in-016)
 - [What's new in 0.1.5.1](#whats-new-in-0151)
 - [What's new in 0.1.5](#whats-new-in-015)
 - [What's new in 0.1.4.5](#whats-new-in-0145)
@@ -28,6 +29,21 @@ A roleplay voice addon for **WoW Forever**. Your character talks on their own: a
 - [FAQ & troubleshooting](#faq--troubleshooting)
 
 ---
+
+## What's new in 0.1.6
+
+- **Character sheets come first.** A character with a profile now sounds like themselves first: their own kill, idle, loot and greeting lines lead, and their own everyday moments replace the shared ones.
+- **Engineering gadgets talk.** Grenades, bombs, the Explosive Sheep, dragonlings, the Net-o-Matic, death and shrink rays, rocket boots, repair bots and fireworks each have their own lines.
+- **Fewer repeats.** The busiest everyday moments (mounting, quest turn-ins, mail, merchants, gathering...) have half again as many lines.
+- **Every dungeon has its own lines** (about 2,400 in all, so long runs stay fresh). All 19 Classic 5-mans and the nine new WoW Forever dungeons: entering, fighting inside, named bosses, the last boss and leaving early. They change with your faction, and with your race and class where it matters (a Dwarf in Uldaman, a Paladin in Stratholme). Character sheets can add their own.
+- **Your runs are remembered.** First visits, coming back for the tenth time, and whatever killed you there last time.
+- **Taunt when I charge** (*My Voice → Enemy Faction*): every Charge at an enemy player says a taunt.
+- **Taunt bosses and creatures.** The Taunt button, keybind and `/mono taunt` now work on any enemy you target: headline dungeon bosses have their own taunts, other bosses get ones that name them, and creatures get taunts for what they are (murlocs, the Defias, undead, spiders...).
+- **More about what you're fighting.** About 20 more kinds of foe are recognised (troll tribes, furbolgs, worgen, the Twilight's Hammer, Burning Blade, Cult of the Damned, Blackrock orcs, whelps, boars, cats, bats, scorpids, vultures and more). Pull lines mention the foe more often, and kill lines can be about what you just killed ("The Brotherhood's a man short.").
+- **Tracker for dungeon lines.** `/mono dungeon` shows the dungeon you're in and what each kind of dungeon line tried this visit, and what held it back.
+- **Stories by the fire.** Your character keeps a journal of the road: dungeons cleared, bosses, close calls, deaths, rares, new places, level milestones and PvP wins. Light a campfire or sit at an inn and a small card offers to tell a story from it, in /say, one click per line. A party member with Monologue may answer with one of their own. Also a keybind and `/mono story`; `/mono journal` shows what you've done.
+- **Longer, epic stories.** Journey stories now run 5-7 lines: a hook, who and where, the first trouble, the worst moment, the turn, how it ended and a last word, all from what really happened (who was with you, deaths, bosses, loot).
+- **Write your own stories.** A new **Stories** tab: give a story a title and write it one part per line; each part is said on its own click, with your accent. Pick which story to tell on the story card, or let it surprise you. The card can be turned off on the same tab or with `/mono storypopup off`.
 
 ## What's new in 0.1.5.1
 
@@ -227,6 +243,7 @@ Pick a race and a stance (warm, admiring, playful, wary, gruff, disdainful) to s
 
 **Enemy Faction**
 - **Taunts:** Off (default), Civil, Rough or Savage. Said when you target an enemy player you have no grudge with yet, and now and then as you open a fight. Savage uses the race nicknames. The other faction sees /say as gibberish; your own side hears every word. Same as `/mono taunts`.
+- **Taunt when I charge an enemy player:** Charge or Intercept (Feral Charge for druids) at a player of the other faction always says a taunt. This character only. Same as `/mono chargetaunt on|off`.
 - **Race nicknames:** Off, the other faction's races, or every race. Swaps race names in what you type and say (orcs → green skins, night elves → pointies). Same as `/mono nicknames`.
 
 **Your own lines**
@@ -303,8 +320,14 @@ All commands start with `/mono` (`/mono help` lists them in game).
 | `/mono safemode` | Strict Safe-Mode on/off |
 | `/mono cry [yell\|say]` | Shout a battle cry now |
 | `/mono greet` | Greet your friendly target (or say a waiting line) |
-| `/mono taunt` | Taunt your enemy player target now |
+| `/mono taunt` | Taunt your target now: an enemy player, a boss or a creature |
 | `/mono taunts <off\|civil\|rough\|savage>` | How mean you are to the other faction |
+| `/mono chargetaunt <on\|off>` | Always taunt when you Charge or Intercept an enemy player |
+| `/mono dungeon` | The dungeon you're in, whether it has its own lines, and your runs there |
+| `/mono story [title]` | Tell a story, a journey one or one of yours by title (again for each next line) |
+| `/mono stories` | List your written stories |
+| `/mono storypopup <on\|off>` | The story card at campfires and inns |
+| `/mono journal` | Your journal: what you've done on the road |
 | `/mono nicknames <off\|enemy\|all>` | Race nicknames in your chat (orcs → green skins) |
 | `/mono sendkey <enter\|shift\|ctrl>` | Translate typed chat on Enter, or only on Shift+Enter / Ctrl+Enter |
 | `/mono ic` · `/mono ooc` | In character, or out of character (no translation, no automatic lines; the minimap book goes grey). Also a keybind: *Key Bindings → AddOns → Monologue* |

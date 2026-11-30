@@ -535,16 +535,18 @@ end
 ---------------------------------------------------------------------------
 
 local TAB_ORDER = {
-    { key = "settings", text = "General", width = 70 },
-    { key = "lines", text = "Voice Lines", width = 86 },
-    { key = "voice", text = "My Voice", width = 74 },
-    { key = "abilities", text = "Abilities", width = 70 },
+    { key = "settings", text = "General", width = 62 },
+    { key = "lines", text = "Voice Lines", width = 80 },
+    { key = "voice", text = "My Voice", width = 68 },
+    { key = "abilities", text = "Abilities", width = 64 },
+    { key = "stories", text = "Stories", width = 58 },
 }
 
 function UI:GetTabFrame(key)
     if key == "lines" then return self.LinesFrame end
     if key == "voice" then return self.VoiceFrame end
     if key == "abilities" then return self.AbilitiesFrame end
+    if key == "stories" then return self.StoriesFrame end
     return self.Frame
 end
 
@@ -580,6 +582,7 @@ function UI:ShowTab(key)
     self:CreateLinesPanel()
     self:CreateVoicePanel()
     self:CreateAbilitiesPanel()
+    self:CreateStoriesPanel()
     local to = self:GetTabFrame(key)
     local from = self:GetShownTab()
     if from and from ~= to then
@@ -616,7 +619,7 @@ function UI:AddTabs(frame, active)
     end
     -- Alpha testing: one click to a copyable bug report
     local bug = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-    bug:SetSize(72, 22)
+    bug:SetSize(68, 22)
     bug:SetPoint("RIGHT", previous, "LEFT", -10, 0)
     bug:SetText("Report Bug")
     bug:SetScript("OnClick", function() UI:ShowBugReport() end)
@@ -871,6 +874,19 @@ function UI:CreateLinesPanel()
     l.yells = Box(nil, "Answer NPCs who yell", LEFT + 216, -538, function(self)
         MonologueDB.npcYells = self:GetChecked() and true or false
     end)
+    l.story = Box(nil, "Story popup", LEFT + 376, -538, function(self)
+        MonologueDB.storyPopup = self:GetChecked() and true or false
+        UI:RefreshStoryPopup()
+    end)
+    l.story:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:AddLine("Story popup", 1, 0.82, 0)
+        GameTooltip:AddLine("At a campfire you light, or a while after you sit down at an inn, a small card offers to tell a "
+            .. "short story from your journey: dungeons you cleared, bosses, close calls, rares, new places, PvP wins.", 1, 1, 1, true)
+        GameTooltip:AddLine("Off: no card. The keybind and /mono story still tell one. /mono journal lists what you've done.", 0.7, 0.7, 0.7, true)
+        GameTooltip:Show()
+    end)
+    l.story:SetScript("OnLeave", function() GameTooltip:Hide() end)
     l.banter = Box(nil, "Talk with other Monologue users (banter, greetings back, thanks)", LEFT - 4, -562, function(self)
         MonologueDB.partyBanter = self:GetChecked() and true or false
     end)
@@ -886,8 +902,8 @@ function UI:CreateLinesPanel()
     end)
     l.banter:SetScript("OnLeave", function() GameTooltip:Hide() end)
     Hint("Battle Cry shouts, Greet says hello (it glows when a line is waiting), Taunt jeers at an enemy "
-        .. "player. Right-drag to move. Rather not have buttons? Key Bindings > AddOns > Monologue, or "
-        .. "/mono cry, /mono greet, /mono taunt in a macro.", -590)
+        .. "player, a boss or a creature. Right-drag to move. Rather not have buttons? Key Bindings > AddOns > Monologue, or "
+        .. "/mono cry, /mono greet, /mono taunt in a macro. Stories: /mono story or its keybind.", -590)
 
     -- Live status
     CreateSectionHeader(f, "Right Now", -622)
@@ -927,6 +943,7 @@ function UI:RefreshLines(skipSliders)
     l.moments:SetChecked(MonologueDB.momentLines ~= false)
     l.bubble:SetChecked(MonologueDB.queueBubble ~= false)
     l.yells:SetChecked(MonologueDB.npcYells ~= false)
+    l.story:SetChecked(MonologueDB.storyPopup ~= false)
     l.banter:SetChecked(MonologueDB.partyBanter ~= false)
     if not skipSliders then
         l.pullSlider.Refresh()
@@ -1323,6 +1340,16 @@ function UI:CreateVoicePanel()
         function() return CurrentCV().nicknames or "OFF" end,
         function(value) SetIdentity("nicknames", value) end)
     v.nickNote = Note("")
+    v.chargeTaunt = CreateCheckbox(content, "Taunt when I charge an enemy player (every time)", 0,
+        function() return MonologueCharDB and MonologueCharDB.tauntOnCharge end,
+        function(on) if MonologueCharDB then MonologueCharDB.tauntOnCharge = on or nil end end)
+    v.chargeTaunt:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:AddLine("Taunt when I charge", 1, 0.82, 0)
+        GameTooltip:AddLine("Charge or Intercept (Feral Charge for druids) at a player of the other faction always says a taunt, at your Taunts level (Civil when Taunts is Off). This character only.", 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    v.chargeTaunt:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
     -- Oaths
     v.hLines = Header("My Oaths")
@@ -1574,6 +1601,7 @@ function UI:LayoutVoice()
     noteAt(v.enemyHint)
     at(v.tauntLabel, 4, 5); at(v.tauntDD, 130, 0); y = y + 30
     at(v.nickLabel, 4, 5); at(v.nickDD, 130, 0); y = y + 30
+    at(v.chargeTaunt, 0); v.chargeTaunt:Refresh(); y = y + 28
     local nickParts = {}
     local nicknames = engine.Data.Taunts and engine.Data.Taunts.Nicknames or {}
     for _, race in ipairs(SortedKeys(nicknames)) do
@@ -2280,7 +2308,7 @@ function UI:CreateTauntButton()
     button:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:AddLine("Taunt", 1, 0.82, 0)
-        GameTooltip:AddLine("Left-click: taunt your enemy player target", 1, 1, 1, true)
+        GameTooltip:AddLine("Left-click: taunt your target: an enemy player, a dungeon boss or any creature", 1, 1, 1, true)
         local level = MonologueEngine:GetTauntLevel()
         GameTooltip:AddLine("Level: " .. (level and (level:sub(1, 1) .. level:sub(2):lower()) or "Civil (taunts are Off)")
             .. ". Change it on My Voice > Enemy Faction.", 0.7, 0.7, 0.7, true)
@@ -3571,4 +3599,353 @@ function UI:ShowSimpleIntro()
     end
     self.SimpleIntroFrame:Show()
     self.SimpleIntroFrame:Raise()
+end
+
+---------------------------------------------------------------------------
+-- Story popup: at a campfire or an inn (or when a group member just told a story), a small
+-- card offers to tell one from your journal. Each click says the next line (/s, a real click).
+-- MonologueDB.storyPopup turns it off; the keybind and /mono story always work.
+---------------------------------------------------------------------------
+
+local STORY_POPUP_DEFAULT_Y = -170
+
+function UI:CreateStoryPopup()
+    if self.StoryPopup or not MonologueDB then return end
+    local f = CreateFrame("Frame", "MonologueStoryPopup", UIParent, "BackdropTemplate")
+    f:SetSize(290, 62)
+    f:SetFrameStrata("MEDIUM")
+    f:SetClampedToScreen(true)
+    f:SetMovable(true)
+    f:EnableMouse(true)
+    f:RegisterForDrag("RightButton")
+    f:SetBackdrop({
+        bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background",
+        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+        tile = true, tileSize = 16, edgeSize = 14,
+        insets = { left = 4, right = 4, top = 4, bottom = 4 }
+    })
+    local pos = MonologueDB.storyPopupPos
+    if type(pos) == "table" and type(pos.point) == "string" and type(pos.relPoint) == "string"
+        and type(pos.x) == "number" and type(pos.y) == "number" then
+        f:SetPoint(pos.point, UIParent, pos.relPoint, pos.x, pos.y)
+    else
+        f:SetPoint("CENTER", UIParent, "CENTER", 0, STORY_POPUP_DEFAULT_Y)
+    end
+    f:SetScript("OnDragStart", function(self) self:StartMoving() end)
+    f:SetScript("OnDragStop", function(self)
+        self:StopMovingOrSizing()
+        local point, _, relPoint, x, y = self:GetPoint(1)
+        if point then MonologueDB.storyPopupPos = { point = point, relPoint = relPoint, x = x, y = y } end
+    end)
+
+    local text = CreateLabel(f, "", "GameFontHighlight")
+    text:SetPoint("TOPLEFT", 12, -10)
+    text:SetWidth(240)
+    text:SetJustifyH("LEFT")
+    f.text = text
+
+    local tell = CreateButton(f, "Tell a story", 110, function()
+        local choice = UI.StoryChoice
+        if choice == "JOURNEY" then choice = "journey" elseif choice == "ANY" then choice = nil end
+        MonologueEngine:TellStoryStep(choice)
+        UI:RefreshStoryPopup()
+    end)
+    tell:SetPoint("BOTTOMLEFT", 10, 8)
+    tell:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:AddLine("Tell a story", 1, 0.82, 0)
+        GameTooltip:AddLine("A short tale from your journey, 2 or 3 lines in /say: click again for each line. "
+            .. "Also a keybind (Key Bindings > AddOns > Monologue) and /mono story. /mono journal shows what you've done.", 1, 1, 1, true)
+        GameTooltip:AddLine("Right-drag the card to move it.", 0.7, 0.7, 0.7)
+        GameTooltip:Show()
+    end)
+    tell:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    f.tell = tell
+
+    -- Which story: only when you've written some of your own
+    f.pick = CreateDropdown(f, 140, function()
+            local list = { { value = "ANY", text = "Surprise me" }, { value = "JOURNEY", text = "A journey story" } }
+            for i, st in ipairs(MonologueEngine:GetWrittenStories()) do list[#list + 1] = { value = i, text = st.title } end
+            return list
+        end,
+        function() return UI.StoryChoice or "ANY" end,
+        function(value)
+            UI.StoryChoice = value
+            MonologueEngine.State.Story = nil
+            UI:RefreshStoryPopup()
+        end)
+    f.pick:SetPoint("BOTTOMRIGHT", -10, 8)
+
+    local close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
+    close:SetPoint("TOPRIGHT", 2, 2)
+    close:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:AddLine("Hide for now", 1, 0.82, 0)
+        GameTooltip:AddLine("Turn the card off for good on the Stories tab, or with /mono storypopup off.", 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    close:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    close:SetScript("OnClick", function()
+        UI.StoryDismissed = UI.StorySpotToken
+        MonologueEngine.State.Story = nil
+        MonologueEngine.State.StoryInvite = nil
+        f:Hide()
+    end)
+    f.close = close
+    f:Hide()
+    self.StoryPopup = f
+end
+
+-- Shows, updates or hides the story popup (a 2s ticker, and after each line)
+function UI:RefreshStoryPopup()
+    if not MonologueDB then return end
+    local engine = MonologueEngine
+    local index, total = engine:StoryInProgress()
+    local spot = engine:StorySpot()
+    local state = engine.State
+    local token
+    if spot == "answer" then token = "answer" .. tostring(state.StoryInvite and state.StoryInvite.at)
+    elseif spot == "fire" then token = "fire" .. tostring(state.FireLitAt or "buff")
+    elseif spot == "inn" then token = "inn" .. tostring(state.InnSince) end
+    self.StorySpotToken = token
+    local inCombat = UnitAffectingCombat("player") and true or false
+    local show = not inCombat and (index ~= nil
+        or (spot ~= nil and (MonologueDB.storyPopup ~= false or spot == "answer") and self.StoryDismissed ~= token))
+    if not show then
+        if self.StoryPopup then self.StoryPopup:Hide() end
+        return
+    end
+    self:CreateStoryPopup()
+    local f = self.StoryPopup
+    if index then
+        f.text:SetText("|cffffd100Go on...|r  (line " .. (index + 1) .. " of " .. total .. ")")
+        f.tell:SetText("Go on")
+    elseif spot == "answer" then
+        f.text:SetText("|cffffd100" .. tostring(state.StoryInvite.from) .. "|r told a story. Tell one back?")
+        f.tell:SetText("Tell one back")
+    elseif spot == "fire" then
+        f.text:SetText("By the fire. Tell a story?")
+        f.tell:SetText("Tell a story")
+    else
+        f.text:SetText("At the inn. Tell a story?")
+        f.tell:SetText("Tell a story")
+    end
+    if spot == "answer" and not index then f.tell:LockHighlight() else f.tell:UnlockHighlight() end
+    local written = #engine:GetWrittenStories() > 0
+    if not written then self.StoryChoice = nil end
+    f.pick:SetShown(written and not index)
+    if f.pick:IsShown() and f.pick.GenerateMenu then f.pick:GenerateMenu() end
+    f:SetWidth(written and 310 or 290)
+    f:Show()
+end
+
+
+---------------------------------------------------------------------------
+-- Stories tab: the story card, how often your own stories come up, and your written stories
+-- (a title and one part per line; each part is said on its own click or key press)
+---------------------------------------------------------------------------
+
+local STORY_ROW_HEIGHT = 24
+
+function UI:CreateStoriesPanel()
+    if self.StoriesFrame then return end
+    local st = {}
+    self.Stories = st
+    local f = CreateTabPanel("MonologueStoriesFrame", "stories")
+    local width = PANEL_WIDTH - LEFT * 2
+    local engine = MonologueEngine
+
+    local function Hint(text, y, parent)
+        local label = CreateLabel(parent or f, "|cff888888" .. text .. "|r", "GameFontHighlightSmall")
+        label:SetPoint("TOPLEFT", LEFT, y)
+        label:SetWidth(width)
+        label:SetJustifyH("LEFT")
+        label:SetWordWrap(true)
+        return label
+    end
+
+    -- Telling
+    CreateSectionHeader(f, "Telling Stories", -52)
+    st.popup = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
+    st.popup:SetSize(26, 26)
+    st.popup:SetPoint("TOPLEFT", LEFT - 4, -68)
+    local popupLabel = st.popup.Text or st.popup.text or st.popup:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    popupLabel:SetFontObject("GameFontHighlight")
+    popupLabel:ClearAllPoints()
+    popupLabel:SetPoint("LEFT", st.popup, "RIGHT", 2, 0)
+    popupLabel:SetText("Show the story card at campfires and inns")
+    st.popup:SetScript("OnClick", function(self)
+        MonologueDB.storyPopup = self:GetChecked() and true or false
+        UI:RefreshStoryPopup()
+    end)
+    st.share = CreateSlider(f, "Your own stories when telling at random", 220, 0, 100, 10,
+        function() return MonologueDB.ownStoryShare or 30 end,
+        function(value) MonologueDB.ownStoryShare = value end,
+        function(value) return value .. "%" end, "never", "always")
+    st.share:SetPoint("TOPLEFT", LEFT, -100)
+    Hint("Tell a story with the card, its keybind (Key Bindings > AddOns > Monologue) or /mono story. "
+        .. "Journey stories come from your adventures (/mono journal). On the card you can pick which story to tell.", -150)
+
+    -- My stories
+    CreateSectionHeader(f, "My Stories", -186)
+    st.newBtn = CreateButton(f, "New story", 90, function() UI:EditStory(nil) end)
+    st.newBtn:SetPoint("TOPRIGHT", -24, -182)
+    st.empty = Hint("No stories yet. Press New story, or write one below.", -208)
+    local scroll = CreateFrame("ScrollFrame", "MonologueStoriesListScroll", f, "UIPanelScrollFrameTemplate")
+    scroll:SetPoint("TOPLEFT", LEFT, -206)
+    scroll:SetSize(width - 26, STORY_ROW_HEIGHT * 7)
+    local list = CreateFrame("Frame", nil, scroll)
+    list:SetSize(width - 26, STORY_ROW_HEIGHT * 7)
+    scroll:SetScrollChild(list)
+    st.list, st.rows = list, {}
+
+    -- The editor
+    st.editorHeader = CreateSectionHeader(f, "Write a Story", -390)
+    local titleLabel = CreateLabel(f, "Title:", "GameFontHighlight")
+    titleLabel:SetPoint("TOPLEFT", LEFT, -414)
+    st.title = CreateInput(f, 300, 40)
+    st.title:SetPoint("LEFT", titleLabel, "RIGHT", 10, 0)
+    Hint("One part per line. Each part is said on its own click, with your accent. Tokens work too: "
+        .. "{companion}, {player}, {target}, {zone}. Up to 10 parts of 230 characters.", -438)
+    local bodyBg = CreateFrame("Frame", nil, f, "BackdropTemplate")
+    bodyBg:SetPoint("TOPLEFT", LEFT, -470)
+    bodyBg:SetSize(width, 170)
+    bodyBg:SetBackdrop({
+        bgFile = "Interface\\ChatFrame\\ChatFrameBackground",
+        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+        tile = true, tileSize = 16, edgeSize = 12,
+        insets = { left = 3, right = 3, top = 3, bottom = 3 }
+    })
+    if bodyBg.SetBackdropColor then bodyBg:SetBackdropColor(0, 0, 0, 0.5) end
+    local bodyScroll = CreateFrame("ScrollFrame", "MonologueStoryBodyScroll", bodyBg, "UIPanelScrollFrameTemplate")
+    bodyScroll:SetPoint("TOPLEFT", 6, -6)
+    bodyScroll:SetPoint("BOTTOMRIGHT", -26, 6)
+    local body = CreateFrame("EditBox", nil, bodyScroll)
+    body:SetMultiLine(true)
+    body:SetAutoFocus(false)
+    body:SetFontObject(ChatFontNormal)
+    body:SetWidth(width - 40)
+    body:SetMaxLetters(2600)
+    body:SetScript("OnEscapePressed", body.ClearFocus)
+    body:SetScript("OnTextChanged", function() UI:RefreshStoryCount() end)
+    bodyScroll:SetScrollChild(body)
+    bodyBg:EnableMouse(true)
+    bodyBg:SetScript("OnMouseDown", function() body:SetFocus() end)
+    st.body = body
+    st.count = CreateLabel(f, "", "GameFontHighlightSmall")
+    st.count:SetPoint("TOPLEFT", LEFT, -646)
+    st.count:SetWidth(width)
+    st.count:SetJustifyH("LEFT")
+
+    st.save = CreateButton(f, "Save", 80, function()
+        local ok, message, index = engine:StorySave(UI.StoryEditIndex, st.title:GetText(), st.body:GetText())
+        engine.Print(message or (ok and "Saved." or "Couldn't save that."))
+        if ok then
+            UI.StoryEditIndex = index
+            UI:RefreshStories()
+        end
+    end)
+    st.save:SetPoint("BOTTOMLEFT", LEFT, 20)
+    st.preview = CreateButton(f, "Preview", 80, function() UI:PreviewStory() end)
+    st.preview:SetPoint("LEFT", st.save, "RIGHT", 6, 0)
+    st.clear = CreateButton(f, "Clear", 70, function() UI:EditStory(nil) end)
+    st.clear:SetPoint("LEFT", st.preview, "RIGHT", 6, 0)
+    local closeBtn = CreateButton(f, "Close", 100, function() f:Hide() end)
+    closeBtn:SetPoint("BOTTOMRIGHT", -20, 20)
+
+    f:SetScript("OnShow", function() UI:RefreshStories() end)
+    f:Hide()
+    self.StoriesFrame = f
+end
+
+-- Loads a story into the editor (index nil: a new, empty one)
+function UI:EditStory(index)
+    local st = self.Stories
+    if not st then return end
+    local story = index and MonologueEngine:GetWrittenStories()[index]
+    self.StoryEditIndex = story and index or nil
+    st.title:SetText(story and story.title or "")
+    st.body:SetText(story and table.concat(story.parts, "\n") or "")
+    self:RefreshStories()
+    st.title:SetFocus()
+end
+
+-- Parts and characters as you type; parts that will be cut are counted
+function UI:RefreshStoryCount()
+    local st = self.Stories
+    if not st then return end
+    local parts, cut = MonologueEngine:StorySplitParts(st.body:GetText())
+    local text = string.format("%d of %d parts", #parts, 10)
+    if cut then text = text .. "  |cffff8040(some of it will be cut: a part is too long, or there are too many)|r" end
+    local editing = self.StoryEditIndex and MonologueEngine:GetWrittenStories()[self.StoryEditIndex]
+    st.count:SetText(text .. (editing and ("   |cff888888Editing: " .. editing.title .. "|r") or "   |cff888888New story|r"))
+end
+
+-- Shows each part with your accent, only in your own chat
+function UI:PreviewStory()
+    local st = self.Stories
+    local parts = MonologueEngine:StorySplitParts(st.body:GetText())
+    if #parts == 0 then MonologueEngine.Print("Write a part first (one per line)."); return end
+    local translator = MonologueTranslator
+    local intensity = translator and translator.GetChannelIntensity and translator:GetChannelIntensity("SAY") or 2
+    for i, part in ipairs(parts) do
+        local out = part
+        if translator and translator.Translate then
+            local ok, translated = pcall(translator.Translate, translator, part, intensity)
+            if ok and type(translated) == "string" then out = translated end
+        end
+        if MonologueRPBridge and MonologueRPBridge.ProcessTokens then
+            local ok, processed = pcall(MonologueRPBridge.ProcessTokens, MonologueRPBridge, out, nil)
+            if ok and type(processed) == "string" then out = processed end
+        end
+        DEFAULT_CHAT_FRAME:AddMessage(string.format("|cff6f8f7f[Story %d]|r |cffa9bfa9%s|r", i, out))
+    end
+end
+
+function UI:RefreshStories()
+    local st = self.Stories
+    if not st or not MonologueDB then return end
+    st.popup:SetChecked(MonologueDB.storyPopup ~= false)
+    st.share.Refresh()
+    local stories = MonologueEngine:GetWrittenStories()
+    st.empty:SetShown(#stories == 0)
+    for _, row in ipairs(st.rows) do row:Hide() end
+    for i, story in ipairs(stories) do
+        local row = st.rows[i]
+        if not row then
+            row = CreateFrame("Frame", nil, st.list)
+            row:SetSize(st.list:GetWidth(), STORY_ROW_HEIGHT)
+            row.text = CreateLabel(row, "", "GameFontHighlight")
+            row.text:SetPoint("LEFT", 4, 0)
+            row.text:SetWidth(260)
+            row.text:SetJustifyH("LEFT")
+            row.del = CreateButton(row, "Delete", 60, nil)
+            row.del:SetPoint("RIGHT", 0, 0)
+            row.edit = CreateButton(row, "Edit", 50, nil)
+            row.edit:SetPoint("RIGHT", row.del, "LEFT", -4, 0)
+            row.tell = CreateButton(row, "Tell", 50, nil)
+            row.tell:SetPoint("RIGHT", row.edit, "LEFT", -4, 0)
+            st.rows[i] = row
+        end
+        row:ClearAllPoints()
+        row:SetPoint("TOPLEFT", 0, -(i - 1) * STORY_ROW_HEIGHT)
+        local editing = self.StoryEditIndex == i
+        row.text:SetText((editing and "|cffffd100> |r" or "") .. story.title .. "  |cff888888(" .. #story.parts
+            .. (#story.parts == 1 and " part)" or " parts)") .. "|r")
+        row.tell:SetScript("OnClick", function()
+            MonologueEngine.State.Story = nil
+            MonologueEngine:TellStoryStep(i)
+            UI:RefreshStoryPopup()
+        end)
+        row.edit:SetScript("OnClick", function() UI:EditStory(i) end)
+        row.del:SetScript("OnClick", function()
+            MonologueEngine:StoryRemove(i)
+            if UI.StoryEditIndex == i then UI.StoryEditIndex = nil
+            elseif UI.StoryEditIndex and UI.StoryEditIndex > i then UI.StoryEditIndex = UI.StoryEditIndex - 1 end
+            UI:RefreshStories()
+        end)
+        row:Show()
+    end
+    st.list:SetHeight(math.max(1, #stories) * STORY_ROW_HEIGHT)
+    self:RefreshStoryCount()
 end

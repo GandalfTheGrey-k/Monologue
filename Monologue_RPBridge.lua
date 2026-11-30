@@ -23,6 +23,10 @@
       {profession} Your profession (chosen or auto-detected), or "my trade"
       {oath} {nemesis} {catchphrase}  Character Anchors (My Voice tab)
       {companion}  Your companion's name (My Voice tab), or "my companion"
+      {boss}     A dungeon boss you're fighting or just killed
+      {dungeon}  The dungeon you're in (or just left)
+      {what} {where} {when} {level}  Story tokens: who, where and when it happened, your level then
+      {times} "once", "twice", "three times"...  {with} {bosses} {lastboss} {item}  Story tokens: who was with you, the bosses you beat, the last one, the best loot
       {item}       In an item quirk: the item's name
       Live details (/mono tokens shows the current values; built-in lines needing one that
       isn't available right now are skipped):
@@ -311,6 +315,41 @@ function Bridge:ProcessTokens(text, targetUnit)
     -- Dynamic Replacement: {killer} (the creature that last killed you)
     text = ReplaceToken(text, "{killer}", function()
         return type(sit.killer) == "string" and sit.killer or "that thing"
+    end)
+
+    -- Dynamic Replacement: {boss} (a dungeon boss you're fighting or just killed)
+    text = ReplaceToken(text, "{boss}", function()
+        if type(sit.boss) == "string" then return sit.boss end
+        if hasTarget and not UnitIsPlayer(targetUnit) then
+            local bossName = SanitizeName(Clean(UnitName(targetUnit)))
+            if bossName then return bossName end
+        end
+        return "that brute"
+    end)
+
+    -- Dynamic Replacement: {dungeon} (the dungeon you're in, or just left)
+    text = ReplaceToken(text, "{dungeon}", function()
+        if type(sit.dungeon) == "string" then return sit.dungeon end
+        local engine = MonologueEngine
+        local key = engine and engine.CurrentDungeon and engine:CurrentDungeon()
+        if type(key) == "string" then return key end
+        return "this place"
+    end)
+
+    -- Story tokens (set while a story from your journal is told)
+    text = ReplaceToken(text, "{what}", function() return type(sit.what) == "string" and sit.what or "the beast" end)
+    text = ReplaceToken(text, "{where}", function() return type(sit.where) == "string" and sit.where or "out there" end)
+    text = ReplaceToken(text, "{when}", function() return type(sit.when) == "string" and sit.when or "a while ago" end)
+    text = ReplaceToken(text, "{times}", function() return type(sit.times) == "string" and sit.times or "a few times" end)
+    text = ReplaceToken(text, "{with}", function() return type(sit.with) == "string" and sit.with or "a few friends" end)
+    text = ReplaceToken(text, "{bosses}", function() return type(sit.bosses) == "string" and sit.bosses or "the lot of them" end)
+    text = ReplaceToken(text, "{firstboss}", function() return type(sit.firstboss) == "string" and sit.firstboss or "the first of them" end)
+    text = ReplaceToken(text, "{lastboss}", function() return type(sit.lastboss) == "string" and sit.lastboss or "the last of them" end)
+    text = ReplaceToken(text, "{item}", function() return type(sit.item) == "string" and sit.item or "something shiny" end)
+    text = ReplaceToken(text, "{level}", function()
+        if type(sit.level) == "string" then return sit.level end
+        local level = Clean(UnitLevel("player"))
+        return level and tostring(level) or "a few"
     end)
 
     -- Dynamic Replacement: {subzone} (falls back to the zone)

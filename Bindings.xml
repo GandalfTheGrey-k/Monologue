@@ -8,6 +8,9 @@
     <Binding name="MONOLOGUE_TAUNT" category="ADDONS">
         if MonologueEngine and MonologueEngine.TauntNow then MonologueEngine:TauntNow() end
     </Binding>
+    <Binding name="MONOLOGUE_STORY" category="ADDONS">
+        if MonologueEngine and MonologueEngine.TellStoryStep then MonologueEngine:TellStoryStep() end
+    </Binding>
     <Binding name="MONOLOGUE_TOGGLE_IC" category="ADDONS">
         if MonologueEngine and MonologueEngine.ToggleInCharacter then MonologueEngine:ToggleInCharacter() end
     </Binding>

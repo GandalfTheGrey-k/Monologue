@@ -1,4 +1,4 @@
-MONOLOGUE  -  version 0.1.5.1 (alpha)
+MONOLOGUE  -  version 0.1.6 (alpha)
 A roleplay voice addon for WoW Forever
 
 Your character talks on their own. They say a line when they pull with a big move (Charge,
@@ -28,6 +28,20 @@ UPDATING
 3. Download the newest Monologue_v.1.zip:
        https://github.com/GandalfTheGrey-k/Monologue/releases/latest
 4. Extract it into AddOns as in INSTALLING, start the game, and type /mono version.
+
+
+NEW IN 0.1.6
+------------
+- Every dungeon has its own lines: all 19 Classic 5-mans and the nine new WoW Forever
+  dungeons. Entering, fights, named bosses, the last boss, leaving early; by faction,
+  race and class. Your runs are remembered. /mono dungeon shows what fired.
+- Taunt bosses and creatures with the Taunt button, keybind or /mono taunt.
+  Taunt when I charge (My Voice > Enemy Faction): every Charge at an enemy player.
+- More about what you're fighting: 20 more kinds of foe, foe pull and kill lines.
+- Stories: a journal of your adventures, told as 5-7 line stories at a campfire or
+  inn (a card you can turn off), the keybind or /mono story. Write your own on the
+  new Stories tab. /mono journal, /mono stories.
+- Character sheets come first; engineering gadgets talk; fewer repeats.
 
 
 NEW IN 0.1.5.1
@@ -142,6 +156,12 @@ SLASH COMMANDS
   /mono greet        greet your target (or say a waiting line)
   /mono taunt        taunt your enemy player target
   /mono taunts <off|civil|rough|savage>   how mean you are to the other faction
+  /mono chargetaunt <on|off>   always taunt when you Charge an enemy player
+  /mono dungeon      the dungeon you're in and whether it has its own lines
+  /mono story [title]  tell a story (again for the next line)
+  /mono stories      your written stories (Stories tab)
+  /mono storypopup on|off   the story card at campfires and inns
+  /mono journal      what you've done on the road
   /mono nicknames <off|enemy|all>   race nicknames in your chat
   /mono sendkey <enter|shift|ctrl>  translate on Enter, or only on Shift/Ctrl+Enter
   /mono ic | ooc     in character / out of character (also a keybind)
