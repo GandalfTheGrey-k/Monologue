@@ -1,7 +1,8 @@
 name: Release
 
-# Push a version tag (e.g. `git tag v0.1.0-alpha && git push origin v0.1.0-alpha`) to build
-# Monologue_v.1.zip and attach it to a GitHub Release.
+# Push a version tag (e.g. `git tag v0.1.6.2 && git push origin v0.1.6.2`) to build
+# Monologue_v.1.zip and publish it as a GitHub Release, with that version's section of
+# CHANGELOG.md as the release notes.
 on:
   push:
     tags:
@@ -21,20 +22,46 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p build/Monologue_v.1
+          # The addon folder players install: game files, README.txt and LICENSE only
           rsync -a ./ build/Monologue_v.1/ \
             --exclude ".git" \
             --exclude ".github" \
             --exclude ".gitignore" \
+            --exclude ".gitattributes" \
+            --exclude ".editorconfig" \
+            --exclude "docs" \
+            --exclude "README.md" \
+            --exclude "CONTRIBUTING.md" \
+            --exclude "CHANGELOG.md" \
             --exclude "build" \
             --exclude "*.zip"
           cd build
           zip -r -q ../Monologue_v.1.zip Monologue_v.1
           cd ..
-          unzip -l Monologue_v.1.zip | head -n 20
+          unzip -l Monologue_v.1.zip | head -n 30
+
+      - name: Take this version's notes from the changelog
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          awk -v head="## [${version}]" '
+            index($0, head) == 1 { found = 1; next }
+            found && (index($0, "## [") == 1 || $0 ~ /^\[[0-9.]+\]: /) { exit }
+            found { print }
+          ' CHANGELOG.md > release_notes.md
+          if [ ! -s release_notes.md ]; then
+            echo "See the [changelog](https://github.com/${GITHUB_REPOSITORY}/blob/main/CHANGELOG.md)." > release_notes.md
+          fi
+          cat >> release_notes.md <<'NOTES'
+
+          ---
+          **Install:** download `Monologue_v.1.zip` below and extract it into your `Interface\AddOns` folder. Updating? Delete the old `Monologue_v.1` folder first; your settings are kept.
+          NOTES
+          cat release_notes.md
 
       - name: Publish the GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           files: Monologue_v.1.zip
-          generate_release_notes: true
+          body_path: release_notes.md
           prerelease: ${{ contains(github.ref_name, 'alpha') || contains(github.ref_name, 'beta') }}

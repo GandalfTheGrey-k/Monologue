@@ -15,7 +15,7 @@
       {myhp}                "barely standing", "bleeding", "a bit scratched" (only when hurt)
       {party}               a party member's name (only when grouped)
       {groupsize}           "the three of us", "all twelve of us"
-    Plus the usual {target} and {mob}. Follow VOICE_GUIDE.md: specific, mostly calm.
+    Plus the usual {target} and {mob}. Follow docs/VOICE_GUIDE.md: specific, mostly calm.
 --]]
 
 MonologueEngine.Data.DetailLines = {

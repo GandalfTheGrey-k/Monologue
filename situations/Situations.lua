@@ -12,7 +12,7 @@
 
     Tokens: {mob} the creature, {count} grind streak number, {killer} what last killed you,
     {subzone}, {daytime} ("tonight", "this morning"...), {target} an enemy player's name.
-    Follow VOICE_GUIDE.md: specific, in-world, mostly calm.
+    Follow docs/VOICE_GUIDE.md: specific, in-world, mostly calm.
 --]]
 
 local S = MonologueEngine.Data.Situations

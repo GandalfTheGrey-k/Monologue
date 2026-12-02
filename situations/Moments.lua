@@ -25,7 +25,7 @@
     Shared by every race and class, so keep them faction- and class-neutral. A race, persona
     or character profile can replace any pool with
         Moments = { EatDrink = { ... } }
-    Follow VOICE_GUIDE.md: specific, in-world, calm.
+    Follow docs/VOICE_GUIDE.md: specific, in-world, calm.
 --]]
 
 MonologueEngine.Data.MomentLines = {

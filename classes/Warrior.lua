@@ -99,7 +99,7 @@ MonologueEngine.Data.Classes["WARRIOR"] = {
     },
     -- Signature moves: the only casts that speak (filler like Heroic Strike or Rend stays
     -- silent). Each spell has Default lines plus one pool per persona; the active persona's
-    -- pool is used when set. big = true lets a cooldown speak mid-fight. See VOICE_GUIDE.md.
+    -- pool is used when set. big = true lets a cooldown speak mid-fight. See docs/VOICE_GUIDE.md.
     SpellLines = {
         ["Charge"] = {
             Default = {

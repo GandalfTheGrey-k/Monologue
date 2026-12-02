@@ -21,7 +21,7 @@
         {target} = the party member.
     WorldMoments = { DungeonEnter, BattlegroundEnter, Inn, DurabilityLow, DurabilityBroken }
 
-    Follow VOICE_GUIDE.md: specific, in-world, mostly calm. Classic canon.
+    Follow docs/VOICE_GUIDE.md: specific, in-world, mostly calm. Classic canon.
 --]]
 
 local Data = MonologueEngine.Data

@@ -1,7 +1,8 @@
 # Monologue Voice Guide
 
-The standard every voice line in `races/`, `classes/`, `personas/` and `profiles/` is written to.
-This file is not loaded by the game (it is not in the `.toc`).
+The standard every voice line in Monologue is written to: the race, class and persona packs, the
+character builder (`identity/`), lines for the moment (`situations/`), dungeons (`dungeons/`), and
+character sheets.
 
 ## What a good line sounds like
 

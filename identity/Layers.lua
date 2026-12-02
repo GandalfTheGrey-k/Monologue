@@ -10,7 +10,7 @@
     Flavor = { wordSwaps = { ["word"] = "swap" or {variants} } }
         Applied to about 30% of lines (one layer per line) at Full Dialect or Light Flavor.
 
-    Follow VOICE_GUIDE.md: specific, in-world, mostly calm.
+    Follow docs/VOICE_GUIDE.md: specific, in-world, mostly calm.
 --]]
 
 local Data = MonologueEngine.Data
@@ -305,7 +305,7 @@ Data.AnchorLines = {
 ---------------------------------------------------------------------------
 -- Companion (My Voice: a pet or animal friend; only used when one is set). {companion} is
 -- its name. Species-neutral, so it fits a cat, a macaw or a wolf. A profile can bring its
--- own with CompanionLines = { Combat = {...}, ... } (see profiles/CarlNage/_Companion.lua).
+-- own with CompanionLines = { Combat = {...}, ... } (a character sheet's own).
 ---------------------------------------------------------------------------
 
 Data.AnchorLines.Companion = {

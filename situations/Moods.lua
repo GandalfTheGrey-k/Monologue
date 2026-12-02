@@ -13,7 +13,7 @@
       LowHP   badly hurt in a fight
 
     Shared by every race and class: keep them faction- and class-neutral.
-    Follow VOICE_GUIDE.md: specific, in-world, calm.
+    Follow docs/VOICE_GUIDE.md: specific, in-world, calm.
 --]]
 
 MonologueEngine.Data.MoodLines = {

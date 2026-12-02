@@ -11,7 +11,7 @@
     Shared by every race and class, so keep them neutral. A class pack, race, persona or
     character profile can replace any pool with
         AbilityLines = { Attack = { ... } }
-    Follow VOICE_GUIDE.md: specific, in-world, calm.
+    Follow docs/VOICE_GUIDE.md: specific, in-world, calm.
 --]]
 
 MonologueEngine.Data.AbilityLines = {

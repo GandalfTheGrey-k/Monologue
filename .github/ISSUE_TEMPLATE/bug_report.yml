@@ -1,0 +1,36 @@
+name: Bug report
+description: Something doesn't work, errors, or says the wrong thing
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. The fastest way to help: type **`/mono bug`** in game right after it happens, press **Select Report**, **Ctrl+C**, and paste it below.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+      placeholder: I pressed Say Something next to my friend and my character...
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: /mono bug report
+      description: Paste the report from `/mono bug`.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: error
+    attributes:
+      label: Lua error (if any)
+      description: The text of any error box. `/console scriptErrors 1` makes the game show them.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Monologue version
+      description: From `/mono version`.
+      placeholder: 0.1.6.2

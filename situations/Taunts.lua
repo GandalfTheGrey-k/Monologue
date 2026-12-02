@@ -25,7 +25,7 @@
                 before a class name, plural otherwise)
 
     Write lines in plain English; the race accent is added on top. Keep them calm and
-    specific, like every other pool (VOICE_GUIDE.md): no more than a third ending in "!".
+    specific, like every other pool (docs/VOICE_GUIDE.md): no more than a third ending in "!".
 --]]
 
 local T = {}

@@ -247,3 +247,9 @@ TROUBLESHOOTING
     in the report.
 
 Thanks for testing!
+
+LICENSE
+-------
+Monologue is free software under the MIT license (see LICENSE). World of Warcraft belongs
+to Blizzard Entertainment; Monologue is a fan-made addon, not made or endorsed by Blizzard.
+Source, guides and releases: https://github.com/GandalfTheGrey-k/Monologue

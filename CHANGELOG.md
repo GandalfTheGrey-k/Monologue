@@ -1,0 +1,131 @@
+# Changelog
+
+Every release of Monologue, newest first. Downloads are on the [Releases page](https://github.com/GandalfTheGrey-k/Monologue/releases).
+
+## [0.1.6.2] - 2026-12-01
+
+- **Conversations work.** Back-and-forth between Monologue users (answers, the last word, greeting back, comebacks) is much more reliable: messages between your addons arrive in seconds, replies wait up to 30 seconds for your next key press and aren't pushed out by other lines, and the last word is no longer blocked. `/mono talk` shows what was said back and forth, and why a reply didn't come.
+- **Say Something is always friendly to your own side.** Once you've met someone, it's friendly small talk that fits the moment. Ribbing is only the Taunt button, and on a race you're Warm or Admiring toward it's gentle teasing.
+
+## [0.1.6.1] - 2026-11-29
+
+- **Say Something.** A new button (opt-in on the Voice Lines tab or the simple page), keybind and `/mono say`: one line that fits right now. Badly hurt, a boss, something you just killed, what you're fighting, a friend (a hello, then friendly small talk), an enemy player (a taunt), the dungeon you're in, swimming, drunk or night, or your own idle voice. It counts down when /s needs a moment, so the line always goes out aloud.
+- **Rib your friends.** The Taunt button, keybind and `/mono taunt` on a player of your own side gives them some good-natured ribbing, picked for the moment: their race and class, your two races together (a dwarf ribbing a gnome), whether they're your friend, in your group or guild, far above or below your level, AFK, hurt or dead, and where you are (an inn, a city, a dungeon, at night). If they run Monologue, they may fire a comeback, often aimed at your race.
+
+## [0.1.6] - 2026-11-29
+
+- **Character sheets come first.** A character with a profile now sounds like themselves first: their own kill, idle, loot and greeting lines lead, and their own everyday moments replace the shared ones.
+- **Engineering gadgets talk.** Grenades, bombs, the Explosive Sheep, dragonlings, the Net-o-Matic, death and shrink rays, rocket boots, repair bots and fireworks each have their own lines.
+- **Fewer repeats.** The busiest everyday moments (mounting, quest turn-ins, mail, merchants, gathering...) have half again as many lines.
+- **Every dungeon has its own lines** (about 2,400 in all, so long runs stay fresh). All 19 Classic 5-mans and the nine new WoW Forever dungeons: entering, fighting inside, named bosses, the last boss and leaving early. They change with your faction, and with your race and class where it matters (a Dwarf in Uldaman, a Paladin in Stratholme). Character sheets can add their own.
+- **Your runs are remembered.** First visits, coming back for the tenth time, and whatever killed you there last time.
+- **Taunt when I charge** (*My Voice → Enemy Faction*): every Charge at an enemy player says a taunt.
+- **Taunt bosses and creatures.** The Taunt button, keybind and `/mono taunt` now work on any enemy you target: headline dungeon bosses have their own taunts, other bosses get ones that name them, and creatures get taunts for what they are (murlocs, the Defias, undead, spiders...).
+- **More about what you're fighting.** About 20 more kinds of foe are recognised (troll tribes, furbolgs, worgen, the Twilight's Hammer, Burning Blade, Cult of the Damned, Blackrock orcs, whelps, boars, cats, bats, scorpids, vultures and more). Pull lines mention the foe more often, and kill lines can be about what you just killed ("The Brotherhood's a man short.").
+- **Tracker for dungeon lines.** `/mono dungeon` shows the dungeon you're in and what each kind of dungeon line tried this visit, and what held it back.
+- **Stories by the fire.** Your character keeps a journal of the road: dungeons cleared, bosses, close calls, deaths, rares, new places, level milestones and PvP wins. Light a campfire or sit at an inn and a small card offers to tell a story from it, in /say, one click per line. A party member with Monologue may answer with one of their own. Also a keybind and `/mono story`; `/mono journal` shows what you've done.
+- **Longer, epic stories.** Journey stories now run 5-7 lines: a hook, who and where, the first trouble, the worst moment, the turn, how it ended and a last word, all from what really happened (who was with you, deaths, bosses, loot).
+- **Write your own stories.** A new **Stories** tab: give a story a title and write it one part per line; each part is said on its own click, with your accent. Pick which story to tell on the story card, or let it surprise you. The card can be turned off on the same tab or with `/mono storypopup off`.
+
+## [0.1.5.1] - 2026-11-27
+
+- **A simple view.** `/mono` now opens one page with just the essentials: personality, temperament, accent, mood, companion, how chatty, out loud or only in your own chat, taunts, the on-screen buttons and a box to try your accent. **Show all options...** opens the full menu, and **Simple view** on the General tab comes back. Both views change the same settings. New players start on the simple view; if you played before, you keep the full menu (a one-time card at login invites you to try the simple one).
+- **Quirks** (Abilities tab): your character's own little habits. *When I equip or loot a* **shield**, *enter* **Duskwood**, *target a* **spider**, *or someone says* **beard**, *say one of my lines.* Optional conditions (in or out of combat, in a dungeon, at an inn, a profession, a mood) and how often. Saved per character and shared through **Export**. `/mono quirks` lists them.
+- **Companion** (My Voice): type your pet's name (or just "the bird") and your character talks to it now and then after kills, over loot, while idle and when hurt. Handy because companions can't be renamed in game. `{companion}` works in your own lines too.
+- **Profiles can have quirks too**, e.g. a line whenever a new shield is picked up, only for a given profession.
+- The welcome card now asks before opening anything.
+
+## [0.1.5] - 2026-11-27
+
+- **Every class sounds like itself.** Hunter, Mage, Paladin, Priest, Rogue, Shaman and Warlock lines are rewritten (140–165 lines each), and no line is shared between classes. Signature moves have their own lines: Polymorph, Counterspell, Ice Block, Hammer of Justice, Divine Shield, Psychic Scream, Mind Control, Sap, Kick, Vanish, Purge, Fear, Death Coil, Banish, Scatter Shot, Freezing Trap and more. Crowd control, interrupts and heals now speak mid-fight now and then.
+- **No more talking about yourself in the third person.** "The bear doesn't knock" is now "I don't knock", and so on across druids, races and profiles.
+- **Talking with other Monologue users** (Voice Lines tab, "Talk with other Monologue users"):
+  - When another user greets you, your character greets them back. You won't greet the same group member over and over.
+  - Banter becomes a short back-and-forth: the first speaker sometimes has the last word.
+  - New moments: level-ups, loot, and thanking the player who raised you.
+  - Answers change with who they are to you: friends get warmer ones, races you've set a cool stance toward get grudging ones, and someone of your own class gets ribbing.
+  - Duels: a line when you challenge or accept. When both duelists run Monologue, the loser concedes and the winner answers.
+  - Total RP names are used when people have them.
+- **Far fewer repeated lines.** About 2,400 new lines: every clan, upbringing, profession, trait, allegiance, emote reply, PvP and stance pool now has at least 6. Small pools are picked less often, a temperament now adds to your race's battle cries and greetings instead of replacing them, and Monologue remembers your last 40 lines across logins so they don't come straight back.
+
+## [0.1.4.5] - 2026-11-24
+
+- **Taunts for the other faction.** Choose how mean your character is on *My Voice → Enemy Faction* (or `/mono taunts`): **Off** (default), **Civil** (an honest rivalry), **Rough** (trash talk) or **Savage** (race nicknames to their face). Taunts come up when you target an enemy player you have no grudge with yet, and now and then as you open a fight.
+- **Taunt button and keybind.** An optional **Taunt** button (Voice Lines tab) says a taunt at your enemy player target right away. Also a keybind (*Key Bindings → AddOns → Monologue*) and `/mono taunt` for macros.
+- **Race nicknames in your chat** (My Voice → Enemy Faction, or `/mono nicknames`): swaps race names for nicknames in what you type and say, for the other faction's races or every race. "The orcs are coming" becomes "The green skins are coming".
+
+  | Race | Nickname | Race | Nickname |
+  |---|---|---|---|
+  | Orc | green skin | Human | pinkskin |
+  | Troll | tusk sucker | Dwarf | stumpy |
+  | Tauren | grass muncher | Gnome | ankle biter |
+  | Undead | bone back | Night Elf | pointy |
+  | Skyborne | feather duster | | |
+
+- **Translate on Shift+Enter or Ctrl+Enter** (General tab, or `/mono sendkey`): plain Enter sends your message exactly as typed, and holding Shift or Ctrl as you press Enter sends it in your accent. The preview shows which key to press.
+
+## [0.1.4.1] - 2026-11-23
+
+- **Druid lines rewritten.** Moonfire, Wrath, Starfire, Rake, Entangling Roots, Faerie Fire, the combat openers and the big-cooldown, routine and low-health reactions are calmer and more specific, with fewer shouted lines.
+- **More variety for druids.** Moonfire, Wrath, Rake and Maul now have their own lines for enemy players, elites, rares and groups; Feral Charge, Entangling Roots and Bash have their own lines for enemy players.
+
+## [0.1.4] - 2026-11-23
+
+- **New Abilities tab: every spell can speak.** Spells without lines of their own now speak for their kind: **Attack** can open a fight, **Burst**, **Defend**, **Interrupt** and **Heal** may also speak mid-fight now and then. Harmful spells, heals and interrupts are sorted automatically; change any spell's kind, or make it **Silent**, on the Abilities tab or with `/mono map`. No class, form or spec is left quiet.
+- **Every Nth cast.** A spell you use a lot can speak only on every 2nd, 3rd, 5th or 10th cast.
+- **Your own lines for any spell or moment.** Pick a spell, an everyday moment or a kind of move on the Abilities tab and add lines. They join Monologue's own and travel with **Export**.
+- **Bear and cat lines.** Maul, Growl, Demoralizing Roar, Bash, Feral Charge, Faerie Fire (Feral), Pounce and Ravage now have lines, so druids talk in bear form too.
+- **More everyday moments.** Flight masters, trainers, merchants, mailboxes, quest hand-ins, profession windows, mining, herbalism, skinning, fishing, full bags, running out of air, a long fall, and your pet being summoned or falling (with lines for each warlock demon).
+- **Answer NPCs who yell.** Now and then your character answers a creature yelling close by. Never in a boss fight.
+- **Party banter.** When you say a line aloud in a group, another Monologue user may answer you a moment later. Only one answers each time.
+- **Mood today.** Grim, Weary, Cheerful or Fierce (My Voice tab, `/mono mood`) colours some of your lines and how often you speak.
+- **The waiting line, on screen.** A small bubble shows a line waiting for your next key press; click it to say it, right-click to skip.
+- **Lines from your own macros.** `/mono say interrupt 30` after `/cast Kick` says something now and then.
+- **Send as typed.** Start a message with `!!` to skip the accent.
+- **Typo fixes** (General tab, off by default): common typos and one-letter slips ("wepaon" → "weapon", "ironforg" → "Ironforge"). Try it with `/mono test <text>`.
+- **Quiet in dungeons** (Abilities tab): automatic lines a quarter as often in dungeons, none in raids.
+
+## [0.1.3] - 2026-11-22
+
+- **Oaths replace openers and closers.** The old bits glued onto lines ("Pull up a stool, … pass the jug.") are gone. Now and then a short oath comes *before* a greeting, a kill line, a low-health line or a battle cry, as its own sentence ("Gol'kosh! FER IRONFORGE!"). Never on chat you type. Your old custom openers and closers carry over as **My Oaths**.
+- **Preview above the chat box.** See how your message will come out while you type; what you see is what's sent.
+- **Words Never Translated.** Your own list of names and words the accent never touches (`/mono keep <word>`). Titles stay with names ("Lady Jaina").
+- **In / out of character.** A keybind (or `/mono ic` / `/mono ooc`) switches translation and automatic lines off and on. The minimap book goes grey while you're out of character.
+- **Smarter "lad / lass".** Words you call someone ("friend" → lad, lass, mate) follow the pronouns in your own line, never your target.
+- **Fewer repeats in a fight.** At most 2 lines per fight, each move speaks once per fight, and the same mob won't get a second pull line for 10 minutes.
+- **Everyday moments.** An occasional line when you eat or drink, mount up, walk into an inn or city, or see a party member fall.
+- **Speech effects.** Slurred when you're drunk, shaky when you're badly hurt (General tab).
+- **Guild greeting fixed.** Your My Voice guild greeting now works in any guild and comes before race greetings.
+- **Real Dwarf battle cries.** "KHAZ MODAN!", "GOL'KOSH!", "REMEMBER GRIM BATOL!"
+
+## [0.1.2] - 2026-11-21
+
+- Spell lines react to the target: rares, elites, enemy players, low health and groups get matching lines.
+- Pull lines lead with the spell's own line, then a reaction to the moment, then your identity.
+- Background lines wait a short while for your next key press, and are dropped once the moment has passed.
+- Real battle cries, and safer translation.
+
+## [0.1.1] - 2026-11-21
+
+- Pick which chat channels get your accent (Translate in).
+
+## [0.1.0] - 2026-11-21
+
+First alpha release.
+
+- The voice engine: signature-move pull lines, reactions to the world, live details, a variety mixer across every layer of your character, and echo suppression between party members.
+- The character builder (My Voice): clans, hometowns, allegiances, professions, upbringing, traits, character anchors and dialect strength.
+- Party banter between Monologue users, score-aware rivals, duel banter and nemesis warnings.
+
+[0.1.6.2]: https://github.com/GandalfTheGrey-k/Monologue/releases/tag/v0.1.6.2
+[0.1.6.1]: https://github.com/GandalfTheGrey-k/Monologue/releases/tag/v0.1.6.1
+[0.1.6]: https://github.com/GandalfTheGrey-k/Monologue/releases/tag/v0.1.6
+[0.1.5.1]: https://github.com/GandalfTheGrey-k/Monologue/releases/tag/v0.1.5.1
+[0.1.5]: https://github.com/GandalfTheGrey-k/Monologue/releases/tag/v0.1.5
+[0.1.4.5]: https://github.com/GandalfTheGrey-k/Monologue/releases/tag/v0.1.4.5
+[0.1.4.1]: https://github.com/GandalfTheGrey-k/Monologue/releases/tag/v0.1.4.1
+[0.1.4]: https://github.com/GandalfTheGrey-k/Monologue/releases/tag/v0.1.4
+[0.1.3]: https://github.com/GandalfTheGrey-k/Monologue/releases/tag/v0.1.3
+[0.1.2]: https://github.com/GandalfTheGrey-k/Monologue/releases/tag/v0.1.2
+[0.1.1]: https://github.com/GandalfTheGrey-k/Monologue/releases/tag/v0.1.1
+[0.1.0]: https://github.com/GandalfTheGrey-k/Monologue/releases/tag/v0.1.0

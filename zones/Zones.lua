@@ -8,7 +8,7 @@
     so keep them faction-neutral; a race pack or character profile can add its own with
     ZoneLines = { ["Stranglethorn Vale"] = { ... } }, which replaces the list for that zone.
 
-    Follow VOICE_GUIDE.md: specific, in-world, mostly calm. {target} = the enemy player.
+    Follow docs/VOICE_GUIDE.md: specific, in-world, mostly calm. {target} = the enemy player.
 --]]
 
 local Z = MonologueEngine.Data.Zones

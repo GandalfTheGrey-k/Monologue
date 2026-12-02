@@ -1,0 +1,20 @@
+name: Feature or line idea
+description: Suggest a feature, or lines your character should say
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like?
+      description: The feature, or where new lines would be said (a class, race, dungeon, moment).
+    validations:
+      required: true
+  - type: textarea
+    id: examples
+    attributes:
+      label: Example lines
+      description: A few examples, if it's about lines. Plain English; the accent is added on top. See docs/VOICE_GUIDE.md.
+  - type: textarea
+    id: why
+    attributes:
+      label: Why would it help your roleplay?

@@ -20,7 +20,7 @@
     HometownLines = { Homecoming, Reclaim, Homesick }
 
     Tokens: {target}, {hometown}, {clan}, {allegiance}, {profession}, {mob}.
-    Classic canon. Follow VOICE_GUIDE.md: specific, in-world, mostly calm.
+    Classic canon. Follow docs/VOICE_GUIDE.md: specific, in-world, mostly calm.
 --]]
 
 local Data = MonologueEngine.Data

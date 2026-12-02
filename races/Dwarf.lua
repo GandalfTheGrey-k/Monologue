@@ -118,7 +118,7 @@ MonologueEngine.Data.Races["Dwarf"] = {
             Hurt = { "Blast it!", "Me beard!", "Bah!", "Not yet, by the Forge!", "Curse it all!" },
         },
     },
-    -- Speech pools follow VOICE_GUIDE.md. {target} = the other player; PvP lines also use
+    -- Speech pools follow docs/VOICE_GUIDE.md. {target} = the other player; PvP lines also use
     -- {zone} and {lastzone}; stance lines use {targetrace}.
     GuildGreetings = {
         Standard = {

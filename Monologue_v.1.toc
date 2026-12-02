@@ -72,12 +72,4 @@ profiles\_Template_Character\_Combat.lua
 profiles\_Template_Character\_PvP.lua
 profiles\_Template_Character\_Growth.lua
 
-# Character Profiles
-profiles\CarlNage\_Core.lua
-profiles\CarlNage\_Combat.lua
-profiles\CarlNage\_PvP.lua
-profiles\CarlNage\_Growth.lua
-profiles\WebbPage\_Core.lua
-profiles\WebbPage\_Combat.lua
-profiles\WebbPage\_PvP.lua
-profiles\WebbPage\_Growth.lua
+# Your own character sheets live in a separate addon of your own (docs/CHARACTER_SHEETS.md)

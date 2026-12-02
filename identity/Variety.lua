@@ -3,7 +3,7 @@
     PURE DATA (plus two small helpers). Loaded after Layers.lua. Adds lines to every clan,
     upbringing, profession, trait, allegiance, Character Anchor and hometown pool so none has
     fewer than 6: small pools made the same line come back again and again.
-    More(target, { Kind = { lines } }) appends to target[Kind]. Follow VOICE_GUIDE.md.
+    More(target, { Kind = { lines } }) appends to target[Kind]. Follow docs/VOICE_GUIDE.md.
 --]]
 
 local Data = MonologueEngine.Data
