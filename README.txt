@@ -1,4 +1,4 @@
-MONOLOGUE  -  version 0.1.6.1 (alpha)
+MONOLOGUE  -  version 0.1.6.2 (alpha)
 A roleplay voice addon for WoW Forever
 
 Your character talks on their own. They say a line when they pull with a big move (Charge,
@@ -29,6 +29,13 @@ UPDATING
        https://github.com/GandalfTheGrey-k/Monologue/releases/latest
 4. Extract it into AddOns as in INSTALLING, start the game, and type /mono version.
 
+
+NEW IN 0.1.6.2
+--------------
+- Conversations between Monologue users work much more reliably (answers, last words,
+  greeting back, comebacks). /mono talk shows what happened and why.
+- Say Something is friendly small talk with your own side; ribbing is the Taunt button
+  (gentle on races you're warm toward).
 
 NEW IN 0.1.6.1
 --------------

@@ -302,7 +302,7 @@ end
 -- /mono bug report.
 ---------------------------------------------------------------------------
 
-Engine.VERSION = "0.1.6.1"
+Engine.VERSION = "0.1.6.2"
 Tune.DIAG_MAX = 20
 Tune.MAX_ERRORS = 3
 Engine.DiagnosticLog = {}
@@ -2511,7 +2511,8 @@ end
 -- channels), at most one every Tune.ADDON_MIN_GAP seconds across both prefixes, payload under
 -- Tune.ADDON_MAX_PAYLOAD characters. Faster messages wait in a short queue (newest of each kind
 -- wins; anything older than Tune.ADDON_MAX_WAIT is dropped).
-Tune.ADDON_MIN_GAP = 10
+Tune.ADDON_MIN_GAP = 2         -- well under the client's limits; conversation messages go first
+Tune.ADDON_URGENT = { B = true, R = true, G = true, J = true, T = true, Y = true, D = true, W = true }
 Tune.ADDON_MAX_PAYLOAD = 200
 Tune.ADDON_MAX_QUEUE = 6
 Tune.ADDON_MAX_WAIT = 60
@@ -2558,7 +2559,16 @@ function Engine:QueueAddonMessage(prefix, message, channel)
     for i, item in ipairs(queue) do
         if item.kind == kind then table.remove(queue, i); break end
     end
-    queue[#queue + 1] = { prefix = prefix, message = message, channel = channel, kind = kind, at = GetTime() }
+    local entry = { prefix = prefix, message = message, channel = channel, kind = kind, at = GetTime() }
+    if Tune.ADDON_URGENT[message:sub(1, 1)] then
+        -- Part of a conversation: ahead of identity and echo messages
+        local at = 1
+        while queue[at] and Tune.ADDON_URGENT[queue[at].message:sub(1, 1)] do at = at + 1 end
+        table.insert(queue, at, entry)
+    else
+        queue[#queue + 1] = entry
+    end
+    if Tune.ADDON_URGENT[message:sub(1, 1)] then pcall(self.TalkLog, self, "sent " .. message:sub(1, 1) .. " (" .. message .. ")") end
     while #queue > Tune.ADDON_MAX_QUEUE do table.remove(queue, 1) end
     self:PumpAddonQueue()
     return true
@@ -2617,6 +2627,7 @@ function Engine:HandleAddonMessage(prefix, text, channel, sender)
     local name = ShortName(sender)
     if not name or name == ShortName(UnitName("player")) then return end
     local kind = text:sub(1, 1)
+    if Tune.ADDON_URGENT and Tune.ADDON_URGENT[kind] then pcall(self.TalkLog, self, "heard " .. kind .. " from " .. name .. " (" .. text .. ")") end
     -- Greetings, thanks and duels may come over the guild channel; everything else is group-only
     if channel == "GUILD" then
         if kind ~= "G" and kind ~= "T" and kind ~= "D" and kind ~= "J" then return end
@@ -2668,6 +2679,7 @@ end
 -- Says a background party line about `name` ({target} = them), short shelf life
 function Engine:SayPartyLine(categoryKey, pool, chance, name, kind)
     if not UsablePool(pool) then return false end
+    self.State.ConvoLine = kind == "reply" or nil
     self.State.SpeakKind = kind or "party"
     self.State.TokenTargetName = name and self:PartyDisplayName(name) or nil
     self.State.BareLine = true
@@ -2675,6 +2687,8 @@ function Engine:SayPartyLine(categoryKey, pool, chance, name, kind)
     self.State.SpeakKind = nil
     self.State.TokenTargetName = nil
     self.State.BareLine = nil
+    self.State.ConvoLine = nil
+    if kind == "reply" and not (ok and spoke) then pcall(self.TalkLog, self, "reply not said: " .. (ok and "held back (" .. tostring(select(2, self:CanSpeak(categoryKey)) or "chance") .. ")" or "error")) end
     return ok and spoke
 end
 
@@ -3481,7 +3495,8 @@ function Engine:CanSpeak(categoryKey)
     if UnitIsDeadOrGhost("player") then return false, "dead" end
 
     local now = GetTime()
-    if now < self.Cooldowns.GlobalBreath then return false, "breath" end
+    -- Replies in a conversation skip the quiet gap: they're answering someone
+    if now < self.Cooldowns.GlobalBreath and not self.State.ConvoLine then return false, "breath" end
 
     if categoryKey then
         local readyAt = self.Cooldowns.Categories[categoryKey]
@@ -3516,6 +3531,7 @@ end
 local PENDING_MAX_AGE = 15      -- seconds a queued line stays worth saying
 local GREETING_MAX_AGE = 10     -- seconds a queued greeting waits for your next key press
 local PARTY_MAX_AGE = 8         -- seconds a queued party reaction (rescue, victory) stays worth saying
+local REPLY_MAX_AGE = 30        -- seconds a reply in a conversation waits for your next key press
 local HARDWARE_RETRY_LIMIT = 3  -- send attempts per queued line
 local GROUP_CHANNELS = { PARTY = true, RAID = true, INSTANCE_CHAT = true }
 
@@ -3624,10 +3640,18 @@ end
 -- the flush comes from a true key press (a jump, an ability press, a /mono command or a
 -- button click). kind "greeting" lines expire after GREETING_MAX_AGE seconds.
 function Engine:QueueSpeech(text, chatType, targetUnit, emoteToken, reason, sayText, sayType, kind)
+    -- A reply in a conversation isn't pushed out by an ordinary line (a fishing or loot line)
+    local waiting = self.State.Pending
+    if waiting and waiting.kind == "reply" and kind ~= "reply" and GetTime() - waiting.queuedAt <= (waiting.maxAge or 0) then
+        self:Debug("speech not queued: a reply is waiting")
+        return
+    end
+    if kind == "reply" then pcall(self.TalkLog, self, "reply waiting for your next key press (" .. REPLY_MAX_AGE .. "s): " .. tostring(sayText or text)) end
     self.State.Pending = {
         text = text, chatType = chatType, targetUnit = targetUnit, emoteToken = emoteToken,
         sayText = sayText, sayType = sayType, kind = kind,
-        maxAge = (kind == "greeting" and GREETING_MAX_AGE) or (kind == "party" and PARTY_MAX_AGE) or PENDING_MAX_AGE,
+        maxAge = (kind == "greeting" and GREETING_MAX_AGE) or (kind == "party" and PARTY_MAX_AGE)
+            or (kind == "reply" and REPLY_MAX_AGE) or PENDING_MAX_AGE,
         queuedAt = GetTime(), attempts = 0, topic = self.State.BanterTopic,
         comm = self.State.CommOnSay, tag = self.State.PendingTag,
         -- The moment it belongs to: a line is dropped once you've changed zone or gone into or
@@ -3681,12 +3705,15 @@ function Engine:FlushPendingSpeech(source)
     if now - pending.queuedAt > maxAge then
         self.State.Pending = nil
         self:Debug("queued line dropped: older than " .. maxAge .. "s")
+        if pending.kind == "reply" then pcall(self.TalkLog, self, "reply dropped: no key press within " .. maxAge .. "s") end
         if type(pending.tag) == "string" and pending.tag:find("^dungeon:") then
             self:DungeonStat(pending.tag:sub(9), "dropped: no key press within " .. maxAge .. "s")
         end
         return false
     end
     if pending.attempts >= HARDWARE_RETRY_LIMIT then return false end
+    -- /s needs a moment: keep the line for a later press rather than show it only locally
+    if self:PublicSendWait() > 0 and pending.sayText then return false end
     local zoneNow = Clean(GetRealZoneText())
     if (pending.zone and zoneNow and pending.zone ~= zoneNow)
         or (pending.inCombat ~= nil and pending.inCombat ~= (UnitAffectingCombat("player") and true or false)) then
@@ -3740,6 +3767,7 @@ function Engine:FlushPendingSpeech(source)
     if type(pending.tag) == "string" and pending.tag:find("^dungeon:") then
         self:DungeonStat(pending.tag:sub(9), "said on your key press")
     end
+    if pending.kind == "reply" then pcall(self.TalkLog, self, "reply said on your key press") end
     if problem == "ratelimited" then return true end
     self:Debug("speech route: queued line said on your " .. ((source == "slash") and "ability press / click"
         or tostring(source)) .. " -> " .. chatType)
@@ -7023,7 +7051,9 @@ function Engine:HandleStoryHeard(sender)
     end
     table.sort(names)
     local pick = names[(math.floor((GetServerTime and GetServerTime() or time()) / 60) % #names) + 1]
-    if pick ~= me or math.random() >= Tune.STORY_ANSWER_CHANCE then return end
+    if pick ~= me then return self:TalkLog(sender .. " told a story: " .. pick .. " answers this one") end
+    if math.random() >= Tune.STORY_ANSWER_CHANCE then return self:TalkLog(sender .. " told a story: no answer this time") end
+    self:TalkLog(sender .. " told a story: your card invites you to tell one back")
     self.State.StoryInvite = { from = sender, at = GetTime() }
     self:Debug("story: " .. sender .. " told one, invited to answer")
     if MonologueUI and MonologueUI.RefreshStoryPopup then pcall(MonologueUI.RefreshStoryPopup, MonologueUI) end
@@ -7280,9 +7310,22 @@ end
 -- One pool of ribbing for this player: a fitting moment (most of the time, when there is
 -- one), your two races together, their race, their class, or anything. Returns deckKey, pool.
 Tune.FRIENDLY_WEIGHTS = { context = 45, pair = 15, race = 15, class = 15, any = 10 }
+-- Your stance toward this player's race (My Voice > Cross-Race Stances): "WARM", "PLAYFUL",
+-- "WARY"... or "DEFAULT"
+function Engine:StanceToward(unit)
+    local _, race = UnitRace(unit)
+    local cv = self:GetCustomVoice()
+    local stance = cv and type(cv.raceStances) == "table" and cv.raceStances[Clean(race) or ""] or nil
+    return stance or "DEFAULT"
+end
+
 function Engine:FriendlyTauntPool(unit)
     local friendly = self.Data.Taunts and self.Data.Taunts.Friendly
     if type(friendly) ~= "table" then return nil end
+    -- Warm or admiring toward their race: the Taunt button teases gently, nothing pointed
+    local stance = self:StanceToward(unit)
+    local gentle = self.Data.Taunts.Gentle
+    if (stance == "WARM" or stance == "ADMIRING") and UsablePool(gentle) then return "Taunt_Gentle", gentle end
     local keys, myRace, theirRace, theirClass = self:FriendlyContexts(unit)
     local options, total = {}, 0
     local function option(weight, deckKey, pool)
@@ -7310,6 +7353,49 @@ function Engine:FriendlyTauntPool(unit)
     return last.deck, last.pool
 end
 
+-- Say Something to a friendly player you've already met: friendly small talk for the moment
+-- (situations/Taunts.lua: Warm). Ribbing is only ever the Taunt button.
+Tune.WARM_WEIGHTS = { context = 45, race = 15, class = 15, any = 15, admiring = 20 }
+function Engine:WarmChatPool(unit)
+    local warm = self.Data.Taunts and self.Data.Taunts.Warm
+    if type(warm) ~= "table" then return nil end
+    local keys, _, theirRace, theirClass = self:FriendlyContexts(unit)
+    local options, total = {}, 0
+    local function option(weight, deckKey, pool)
+        if UsablePool(pool) then
+            options[#options + 1] = { w = weight, deck = deckKey, pool = pool }
+            total = total + weight
+        end
+    end
+    local context = type(warm.Context) == "table" and warm.Context or {}
+    local usable = {}
+    for _, key in ipairs(keys) do if UsablePool(context[key]) then usable[#usable + 1] = key end end
+    for _, key in ipairs(usable) do option(Tune.WARM_WEIGHTS.context / #usable, "Chat_Warm_Ctx_" .. key, context[key]) end
+    option(Tune.WARM_WEIGHTS.race, "Chat_Warm_Race_" .. tostring(theirRace), type(warm.Races) == "table" and theirRace and warm.Races[theirRace])
+    option(Tune.WARM_WEIGHTS.class, "Chat_Warm_Class_" .. tostring(theirClass), type(warm.Classes) == "table" and theirClass and warm.Classes[theirClass])
+    option(Tune.WARM_WEIGHTS.any, "Chat_Warm_Any", warm.Any)
+    if self:StanceToward(unit) == "ADMIRING" then option(Tune.WARM_WEIGHTS.admiring, "Chat_Warm_Admiring", warm.Admiring) end
+    if total <= 0 then return nil end
+    local roll = math.random() * total
+    for _, o in ipairs(options) do
+        roll = roll - o.w
+        if roll <= 0 then return o.deck, o.pool end
+    end
+    return options[#options].deck, options[#options].pool
+end
+
+function Engine:ChatFriend(hardware)
+    local deckKey, pool = self:WarmChatPool("target")
+    if not pool then return false end
+    local line = self:GetShuffledLine(deckKey, pool)
+    if not line then return false end
+    self.Cooldowns.GlobalBreath = 0
+    self.State.ExplicitLine = true
+    local okSpeak, ok = pcall(self.Speak, self, line, "SAY", "target", { key = "Say_Something", duration = 1 }, nil, hardware)
+    self.State.ExplicitLine = nil
+    return okSpeak and ok
+end
+
 -- Someone on your side ribbed you (J^you): now and then a comeback, on your next key press
 function Engine:HandleJested(sender)
     if not MonologueDB or MonologueDB.partyBanter == false then return end
@@ -7333,7 +7419,8 @@ function Engine:HandleJested(sender)
         end
         local byRace = race and type(friendly) == "table" and type(friendly.ComebackRaces) == "table" and friendly.ComebackRaces[race]
         if UsablePool(byRace) and math.random() < 0.5 then pool, key = byRace, "Taunt_Comeback_" .. race end
-        Engine:SayPartyLine(key, pool, 1, sender, "greeting")
+        Engine:TalkLog(sender .. " ribbed you: firing back")
+        Engine:SayPartyLine(key, pool, 1, sender, "reply")
     end)
 end
 
@@ -8194,10 +8281,21 @@ end
 -- Party banter: when you say a line aloud in a group, Monologue users nearby learn its topic
 -- ("B^Kill"). One of them, the same pick on every client, may answer you a moment later.
 ---------------------------------------------------------------------------
-Tune.BANTER_CHANCE = 0.35
-Tune.BANTER_COOLDOWN = 180
+Tune.BANTER_CHANCE = 0.5
+Tune.BANTER_COOLDOWN = 120
 Tune.BANTER_MOMENT = { chance = 1, cooldown = 60 }
 Tune.BANTER_TOPICS = { Kill = true, Idle = true, EatDrink = true, Rest = true, Mount = true, Loot = true, Level = true }
+
+-- Conversation log (/mono talk): what was heard and sent between Monologue users, and what
+-- became of each reply
+Tune.TALK_LOG_MAX = 15
+function Engine:TalkLog(text)
+    local log = self.State.TalkLog or {}
+    self.State.TalkLog = log
+    log[#log + 1] = ((type(date) == "function" and date("%H:%M:%S")) or "") .. "  " .. tostring(text)
+    while #log > Tune.TALK_LOG_MAX do table.remove(log, 1) end
+    self:Debug("talk: " .. tostring(text))
+end
 
 function Engine:SendBanterTopic(topic)
     if not MonologueDB or MonologueDB.partyBanter == false then return end
@@ -8207,9 +8305,12 @@ end
 
 function Engine:HandleBanter(topic, sender)
     if not MonologueDB or not MonologueCharDB or MonologueDB.partyBanter == false then return end
-    if not Tune.BANTER_TOPICS[topic] or UnitAffectingCombat("player") or UnitIsDeadOrGhost("player") then return end
+    local function skip(why) self:TalkLog(sender .. " said a " .. tostring(topic) .. " line: no answer (" .. why .. ")") end
+    if not Tune.BANTER_TOPICS[topic] then return end
+    if UnitAffectingCombat("player") then return skip("you're in combat") end
+    if UnitIsDeadOrGhost("player") then return skip("you're dead") end
     local ok, visible = pcall(UnitIsVisible, sender)
-    if not ok or not Clean(visible) then return end
+    if not ok or not Clean(visible) then return skip("too far away") end
     -- The answerer: Monologue users in the group other than the speaker, in name order,
     -- turning over every minute, so every client agrees and only one answers
     local me = ShortName(UnitName("player"))
@@ -8220,16 +8321,18 @@ function Engine:HandleBanter(topic, sender)
     end
     table.sort(names)
     local pick = names[(math.floor((GetServerTime and GetServerTime() or time()) / 60) % #names) + 1]
-    if pick ~= me then return end
+    if pick ~= me then return skip(pick .. " answers this one") end
     local now = GetTime()
-    if now - (self.State.BanterAt or -math.huge) < Tune.BANTER_COOLDOWN then return end
-    if math.random() >= Tune.BANTER_CHANCE then return end
-    self:Debug("party banter: answering " .. sender .. " (" .. topic .. ")")
+    if now - (self.State.BanterAt or -math.huge) < Tune.BANTER_COOLDOWN then
+        return skip(string.format("answered someone %ds ago", math.floor(now - self.State.BanterAt)))
+    end
+    if math.random() >= Tune.BANTER_CHANCE then return skip("not this time, " .. math.floor(Tune.BANTER_CHANCE * 100) .. "% chance") end
+    self:TalkLog(sender .. " said a " .. topic .. " line: answering")
     C_Timer.After(1.5 + math.random() * 2, function()
         local deckKey, pool = Engine:BanterAnswerPool(topic, sender)
         -- Once said, tell them, so they can have the last word
         Engine.State.CommOnSay = Engine:CommFor("R", sender, nil, topic)
-        local ok, said = pcall(Engine.SayPartyLine, Engine, deckKey, pool, 1, sender)
+        local ok, said = pcall(Engine.SayPartyLine, Engine, deckKey, pool, 1, sender, "reply")
         Engine.State.CommOnSay = nil
         if ok and said then Engine.State.BanterAt = GetTime() end
     end)
@@ -8249,7 +8352,7 @@ Tune.GREET_REPLY_CHANCE = 0.8
 Tune.GREET_REPLY_COOLDOWN = 600
 Tune.GROUP_GREET_GAP = 1800       -- greeted someone: no automatic greeting again for 30 min,
                                   -- and none at all while you're still grouped with them
-Tune.BANTER_CLOSE_CHANCE = 0.35
+Tune.BANTER_CLOSE_CHANCE = 0.5
 Tune.BANTER_CLOSE_COOLDOWN = 120
 Tune.BANTER_RELATION_SHARE = 0.6
 Tune.REZ_THANKS_CHANCE = 0.7
@@ -8411,10 +8514,10 @@ function Engine:HandleGreetedBy(sender)
         if ok and not Clean(visible) then return end
     end
     self.State.GreetReplyAt[key] = now
-    self:Debug("greeted by " .. sender .. ": greeting back")
+    self:TalkLog(sender .. " greeted you: greeting back")
     C_Timer.After(1.5 + math.random() * 1.5, function()
         local deckKey, pool = Engine:GreetReplyPool(sender, unit)
-        Engine:SayPartyLine(deckKey, pool, 1, sender, "greeting")
+        Engine:SayPartyLine(deckKey, pool, 1, sender, "reply")
     end)
 end
 
@@ -8456,16 +8559,19 @@ end
 -- Someone answered your line: now and then you have the last word
 function Engine:HandleBanterReply(answerer, topic)
     if not MonologueDB or MonologueDB.partyBanter == false then return end
-    if UnitAffectingCombat("player") or UnitIsDeadOrGhost("player") then return end
+    local function skip(why) self:TalkLog(answerer .. " answered you: no last word (" .. why .. ")") end
+    if UnitAffectingCombat("player") then return skip("you're in combat") end
+    if UnitIsDeadOrGhost("player") then return skip("you're dead") end
     local now = GetTime()
-    if now - (self.State.BanterCloseAt or -math.huge) < Tune.BANTER_CLOSE_COOLDOWN then return end
-    if math.random() >= Tune.BANTER_CLOSE_CHANCE then return end
+    if now - (self.State.BanterCloseAt or -math.huge) < Tune.BANTER_CLOSE_COOLDOWN then return skip("had the last word recently") end
+    if math.random() >= Tune.BANTER_CLOSE_CHANCE then return skip("not this time, " .. math.floor(Tune.BANTER_CLOSE_CHANCE * 100) .. "% chance") end
+    self:TalkLog(answerer .. " answered you: having the last word")
     self.State.BanterCloseAt = now
     C_Timer.After(2 + math.random() * 1.5, function()
         local close = Engine.Data.BanterLines and Engine.Data.BanterLines.Close or {}
         local pool, key = close[topic], "Banter_Close_" .. tostring(topic)
         if not UsablePool(pool) then pool, key = close.Any, "Banter_Close_Any" end
-        Engine:SayPartyLine(key, pool, 1, answerer)
+        Engine:SayPartyLine(key, pool, 1, answerer, "reply")
     end)
 end
 
@@ -8487,7 +8593,8 @@ function Engine:HandleThanked(sender)
     if math.random() >= Tune.THANKS_REPLY_CHANCE then return end
     C_Timer.After(1.5 + math.random(), function()
         local pool = Engine.Data.BanterLines and Engine.Data.BanterLines.ThanksReply
-        Engine:SayPartyLine("Banter_ThanksReply", pool, 1, sender)
+        Engine:TalkLog(sender .. " thanked you: answering")
+        Engine:SayPartyLine("Banter_ThanksReply", pool, 1, sender, "reply")
     end)
 end
 
@@ -8600,7 +8707,7 @@ end
 ---------------------------------------------------------------------------
 -- Say Something (button, keybind, /mono say): one line that fits right now, most specific
 -- first: badly hurt, a boss, a kill, the fight and what it's against, a friendly player
--- (hello, or ribbing once you've met), an enemy player (a taunt), a creature you're eyeing,
+-- (hello, or friendly small talk once you've met), an enemy player (a taunt), a creature you're eyeing,
 -- the dungeon you're in, the moment (swimming, drunk, night), then your own idle voice.
 -- A real key press or click, so it goes out in /s; one line per 6s, fight limits apply.
 ---------------------------------------------------------------------------
@@ -8641,12 +8748,13 @@ function Engine:PickSomething()
         if pool then return deckKey, pool, tokens, "kill" end
         if foePool then return foeDeck, foePool, tokens, "kill: foe" end
     end
-    -- 4. A player: friends get a hello (then ribbing), enemies a taunt
+    -- 4. A player: friends get a hello (then friendly small talk), enemies a taunt
     if isPlayer and not dead then
         if hostile and IsHostilePlayer("target") then return function(hw) return Engine:TauntNow(hw) end, nil, nil, "taunt" end
         if not hostile then
             if self:GreetBlocked("target") or (self.State.GreetedAt or {})[Clean(UnitGUID("target")) or ""] then
-                return function(hw) return Engine:TauntFriend(hw) end, nil, nil, "ribbing"
+                -- Already met: friendly small talk. Ribbing is the Taunt button's job, never this.
+                return function(hw) return Engine:ChatFriend(hw) end, nil, nil, "friendly chat"
             end
             return function() return Engine:GreetNow() end, nil, nil, "greeting"
         end
@@ -10086,6 +10194,7 @@ local function PrintHelp()
     DEFAULT_CHAT_FRAME:AddMessage("  /mono keep <word> | unkeep <word> - words that are never translated (/mono keep lists them)")
     DEFAULT_CHAT_FRAME:AddMessage("  /mono mood <grim|weary|cheerful|fierce|off> - how your character feels today")
     DEFAULT_CHAT_FRAME:AddMessage("  /mono say - say something that fits the moment (also a button and a keybind)")
+    DEFAULT_CHAT_FRAME:AddMessage("  /mono talk - what's been said back and forth with other Monologue users, and why a reply didn't come")
     DEFAULT_CHAT_FRAME:AddMessage("  /mono say <idle|kill|pull|hurt|interrupt|heal|defend|greet|cry> [chance %] - a line on demand, for macros")
     DEFAULT_CHAT_FRAME:AddMessage("  /mono map <spell> <attack|burst|defend|interrupt|heal|none|auto> - what kind of move a spell is (/mono map lists yours)")
     DEFAULT_CHAT_FRAME:AddMessage("  /mono test <text> - show what a message would turn into, without sending it")
@@ -10373,6 +10482,15 @@ SlashCmdList["MONOLOGUE"] = function(msg)
 
     elseif cmd == "taunt" then
         Engine:TauntNow()
+
+    elseif cmd == "talk" then
+        local log = Engine.State.TalkLog or {}
+        if #log == 0 then
+            Print("No conversation yet this session. Lines you say in a group with other Monologue users show up here.")
+        else
+            Print("Conversation log (newest last):")
+            for _, line in ipairs(log) do DEFAULT_CHAT_FRAME:AddMessage("  " .. line) end
+        end
 
     elseif cmd == "dungeon" then
         Print(Engine:DescribeDungeon())

@@ -9,6 +9,7 @@ A roleplay voice addon for **WoW Forever**. Your character talks on their own: a
 ---
 
 ## Contents
+- [What's new in 0.1.6.2](#whats-new-in-0162)
 - [What's new in 0.1.6.1](#whats-new-in-0161)
 - [What's new in 0.1.6](#whats-new-in-016)
 - [What's new in 0.1.5.1](#whats-new-in-0151)
@@ -31,9 +32,14 @@ A roleplay voice addon for **WoW Forever**. Your character talks on their own: a
 
 ---
 
+## What's new in 0.1.6.2
+
+- **Conversations work.** Back-and-forth between Monologue users (answers, the last word, greeting back, comebacks) is much more reliable: messages between your addons arrive in seconds, replies wait up to 30 seconds for your next key press and aren't pushed out by other lines, and the last word is no longer blocked. `/mono talk` shows what was said back and forth, and why a reply didn't come.
+- **Say Something is always friendly to your own side.** Once you've met someone, it's friendly small talk that fits the moment. Ribbing is only the Taunt button, and on a race you're Warm or Admiring toward it's gentle teasing.
+
 ## What's new in 0.1.6.1
 
-- **Say Something.** A new button (opt-in on the Voice Lines tab or the simple page), keybind and `/mono say`: one line that fits right now. Badly hurt, a boss, something you just killed, what you're fighting, a friend (a hello, then ribbing), an enemy player (a taunt), the dungeon you're in, swimming, drunk or night, or your own idle voice. It counts down when /s needs a moment, so the line always goes out aloud.
+- **Say Something.** A new button (opt-in on the Voice Lines tab or the simple page), keybind and `/mono say`: one line that fits right now. Badly hurt, a boss, something you just killed, what you're fighting, a friend (a hello, then friendly small talk), an enemy player (a taunt), the dungeon you're in, swimming, drunk or night, or your own idle voice. It counts down when /s needs a moment, so the line always goes out aloud.
 - **Rib your friends.** The Taunt button, keybind and `/mono taunt` on a player of your own side gives them some good-natured ribbing, picked for the moment: their race and class, your two races together (a dwarf ribbing a gnome), whether they're your friend, in your group or guild, far above or below your level, AFK, hurt or dead, and where you are (an inn, a city, a dungeon, at night). If they run Monologue, they may fire a comeback, often aimed at your race.
 
 ## What's new in 0.1.6
@@ -326,6 +332,7 @@ All commands start with `/mono` (`/mono help` lists them in game).
 | `/mono safemode` | Strict Safe-Mode on/off |
 | `/mono cry [yell\|say]` | Shout a battle cry now |
 | `/mono greet` | Greet your friendly target (or say a waiting line) |
+| `/mono talk` | What's been said back and forth with other Monologue users, and why a reply didn't come |
 | `/mono say` | Say something that fits the moment (also a button and a keybind) |
 | `/mono taunt` | Taunt your target now: an enemy player, a boss, a creature, or (in good fun) someone on your own side |
 | `/mono taunts <off\|civil\|rough\|savage>` | How mean you are to the other faction |

@@ -2356,8 +2356,8 @@ function UI:CreateSayButton()
     button:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:AddLine("Say Something", 1, 0.82, 0)
-        GameTooltip:AddLine("A line that fits right now: hurt, a boss, a kill, what you're fighting, a friend (hello, "
-            .. "then ribbing), an enemy player (a taunt), the dungeon, the moment, or your own idle voice.", 1, 1, 1, true)
+        GameTooltip:AddLine("A line that fits right now: hurt, a boss, a kill, what you're fighting, a friend (a hello, "
+            .. "then friendly small talk), an enemy player (a taunt), the dungeon, the moment, or your own idle voice.", 1, 1, 1, true)
         GameTooltip:AddLine("Also a keybind (Key Bindings > AddOns > Monologue) and /mono say. Right-drag: move", 0.7, 0.7, 0.7, true)
         GameTooltip:Show()
     end)
