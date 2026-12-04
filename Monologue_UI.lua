@@ -3716,37 +3716,57 @@ function UI:CreateStoryPopup()
     text:SetJustifyH("LEFT")
     f.text = text
 
-    local tell = CreateButton(f, "Tell a story", 110, function()
-        local choice = UI.StoryChoice
-        if choice == "JOURNEY" then choice = "journey" elseif choice == "ANY" then choice = nil end
-        MonologueEngine:TellStoryStep(choice)
+    -- "Go on": the next line of the story being told (and "Tell one" when there's nothing to pick)
+    local tell = CreateButton(f, "Go on", 110, function()
+        MonologueEngine:TellStoryStep()
         UI:RefreshStoryPopup()
     end)
     tell:SetPoint("BOTTOMLEFT", 10, 8)
     tell:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
-        GameTooltip:AddLine("Tell a story", 1, 0.82, 0)
-        GameTooltip:AddLine("A short tale from your journey, 2 or 3 lines in /say: click again for each line. "
-            .. "Also a keybind (Key Bindings > AddOns > Monologue) and /mono story. /mono journal shows what you've done.", 1, 1, 1, true)
+        GameTooltip:AddLine("Go on", 1, 0.82, 0)
+        GameTooltip:AddLine("The next line of your story, in /say.", 1, 1, 1, true)
         GameTooltip:AddLine("Right-drag the card to move it.", 0.7, 0.7, 0.7)
         GameTooltip:Show()
     end)
     tell:SetScript("OnLeave", function() GameTooltip:Hide() end)
     f.tell = tell
 
-    -- Which story: only when you've written some of your own
-    f.pick = CreateDropdown(f, 140, function()
-            local list = { { value = "ANY", text = "Surprise me" }, { value = "JOURNEY", text = "A journey story" } }
-            for i, st in ipairs(MonologueEngine:GetWrittenStories()) do list[#list + 1] = { value = i, text = st.title } end
-            return list
-        end,
-        function() return UI.StoryChoice or "ANY" end,
-        function(value)
-            UI.StoryChoice = value
+    -- Three stories to choose from (your last world-PvP fight first)
+    f.choices = {}
+    for i = 1, 3 do
+        local b = CreateButton(f, "", 270, function()
+            local list = UI.StoryChoiceList
+            local choice = list and list[i]
+            if not choice then return end
             MonologueEngine.State.Story = nil
+            if MonologueEngine:TellStoryStep(choice) then UI.StoryChoiceList = nil end
             UI:RefreshStoryPopup()
         end)
-    f.pick:SetPoint("BOTTOMRIGHT", -10, 8)
+        b:SetPoint("TOPLEFT", 10, -30 - (i - 1) * 26)
+        local label = b.Text or b:GetFontString()
+        if label and label.SetJustifyH then label:SetJustifyH("LEFT") end
+        -- One line, clipped by the game ("...") rather than cut by hand
+        if label and label.SetWordWrap then
+            label:SetWordWrap(false)
+            label:ClearAllPoints()
+            label:SetPoint("LEFT", 8, 0)
+            label:SetPoint("RIGHT", -8, 0)
+        end
+        b:SetScript("OnEnter", function(self)
+            local choice = UI.StoryChoiceList and UI.StoryChoiceList[i]
+            if not choice then return end
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:AddLine(choice.title, 1, 0.82, 0)
+            GameTooltip:AddLine((choice.kind == "pvp" and "Your last world PvP fight, told in /say, one click per line.")
+                or (choice.kind == "written" and "One of your own stories (Stories tab).")
+                or (choice.kind == "origin" and "How your character came to be.")
+                or "A story from your journey, told in /say, one click per line.", 1, 1, 1, true)
+            GameTooltip:Show()
+        end)
+        b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        f.choices[i] = b
+    end
 
     local close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
     close:SetPoint("TOPRIGHT", 2, 2)
@@ -3797,27 +3817,41 @@ function UI:RefreshStoryPopup()
     end
     self:CreateStoryPopup()
     local f = self.StoryPopup
+    -- The choices: picked fresh for each fire, inn or invitation, and after each story
+    if not index and (not self.StoryChoiceList or self.StoryChoiceToken ~= token) then
+        local ok, list = pcall(engine.StoryChoices, engine)
+        self.StoryChoiceList = ok and list or {}
+        self.StoryChoiceToken = token
+    end
+    local list = (not index) and self.StoryChoiceList or {}
+    for i, b in ipairs(f.choices) do
+        local choice = list[i]
+        b:SetShown(choice ~= nil)
+        if choice then
+            local title = choice.title
+            b:SetText((choice.kind == "pvp" and "|cffff8040PvP|r  " or "") .. title)
+            if spot == "answer" then b:LockHighlight() else b:UnlockHighlight() end
+        end
+    end
+    local picking = not index and #list > 0
+    f.tell:SetShown(not picking)
     if index then
         f.text:SetText("|cffffd100Go on...|r  (line " .. (index + 1) .. " of " .. total .. ")")
         f.tell:SetText("Go on")
     elseif spot == "answer" then
-        f.text:SetText("|cffffd100" .. tostring(state.StoryInvite.from) .. "|r told a story. Tell one back?")
+        f.text:SetText("|cffffd100" .. tostring(state.StoryInvite.from) .. "|r told a story. Tell one back:")
         f.tell:SetText("Tell one back")
     elseif spot == "fire" then
-        f.text:SetText("By the fire. Tell a story?")
+        f.text:SetText(picking and "By the fire. Which story?" or "By the fire. Tell a story?")
         f.tell:SetText("Tell a story")
     else
-        f.text:SetText("At the inn. Tell a story?")
+        f.text:SetText(picking and "At the inn. Which story?" or "At the inn. Tell a story?")
         f.tell:SetText("Tell a story")
     end
     f.label = f.tell:GetText()
     self:UpdateStoryButton()
     if spot == "answer" and not index then f.tell:LockHighlight() else f.tell:UnlockHighlight() end
-    local written = #engine:GetWrittenStories() > 0
-    if not written then self.StoryChoice = nil end
-    f.pick:SetShown(written and not index)
-    if f.pick:IsShown() and f.pick.GenerateMenu then f.pick:GenerateMenu() end
-    f:SetWidth(written and 310 or 290)
+    f:SetSize(picking and 292 or 290, picking and (40 + #list * 26) or 62)
     f:Show()
 end
 
@@ -4043,5 +4077,8 @@ function UI:UpdateStoryButton()
     else
         if f.label then f.tell:SetText(f.label) end
         f.tell:Enable()
+    end
+    for _, b in ipairs(f.choices or {}) do
+        if wait > 0 then b:Disable() else b:Enable() end
     end
 end

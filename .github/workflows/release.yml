@@ -29,7 +29,7 @@ jobs:
             --exclude ".gitignore" \
             --exclude ".gitattributes" \
             --exclude ".editorconfig" \
-            --exclude "docs" \
+            --exclude "docs"             --exclude "characters" \
             --exclude "README.md" \
             --exclude "CONTRIBUTING.md" \
             --exclude "CHANGELOG.md" \
@@ -39,6 +39,17 @@ jobs:
           zip -r -q ../Monologue_v.1.zip Monologue_v.1
           cd ..
           unzip -l Monologue_v.1.zip | head -n 30
+
+      - name: Package the character sheets (one zip per folder in characters/)
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          cd characters 2>/dev/null || exit 0
+          for dir in */; do
+            name="${dir%/}"
+            zip -r -q "../${name}.zip" "$name"
+            unzip -l "../${name}.zip"
+          done
 
       - name: Take this version's notes from the changelog
         run: |
@@ -56,12 +67,14 @@ jobs:
 
           ---
           **Install:** download `Monologue_v.1.zip` below and extract it into your `Interface\AddOns` folder. Updating? Delete the old `Monologue_v.1` folder first; your settings are kept.
+
+          The other zips are character sheets for particular characters. Only download one if it's yours: extract it into `Interface\AddOns` next to `Monologue_v.1`.
           NOTES
           cat release_notes.md
 
       - name: Publish the GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          files: Monologue_v.1.zip
+          files: "*.zip"
           body_path: release_notes.md
           prerelease: ${{ contains(github.ref_name, 'alpha') || contains(github.ref_name, 'beta') }}

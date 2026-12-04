@@ -1,4 +1,4 @@
-MONOLOGUE  -  version 0.1.6.2 (alpha)
+MONOLOGUE  -  version 0.1.6.3 (alpha)
 A roleplay voice addon for WoW Forever
 
 Your character talks on their own. They say a line when they pull with a big move (Charge,
@@ -29,6 +29,19 @@ UPDATING
        https://github.com/GandalfTheGrey-k/Monologue/releases/latest
 4. Extract it into AddOns as in INSTALLING, start the game, and type /mono version.
 
+
+NEW IN 0.1.6.3
+--------------
+- Pick your story from three on the story card, including your last world-PvP fight
+  (/mono story pvp). Journey stories remember who fell, who raised you, how long it took
+  and who kept pulling things off you.
+- Creature taunts fit what you're fighting (74 kinds) and the moment (it's hitting a
+  friend, casting, nearly dead, rare, elite...).
+- Taunt something off a friend and you may name them; they may thank you. Pull aggro off
+  the tank and you may apologise; lose it as the tank and you may grumble; a resisted
+  taunt gets a line too.
+- Buddies: character sheets can give particular players their own lines.
+- Fixes: quirk {item}, stricter checks on messages from other users, small speed-ups.
 
 NEW IN 0.1.6.2
 --------------

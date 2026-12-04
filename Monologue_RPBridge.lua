@@ -265,6 +265,14 @@ local DETAIL_FALLBACKS = {
     resource = "strength", myhp = "still standing", party = "friend", groupsize = "all of us",
 }
 
+-- Story tokens and their stand-ins when the story has no value for one
+Bridge.STORY_TOKEN_DEFAULTS = {
+    foe = "one of theirs", afoerace = "a stranger", foerace = "stranger", foeclass = "fighter",
+    sub = "the road", numfoes = "a few", k = "none", d = "none", ally = "a friend",
+    allyby = "something big", rezzer = "a friend", hours = "hours",
+    rescuer = "a friend", rescuee = "a friend", rescues = "a few",
+}
+
 function Bridge:ProcessTokens(text, targetUnit)
     if type(text) ~= "string" or text == "" then return "" end
     if not text:find("{", 1, true) then return text end
@@ -343,9 +351,25 @@ function Bridge:ProcessTokens(text, targetUnit)
     text = ReplaceToken(text, "{times}", function() return type(sit.times) == "string" and sit.times or "a few times" end)
     text = ReplaceToken(text, "{with}", function() return type(sit.with) == "string" and sit.with or "a few friends" end)
     text = ReplaceToken(text, "{bosses}", function() return type(sit.bosses) == "string" and sit.bosses or "the lot of them" end)
+    -- PvP and adventure story tokens: the story's value, else a plain stand-in
+    if text:find("{", 1, true) then
+        for key, fallback in pairs(Bridge.STORY_TOKEN_DEFAULTS) do
+            local token = "{" .. key .. "}"
+            if text:find(token, 1, true) then
+                local value = sit[key]
+                if type(value) ~= "string" or value == "" then value = fallback end
+                text = text:gsub("{" .. key .. "}", (value:gsub("%%", "%%%%")))
+            end
+        end
+    end
     text = ReplaceToken(text, "{firstboss}", function() return type(sit.firstboss) == "string" and sit.firstboss or "the first of them" end)
     text = ReplaceToken(text, "{lastboss}", function() return type(sit.lastboss) == "string" and sit.lastboss or "the last of them" end)
-    text = ReplaceToken(text, "{item}", function() return type(sit.item) == "string" and sit.item or "something shiny" end)
+    -- {item}: a story's item, else the item a quirk is about (Abilities tab > Quirks)
+    text = ReplaceToken(text, "{item}", function()
+        if type(sit.item) == "string" then return sit.item end
+        local state = MonologueEngine and MonologueEngine.State
+        return (state and type(state.TokenItem) == "string" and state.TokenItem) or "something shiny"
+    end)
     text = ReplaceToken(text, "{level}", function()
         if type(sit.level) == "string" then return sit.level end
         local level = Clean(UnitLevel("player"))
@@ -402,11 +426,6 @@ function Bridge:ProcessTokens(text, targetUnit)
     text = ReplaceToken(text, "{nemesis}", function() return Anchor("nemesis", "my old enemy") end)
     text = ReplaceToken(text, "{catchphrase}", function() return Anchor("catchphrase", "") end)
     text = ReplaceToken(text, "{companion}", function() return Anchor("companion", "my companion") end)
-    -- {item}: the item a quirk is about (Abilities tab > Quirks)
-    text = ReplaceToken(text, "{item}", function()
-        local state = MonologueEngine and MonologueEngine.State
-        return (state and type(state.TokenItem) == "string" and state.TokenItem) or "this"
-    end)
 
     -- Dynamic Replacement: {zone}
     text = ReplaceToken(text, "{zone}", function()

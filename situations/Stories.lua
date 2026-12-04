@@ -158,7 +158,7 @@ MonologueEngine.Data.StoryParts = {
             "{when}, I went down into {where}.",
             "You know {where}? I was in there {when}.",
             "So. {where}, {when}.",
-            "Let me tell you about {where}. {when}, this was.",
+            "Let me tell you about {where}, {when}.",
             "{when}, I found myself at the bottom of {where}.",
             "This was {when}, deep in {where}.",
         },
@@ -523,5 +523,305 @@ do
     more("Close", "Loot", {
         "I walked out of there with {item}, and the weight of it felt like a victory.",
         "And {item}, gleaming in the torchlight. That was mine.",
+    })
+end
+
+---------------------------------------------------------------------------
+-- World-PvP stories: one fight from your journal (the last ten are kept), told as
+-- Hook, Open, Rising (who they were), Crisis (the worst of it), Turn (your history with
+-- them), End and Coda. Tokens: {foe} their name, {foerace}, {foeclass} ("rogue"), {sub} the
+-- subzone (or zone), {where} the zone, {when}, {with} who was with you, {numfoes} how many
+-- of them ("three"), {k} / {d} your wins and losses against them so far.
+-- A character sheet adds its own with StoryPvP = { End = { Won = {...} } }.
+---------------------------------------------------------------------------
+
+MonologueEngine.Data.StoryPvP = {
+    Hook = {
+        "You want a real story? Not a dungeon. Out in the open.",
+        "This one's from the road. The road's where the good ones happen.",
+        "Ever met one of theirs out in the wild? Let me tell you about the last time.",
+        "There's no dungeon in this one. Just two people who couldn't walk away.",
+        "Listen. I've got a fresh one. The bruises haven't faded yet.",
+        "Pull up a seat. This is about the other side.",
+        "I'll tell you about {foe}. You'll want to remember the name.",
+        "Out in {where}, {when}. Here's how it went.",
+    },
+    Open = {
+        Alone = {
+            "{when}, I was in {sub}, in {where}. On my own, minding my own business.",
+            "I was out in {sub}, {when}. Quiet road. Too quiet.",
+            "Just me, out past {sub}, {when}. I should've stayed in town.",
+            "{when}, I'm crossing {where} on my own. Somewhere near {sub}.",
+            "I'd stopped near {sub} to catch my breath, {when}.",
+            "Picture {sub}, {when}. Me, a long road, and nobody else. I thought.",
+        },
+        Allies = {
+            "{when}, {with} and I were out near {sub}, in {where}.",
+            "We were crossing {where} {when}, me and {with}, near {sub}.",
+            "{when}, {with} and I had just made camp near {sub}.",
+            "Out in {sub} with {with}, {when}. Good company. Bad timing.",
+            "{when}. {with} at my side, {sub} ahead of us.",
+            "Me and {with}, {when}, taking the long way through {where}.",
+        },
+        Outnumbered = {
+            "{when}, I was alone in {sub}. They weren't.",
+            "{where}, {when}. Me on one side. {numfoes} of them on the other.",
+            "I was by myself near {sub}, {when}. Then I wasn't. Then I really wasn't.",
+            "Ever been jumped by {numfoes} at once? {sub}, {when}. I have.",
+            "{when}, out in {sub}. One of me. {numfoes} of them. You can see where this is going.",
+            "{sub}, {when}. I counted them as they came over the hill. I stopped at {numfoes}.",
+        },
+    },
+    Rising = {
+        Any = {
+            "That's when {foe} turned up: {afoerace} {foeclass}, in no mood to talk.",
+            "Out of nowhere, {foe}. A {foeclass}. One of theirs.",
+            "I saw the banner first. Then the {foerace}. Then the weapon.",
+            "{foe}, {afoerace} {foeclass}, came straight for me.",
+            "{afoerace} came over the rise. {foe}, I learned later.",
+            "Then {foe} showed up. A {foeclass} with something to prove.",
+        },
+        Class = {
+            ROGUE = { "Out of nowhere, {afoerace} rogue. {foe}. Stealthed, of course.", "I felt the knife before I saw the {foerace}. {foe}, a rogue.", "{foe} came out of the shadows. Rogues always do.", "One moment, nothing. The next, a rogue called {foe} at my back." },
+            MAGE = { "{afoerace} mage, {foe}, froze me to the spot before I'd even drawn.", "{foe}, a mage. The air went cold. Then it went on fire.", "First the frost, then the {foerace}. A mage named {foe}.", "{foe} blinked in from nowhere, hands already glowing." },
+            WARRIOR = { "{afoerace} warrior came charging out of nowhere. {foe}.", "{foe}, a warrior, all shield and fury.", "I heard the war cry before I saw {foe}. A warrior, of course.", "{afoerace} with an axe as big as me. {foe}." },
+            HUNTER = { "An arrow hit the tree next to my head. A hunter called {foe}.", "First the pet. Then the arrows. Then {foe}, {afoerace} hunter.", "{foe} and their beast had been tracking me for a while, I reckon.", "A hunter, {foe}, picking me off from the ridge." },
+            PRIEST = { "{afoerace} priest, {foe}. I thought it'd be easy. It wasn't.", "{foe}, a priest. Every time I hit them, they healed it.", "Shadow and light, both coming from one {foerace}. {foe}.", "A priest called {foe}, and the sort of scream that makes your legs run on their own." },
+            WARLOCK = { "A warlock, {foe}, with a demon at their heel.", "{foe}, {afoerace} warlock. The air smelled of sulphur.", "First the curse, then the fear, then {foe}.", "A warlock called {foe} and an imp with a nasty laugh." },
+            SHAMAN = { "{afoerace} shaman, {foe}, and a ring of totems.", "{foe}, a shaman. Lightning, then an earthquake of a hit.", "Totems went down around me. A shaman called {foe}.", "{foe} called the storm down on me. A shaman. Of course." },
+            DRUID = { "A druid, {foe}. Bear one moment, cat the next.", "{foe}, {afoerace} druid. Roots around my ankles before I knew it.", "A druid called {foe}. I couldn't tell which animal to hit.", "{foe} came out of the grass as a cat. Then they were a tree. Then they were a problem." },
+            PALADIN = { "A paladin, {foe}, shining like a lantern.", "{foe}, {afoerace} paladin. Hammer, then a bubble, then the hammer again.", "A paladin called {foe}. Every time I had them, they healed.", "{foe} came at me in plate, glowing and smug." },
+        },
+    },
+    Crisis = {
+        Outnumbered = {
+            "{numfoes} of them. One of me. I did the sums and didn't like them.",
+            "They came from every side. I stopped counting at {numfoes}.",
+            "I had my back to a tree and {numfoes} of them in front.",
+            "{numfoes} against one. Hardly fair. On them, I mean.",
+            "Every time I turned, there was another one.",
+            "I fought {numfoes} of them, and I won't pretend it was pretty.",
+        },
+        Overlevel = {
+            "{foe} was a good deal stronger than me. Years ahead, I'd say.",
+            "Way above me, {foe} was. Every hit felt like a falling wall.",
+            "I should never have been able to stand up to {foe}. I tried anyway.",
+            "Outclassed. Badly. I knew it from the first hit.",
+            "They were stronger, faster and better geared. I had stubbornness.",
+            "Picking on someone their own size wasn't in {foe}'s plans.",
+        },
+        Underlevel = {
+            "{foe} was half my size, in every way that counts. Brave, though.",
+            "They had no business picking that fight. They picked it anyway.",
+            "{foe} must have been new. Nobody told them who to leave alone.",
+            "Little one. Lots of nerve. Not much else.",
+            "I nearly felt bad. Nearly.",
+            "Bold of {foe}. Very bold. Not clever.",
+        },
+        Close = {
+            "{foe} had me down to a sliver. I could see the spirit healer.",
+            "It went back and forth. Every hit could have been the last.",
+            "I was out of tricks and nearly out of blood.",
+            "One more hit either way would have settled it.",
+            "My hands were shaking by the end.",
+            "Neither of us would give an inch.",
+        },
+        Even = {
+            "Evenly matched. That's the worst kind of fight.",
+            "Hit for hit, we were the same. For a while.",
+            "It was a proper duel. No tricks, no help.",
+            "We circled each other like dogs in the street.",
+            "Fair fight. Rare, out there.",
+            "Blade on blade, neither of us backing off.",
+        },
+    },
+    Turn = {
+        First = {
+            "Never seen {foe} before. Didn't know what they could do.",
+            "First time we'd met. I learned a lot, very quickly.",
+            "A stranger, and they fought like they'd been waiting for me.",
+            "I didn't know the name then. I do now.",
+        },
+        Rematch = {
+            "We'd met before. {k} to {d}, if you're counting. I was.",
+            "Not our first fight. {foe} remembered me. I remembered them.",
+            "Second time round. Neither of us had forgotten.",
+            "This was a rematch, and we both knew it.",
+        },
+        Nemesis = {
+            "{foe} and me go back a long way. {k} to {d}, all told.",
+            "We've fought so often I know their stance better than my own.",
+            "This wasn't a fight. It was a chapter.",
+            "{foe}. Again. Always {foe}.",
+        },
+        Revenge = {
+            "Last time, {foe} had put me in the dirt. Not this time.",
+            "I owed {foe} one. I'd been waiting.",
+            "I remembered the last time. So did my fists.",
+            "Revenge, plain and simple. I'm not proud. I'm a bit proud.",
+        },
+        Allies = {
+            "{with} saw what was happening and came running.",
+            "Then {with} piled in, and it was a different fight.",
+            "{with} had my back. Good thing, too.",
+            "It turned when {with} got stuck in.",
+        },
+    },
+    End = {
+        Won = {
+            "{foe} went down, and I didn't stay to gloat. Much.",
+            "In the end, {foe} hit the ground and I was still standing.",
+            "{foe} fell. I sat down on a rock and laughed.",
+            "I won. {foe} went back to their graveyard. I went to the inn.",
+            "{foe} won't take that road again in a hurry.",
+            "The last hit was mine. That's all that matters.",
+        },
+        WonClose = {
+            "I won. Barely. I had to sit down for an hour after.",
+            "{foe} fell, and I fell right after, only sideways and not dead.",
+            "I won with nothing left. Not a scrap.",
+            "Somehow I was the one still standing. I don't know how.",
+            "A hair's breadth. That's what it came down to.",
+            "{foe} dropped. So did my shoulders.",
+        },
+        Lost = {
+            "I went down. They stood over me a while. I'll remember that.",
+            "{foe} won. I'm not going to dress it up.",
+            "I lost. Woke up at the graveyard with my pride in pieces.",
+            "{foe} put me in the dirt and rode off.",
+            "Not my day. Very much {foe}'s day.",
+            "I didn't win that one. The next one, though.",
+        },
+    },
+    Coda = {
+        Won = {
+            "{foe} knows my name now. Good.",
+            "If you see {foe}, tell them I'm still around.",
+            "That's {k} to {d} now. I keep count.",
+            "I'd do it again. I probably will.",
+        },
+        Lost = {
+            "{foe}'s on my list now. Near the top.",
+            "That's {k} to {d}. It won't stay that way.",
+            "Next time I see {foe}, it ends differently.",
+            "I've been practising since. Just saying.",
+        },
+    },
+}
+
+-- More detail in adventure stories, and more variety in every piece
+do
+    local P = MonologueEngine.Data.StoryParts
+    local function more(list, lines) for _, line in ipairs(lines) do list[#list + 1] = line end end
+    P.Middle.AllyFell = {
+        "{ally} went down to {allyby}. I'll not forget the sound.",
+        "We lost {ally} to {allyby}. Just for a moment, but a long moment.",
+        "{allyby} caught {ally} cold. I dragged them back behind a pillar.",
+        "{ally} fell. I was next to them. It should've been me.",
+        "{allyby} put {ally} on the floor. That made it personal.",
+        "When {ally} went down, everything went quiet for a heartbeat.",
+    }
+    P.Middle.Saved = {
+        "I died in there. {rezzer} brought me back. I owe them a drink.",
+        "{rezzer} raised me off the floor. Twice the friend I deserve.",
+        "I was a ghost for a bit. {rezzer} fixed that.",
+        "If it weren't for {rezzer}, I'd still be walking back from the graveyard.",
+        "{rezzer} hauled me back to my feet. Never been so glad to see anyone.",
+        "Down I went. Up I came, thanks to {rezzer}.",
+    }
+    -- {rescuer}: who took the most off you; {rescuee}: who you took the most off; {rescues}: how many
+    P.Middle.SavedMe = {
+        "Every time something came for me, {rescuer} dragged it off. That's {rescues} I owe them.",
+        "I'd have been flattened if not for {rescuer}. They pulled {rescues} beasts off me.",
+        "Whatever I upset, {rescuer} took off me. That happened {rescues} times.",
+        "Nothing stayed on me long. {rescuer} saw to that, {rescues} times over.",
+        "Remind me to buy {rescuer} a round. They pulled {rescues} things off me in there.",
+        "Things kept going for me, and {rescuer} kept taking them away. I counted {rescues}.",
+    }
+    P.Middle.SavedThem = {
+        "Everything in there wanted {rescuee}. I pulled {rescues} of them off.",
+        "I peeled {rescues} beasts off {rescuee} that day. Still waiting on a proper thanks.",
+        "Some folk just get noticed. {rescuee} is one. I made sure the noticing came to me.",
+        "I lost count of how often I shouted something off {rescuee}. Well, {rescues} times.",
+        "My job was keeping things off {rescuee}. I did it {rescues} times, and they lived.",
+        "Whatever went for {rescuee}, I made it turn round and look at me.",
+    }
+    P.Middle.Long = {
+        "We were down there {hours}. My legs still remember.",
+        "{hours}, start to finish. The torches burned out twice.",
+        "It took {hours}. Felt like a week.",
+        "By the time we were done, {hours} had gone by.",
+        "{hours} in the dark. You lose track of everything.",
+        "We went in at dusk. {hours} later, we were still going.",
+    }
+    more(P.Open.Hook, {
+        "Put the kettle on. This is a long one.",
+        "I'll tell it once, and you'll want to hear it twice.",
+        "This happened. I've got the scars to prove it.",
+        "Some stories get better each time. This one doesn't need to.",
+        "I swore I'd never tell this one. I'm telling it anyway.",
+        "Gather in. Mind the fire.",
+    })
+    more(P.Open.DungeonGroup, {
+        "{when}, the door of {where} shut behind {with} and me.",
+        "{with} said it'd be quick. {where}, {when}. It wasn't quick.",
+        "Me and {with}, {when}, torches up, down into {where}.",
+        "{when}, {with} and I went through the gates of {where}.",
+    })
+    more(P.Open.Road, {
+        "{when}, out in {where}, the road went quiet. Never trust a quiet road.",
+        "I was in {where} {when}, looking for nothing in particular. Found it.",
+        "{where}, {when}. Sun out, birds singing. It didn't last.",
+        "Out in {where}, {when}. I'd only stopped to fill my water skin.",
+    })
+    more(P.Middle.Death, {
+        "{killer} caught me square. Everything went grey.",
+        "I never even saw {killer} coming. That's the worst of it.",
+        "{killer} took me apart. Thoroughly. Professionally.",
+        "One hit from {killer} and I was a ghost.",
+    })
+    more(P.Middle.Boss, {
+        "{boss} filled the whole room. Every bit of it angry.",
+        "We heard {boss} long before we saw it.",
+        "{boss} turned round, and I forgot every plan I ever had.",
+        "Then came {boss}, and the floor shook.",
+    })
+    more(P.Middle.Rare, {
+        "{what} stepped out of the trees like it owned the place.",
+        "Rare as hen's teeth, {what}. And twice as bitey.",
+        "I'd heard tavern stories about {what}. The stories undersold it.",
+        "{what} was standing in the road, waiting for someone stupid. That was me.",
+    })
+    more(P.Middle.CloseCall, {
+        "{mob} nearly had me. I still don't know how I got up.",
+        "Against {mob}, I was running on nothing but spite.",
+        "{mob} kept coming. I kept bleeding. Somehow I won.",
+        "I lay there after {mob} fell, just breathing.",
+    })
+    more(P.Close.Cleared, {
+        "{lastboss} hit the floor, and somebody started singing. Badly.",
+        "When {lastboss} went down, I sat on the steps and didn't move for an age.",
+        "We stood over {lastboss} and nobody said anything for a while.",
+        "{lastboss} fell. The place went silent. Then we all started laughing.",
+    })
+    more(P.Close.Left, {
+        "We didn't make it to the end. Not that time.",
+        "We turned back. No shame in it. Some shame in it.",
+        "We left with what we had. It's still down there.",
+        "We called it before it called us. Next time.",
+    })
+    more(P.Close.Road, {
+        "I made camp that night and slept with one eye open.",
+        "That's the road. You never know what's round the bend.",
+        "I got to town by dark. Just.",
+        "Long day. I'd do it again.",
+    })
+    more(P.Coda.Any, {
+        "I tell it a bit differently every time. It was worse than I make it sound.",
+        "Anyone who says it didn't happen wasn't there.",
+        "And that's why I always carry a spare bandage.",
+        "Ask me again tomorrow and I'll tell you a different one.",
+        "That's my story. What's yours?",
+        "I'll drink to that one. I'll drink to most of them.",
     })
 end

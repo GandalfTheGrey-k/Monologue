@@ -2,6 +2,27 @@
 
 Every release of Monologue, newest first. Downloads are on the [Releases page](https://github.com/GandalfTheGrey-k/Monologue/releases).
 
+## [Unreleased]
+
+## [0.1.6.3] - 2026-12-04
+
+- **Pick your story.** The story card offers three stories to choose from: your last world-PvP fight always first (win or lose), then journey stories you haven't told lately, and one of your own.
+- **World-PvP stories.** Every world-PvP fight is remembered: who it was (race, class, level), where, how many of them, how close it got, and your record against them. It's told as a 5-7 line story, with lines for each enemy class, being outnumbered, level gaps, revenge and long-running rivals. `/mono story pvp` tells the last one.
+- **More detailed journey stories.** Runs remember who went down and to what, who raised you, and how long it took, and every part of a story has more variety.
+- When you answer someone's story, your opener is its own line.
+- **Creature taunts that fit.** Taunting a creature now knows far more kinds: bandits, goblins, gnomes, Grimtotem, Dalaran mages, kodos, thunder lizards, basilisks, hydras, yetis, silithid, oozes, plants, skeletons, ghouls, ghosts, imps, felhounds, voidwalkers, infernals, fire, water, earth and air elementals, and any other humanoid. Every kind has twice as many taunts. About half the time the taunt is about the moment instead: it's hitting a friend (named), casting, nearly dead, you're badly hurt, it's rare, elite, far above or below you, a caster, the tenth one you've pulled, hasn't seen you yet, or killed you last time. Character sheets can add their own (`FoeLines.Context`).
+- **Taunting something off a friend.** When your Taunt, Growl, Mocking Blow or challenging shout/roar takes a creature off someone in your group, you may name them as you do it ("Leave Fanci alone. Look at me."). If they run Monologue they hear about it and thank you on their next key press. Even without that, when a creature that was hitting you moves to a groupmate (they taunted it or won it back), you may thank them. Buddies can have their own `Rescue` and `Rescued` lines.
+- **Aggro moments.** Pull something off the tank mid-fight and you may apologise ("Sorry. Sorry. Get it off me."). Tank and lose one to a groupmate and you may grumble ("Oi. That one's mine."). If your taunt doesn't take and the creature stays on your friend, you may say so, and they aren't thanked for a rescue that didn't happen. Rescues go into your journey stories ("Carl pulled three beasts off me"). Buddies can have their own `Pulled`, `Lost` and `Resisted` lines.
+- **Fixes.**
+  - Winning aggro back by damage now counts, and tanks (bears, Righteous Fury) no longer thank the DPS who pulled aggro off them.
+  - A quirk's `{item}` now names its item.
+  - A PvP fight you've just told is no longer offered first.
+  - Long story titles are clipped cleanly.
+  - A line refused for having no group no longer uses up the cooldown.
+  - Messages from other Monologue users are checked more strictly.
+  - A few small speed-ups: party health, spell names and story tokens.
+- **Buddies.** A character sheet can give particular players their own lines: greetings, ribbing, small talk, answers, last words, comebacks, thanks, and lines when they fall, when you're hurt and they're healing you, when you pull and when you win together. Two friends with sheets for each other trade lines back and forth. See [character sheets](docs/CHARACTER_SHEETS.md#buddies-lines-for-a-particular-friend).
+
 ## [0.1.6.2] - 2026-12-01
 
 - **Conversations work.** Back-and-forth between Monologue users (answers, the last word, greeting back, comebacks) is much more reliable: messages between your addons arrive in seconds, replies wait up to 30 seconds for your next key press and aren't pushed out by other lines, and the last word is no longer blocked. `/mono talk` shows what was said back and forth, and why a reply didn't come.
@@ -117,6 +138,7 @@ First alpha release.
 - The character builder (My Voice): clans, hometowns, allegiances, professions, upbringing, traits, character anchors and dialect strength.
 - Party banter between Monologue users, score-aware rivals, duel banter and nemesis warnings.
 
+[0.1.6.3]: https://github.com/GandalfTheGrey-k/Monologue/releases/tag/v0.1.6.3
 [0.1.6.2]: https://github.com/GandalfTheGrey-k/Monologue/releases/tag/v0.1.6.2
 [0.1.6.1]: https://github.com/GandalfTheGrey-k/Monologue/releases/tag/v0.1.6.1
 [0.1.6]: https://github.com/GandalfTheGrey-k/Monologue/releases/tag/v0.1.6

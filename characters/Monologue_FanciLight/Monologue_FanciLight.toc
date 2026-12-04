@@ -1,0 +1,9 @@
+## Interface: 16001
+## Title: Monologue |cff00ccff(Fanci Light)|r
+## Notes: Fanci Light's Monologue character sheet: lines for Carl Nage and more.
+## Author: Carl's player
+## Version: 1
+## Category: Roleplay
+## Dependencies: Monologue_v.1
+
+FanciLight\_Core.lua

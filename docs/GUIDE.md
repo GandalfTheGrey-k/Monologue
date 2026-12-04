@@ -83,10 +83,12 @@ Where and how often your character speaks in `/s`.
 | **Wait at least this long between lines… (30 sec – 10 min)** | Minimum spacing between ability-press lines. |
 | **Chance of other reactions** | Scales how often greetings, duel lines, PvP lines and other reactions fire (off → double). |
 | **React to the world** | How often a pull line reacts to the moment instead (an undead target, a rare, low mana, the mob that killed you…). Your spell's own lines still lead on most pulls. |
-| **Battle Cry / Greet / Taunt / Say buttons** | Optional on-screen buttons. **Battle Cry** shouts a line. **Greet** says hello to your target, and glows when a greeting or reply is waiting to be said. **Taunt** jeers at your target: an enemy player (at your Enemy Faction level), a boss, a creature, or (in good fun) someone on your own side. **Say Something** picks a line that fits the moment. Right-drag to move them. Rather not have buttons? Each one is also a keybind (*Key Bindings → AddOns → Monologue*) and a slash command for macros: `/mono cry`, `/mono greet`, `/mono taunt`, `/mono say`. |
+| **Battle Cry / Greet / Taunt / Say buttons** | Optional on-screen buttons. **Battle Cry** shouts a line. **Greet** says hello to your target, and glows when a greeting or reply is waiting to be said. **Taunt** jeers at your target: an enemy player (at your Enemy Faction level), a boss, a creature (with lines for what it is, and often for the moment: it's hitting your friend, casting, nearly dead, far above you...), or (in good fun) someone on your own side. **Say Something** picks a line that fits the moment. Right-drag to move them. Rather not have buttons? Each one is also a keybind (*Key Bindings → AddOns → Monologue*) and a slash command for macros: `/mono cry`, `/mono greet`, `/mono taunt`, `/mono say`. |
 | **Reply when players emote at me** | Answers `/wave`, `/bow`, `/cheer`, `/hug` and the like. |
 | **Everyday moments** | Now and then a short line when you sit down to eat or drink, mount up, walk into an inn or city, talk to a flight master, trainer or merchant, open a mailbox or your profession window, hand in a quest, mine, pick herbs, skin or fish, run out of bag space or air, take a long fall, summon your pet or lose it, or see a party member fall. |
 | **Show the waiting line** | When a line is waiting for your next key press, a small bubble shows it. Left-click (or your Greet key) says it, right-click skips it, right-drag moves the bubble. |
+| **Taunting something off a friend** | When your taunt ability takes a creature off someone in your group, you sometimes name them as you do it. When a groupmate takes a creature off you, you may thank them (said on your next key press). |
+| **Aggro slips** | Pull something off the tank and you may apologise. As the tank, lose one to a groupmate and you may grumble. If your taunt doesn't take, you may say so. Each is said on your next key press. |
 | **Answer NPCs who yell** | Now and then your character answers a creature or NPC yelling close by ("Big words, Hogger. Come say them closer."). Never in a boss fight. |
 | **Talk with other Monologue users** | When you say a line aloud in a group, another party member who runs Monologue may answer you a moment later, and you may have the last word. Greetings get greeted back and ribbing gets a comeback. Only one person answers each time. `/mono talk` shows the back-and-forth. |
 | **Right Now** | Live status: is speech on here, when the next line is possible, pull progress, and what your lines could react to. |
@@ -177,7 +179,7 @@ Pick a spell you've cast, an everyday moment (Mining, Merchant, Pet Summon...) o
 
 ### Stories tab
 
-Your character keeps a journal of the road: dungeon runs (who was with you, deaths, bosses, the loot), close calls, rares, new places, level milestones and PvP wins. At a campfire you light, or a while after you sit down at an inn, a small card offers to tell a story from it: 5 to 7 lines in `/s`, one click per line (the button counts down while `/s` needs a moment). A party member with Monologue may answer with a story of their own.
+Your character keeps a journal of the road: dungeon runs (who was with you, who fell, who raised you, the bosses, the loot), close calls, rares, new places, level milestones and every world-PvP fight. At a campfire you light, or a while after you sit down at an inn, a small card offers to tell a story from it: 5 to 7 lines in `/s`, one click per line (the button counts down while `/s` needs a moment). A party member with Monologue may answer with a story of their own.
 
 | Control | What it does |
 |---|---|
@@ -186,7 +188,7 @@ Your character keeps a journal of the road: dungeon runs (who was with you, deat
 | **My Stories** | Your written stories, each with **Tell**, **Edit** and **Delete**. **New story** starts a blank one. |
 | **Write a Story** | A title, and one part per line (up to 10 parts of 230 characters). Each part is said on its own click, with your accent. **Preview** shows it in your own chat only. |
 
-On the card, a **Story:** menu picks what to tell: *Surprise me*, *A journey story*, or one of yours by title. `/mono journal` lists what's in your journal.
+The card offers **three stories to choose from**: your last world-PvP fight first (win or lose), then the best journey stories you haven't told lately, and one of your own when you've written some. World-PvP stories remember who you fought (their race, class and level), where, how many of them there were, how close it got and your record against them. `/mono story pvp` tells the last fight; `/mono journal` lists your journal and recent fights.
 
 ### Rivals & Friends (roster)
 

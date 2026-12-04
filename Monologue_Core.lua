@@ -302,7 +302,7 @@ end
 -- /mono bug report.
 ---------------------------------------------------------------------------
 
-Engine.VERSION = "0.1.6.2"
+Engine.VERSION = "0.1.6.3"
 Tune.DIAG_MAX = 20
 Tune.MAX_ERRORS = 3
 Engine.DiagnosticLog = {}
@@ -1747,7 +1747,9 @@ local function CVParseString(str)
             if tag == "W" then
                 local title, part = value:match("^([^=]*)=(.*)$")
                 if title then
-                    title, part = CVDecode(title), CVDecode(part)
+                    title, part = CVCleanText(CVDecode(title), Tune.STORY_MAX_TITLE), CVCleanText(CVDecode(part), Tune.STORY_MAX_PART)
+                end
+                if title and part then
                     local into
                     for _, st in ipairs(cv.stories) do if st.title == title then into = st end end
                     if into then into.parts[#into.parts + 1] = part
@@ -1756,7 +1758,10 @@ local function CVParseString(str)
             elseif tag == "Q" then
                 local trigger, match, cond, chance, line = value:match("^([^=]*)=([^=]*)=([^=]*)=([^=]*)=(.*)$")
                 if trigger then
-                    trigger, match, cond, line = CVDecode(trigger), CVDecode(match), CVDecode(cond), CVDecode(line)
+                    trigger, match, cond, line = CVDecode(trigger), CVCleanText(CVDecode(match), Tune.QUIRK_MAX_MATCH) or "",
+                        CVDecode(cond), CVCleanText(CVDecode(line), CV_MAX_TEXT)
+                end
+                if trigger and line then
                     local into
                     for _, q in ipairs(cv.quirks) do
                         if q.trigger == trigger and q.match == match and q.cond == cond and tostring(q.chance) == chance then into = q end
@@ -2512,7 +2517,7 @@ end
 -- Tune.ADDON_MAX_PAYLOAD characters. Faster messages wait in a short queue (newest of each kind
 -- wins; anything older than Tune.ADDON_MAX_WAIT is dropped).
 Tune.ADDON_MIN_GAP = 2         -- well under the client's limits; conversation messages go first
-Tune.ADDON_URGENT = { B = true, R = true, G = true, J = true, T = true, Y = true, D = true, W = true }
+Tune.ADDON_URGENT = { B = true, R = true, G = true, J = true, T = true, Y = true, D = true, W = true, A = true }
 Tune.ADDON_MAX_PAYLOAD = 200
 Tune.ADDON_MAX_QUEUE = 6
 Tune.ADDON_MAX_WAIT = 60
@@ -2597,6 +2602,16 @@ end
 
 -- GROUP_ROSTER_UPDATE: announce yourself (debounced), ask who's here when you join a group,
 -- forget players who left
+-- Per-session tables that only grow: the group ones when you leave a group, the rest too
+-- on a loading screen (full)
+function Engine:PruneSessionTables(full)
+    local state = self.State
+    state.AllyDead, state.GroupGreeted, state.AggroMobs = nil, nil, nil
+    if full then
+        state.GreetReplyAt, state.DuelMono, state.NemesisSpotAt, state.YellAnswered = nil, nil, nil, nil
+    end
+end
+
 function Engine:HandleRosterUpdate()
     local inGroup = IsInGroup and IsInGroup()
     local party = self.State.PartyIdentities or {}
@@ -2605,6 +2620,7 @@ function Engine:HandleRosterUpdate()
     if not inGroup then
         wipe(party)
         self.State.WasInGroup = false
+        pcall(self.PruneSessionTables, self, false)
         return
     end
     for name in pairs(party) do
@@ -2667,12 +2683,20 @@ function Engine:HandleAddonMessage(prefix, text, channel, sender)
         local hash = text:match("^S%^(%x+)$")
         if hash then self:AddPartyLine(hash, nil) end
     elseif kind == "N" then
-        self:HandleNemesisSpotted(name, text:match("^N%^(.+)$"))
+        -- Only a name (it's said aloud as {rival})
+        local rival = text:match("^N%^([%a][%a '%-]*)$")
+        if rival and #rival <= 24 then self:HandleNemesisSpotted(name, rival) end
     elseif kind == "B" then
         local topic = text:match("^B%^(%a+)$")
         if topic then pcall(self.HandleBanter, self, topic, name) end
     elseif kind == "Y" then
         pcall(self.HandleStoryHeard, self, name)
+    elseif kind == "A" then
+        -- A groupmate taunted a creature off you: A^<you>^<creature>
+        local target, mob = text:match("^A%^([^%^]+)%^?(.*)$")
+        if target and self:IsMyName(target) then
+            pcall(self.HandleRescued, self, name, mob ~= "" and mob or nil, true)
+        end
     end
 end
 
@@ -2727,6 +2751,12 @@ end
 function Engine:HandleGroupVictory(kind)
     if not (IsInGroup and IsInGroup()) or UnitIsDeadOrGhost("player") then return end
     if not self:IsGroupSpeaker() then return end
+    -- A buddy in the group: a word for them now and then
+    local buddyDeck, buddyPool, buddyName = self:BuddyGroupPool("Victory")
+    if buddyPool then
+        if self:SayPartyLine(buddyDeck, buddyPool, Tune.VICTORY_CHANCE, buddyName) then self:SendComm("W") end
+        return
+    end
     local pool, deckKey = self:GetTraitPool("Victory")
     -- Inside a dungeon you know: half the time the line is about the place
     local dungeonDeck, dungeonPool = self:DungeonPool("Inside")
@@ -3083,8 +3113,8 @@ function Engine:AnnounceVersion()
 end
 
 function Engine:HandleVersionMessage(text, channel, sender)
-    local version = type(text) == "string" and text:match("^V%^(.+)$")
-    if not version then return end
+    local version = type(text) == "string" and text:match("^V%^([%d%.]+)$")
+    if not version or #version > 16 then return end
     local name = ShortName(sender)
     if not name or name == ShortName(UnitName("player")) then return end
     if IsNewerVersion(version, self.VERSION) then
@@ -3812,6 +3842,13 @@ function Engine:Speak(text, chatType, targetUnit, categoryCooldown, emoteToken, 
         return false, reason
     end
 
+    -- A channel that can't be used: refused before any cooldown is spent
+    if GROUP_CHANNELS[chatType] then
+        if not IsInGroup() then return false, "nogroup" end
+    elseif chatType ~= "SAY" and chatType ~= "YELL" and chatType ~= "EMOTE" then
+        return false, "channel"
+    end
+
     local now = GetTime()
     if catKey then
         self.Cooldowns.Categories[catKey] = now + (categoryCooldown.duration or 30)
@@ -3855,12 +3892,6 @@ function Engine:Speak(text, chatType, targetUnit, categoryCooldown, emoteToken, 
         return false, "empty"
     end
 
-    -- Validate the requested channel
-    if GROUP_CHANNELS[chatType] then
-        if not IsInGroup() then return false, "nogroup" end
-    elseif chatType ~= "SAY" and chatType ~= "YELL" and chatType ~= "EMOTE" then
-        return false, "channel"
-    end
 
     -- Strict Safe-Mode (General tab, /mono safemode): automated speech (ability presses and
     -- background events) only prints in your own chat. Explicit clicks and commands (Battle
@@ -4106,9 +4137,54 @@ function Engine:RecordPvPInteraction(targetName, isKill, guid, trusted)
     rival.lastZone = zone
 
     MonologueCharDB.Rivals[key] = rival
+    pcall(self.RecordPvPEncounter, self, displayName, guid, isKill, rival)
     self:RecordSkirmish(zone)
     self:PruneRivals(MAX_RIVALS)
     NotifyRosterChanged()
+end
+
+-- One world-PvP fight, kept for stories (MonologueCharDB.Journal.pvp, the last 10)
+Tune.PVP_STORIES_MAX = 10
+function Engine:RecordPvPEncounter(name, guid, won, rival)
+    local j = self:GetJournal()
+    if not j then return end
+    j.pvp = type(j.pvp) == "table" and j.pvp or {}
+    local now = GetTime()
+    local entry = guid and self.State.Recent[guid] or nil
+    -- How many of them: every enemy player in the fight in the last little while
+    local foes = 0
+    for _, other in pairs(self.State.Recent or {}) do
+        if now - (other.time or 0) <= ENGAGEMENT_WINDOW * 2 then foes = foes + 1 end
+    end
+    local allies = {}
+    if IsInGroup and IsInGroup() then
+        for i = 1, 4 do
+            local unit = "party" .. i
+            if UnitExists(unit) and UnitIsPlayer(unit) then
+                local ally = ShortName(Clean(UnitName(unit)))
+                if ally and #allies < 3 then allies[#allies + 1] = ally end
+            end
+        end
+    end
+    local hp, maxHp = Clean(UnitHealth("player")), Clean(UnitHealthMax("player"))
+    local zone = Clean(GetRealZoneText())
+    local sub = entry and entry.sub or Clean(GetSubZoneText())
+    local e = {
+        t = time(), z = type(zone) == "string" and zone ~= "" and zone or "the wild",
+        sub = type(sub) == "string" and sub ~= "" and sub or nil,
+        foe = name, race = entry and entry.race, class = entry and entry.class,
+        lvl = entry and entry.lvl, mylvl = Clean(UnitLevel("player")), won = won and true or false,
+        hp = (won and type(hp) == "number" and type(maxHp) == "number" and maxHp > 0) and math.floor(hp / maxHp * 100) or 0,
+        foes = math.max(1, foes), allies = allies,
+        dur = entry and entry.first and math.floor(now - entry.first) or nil,
+        k = rival and rival.kills or 0, d = rival and rival.deaths or 0,
+    }
+    e.revenge = won and e.d > 0 or nil
+    j.pvp[#j.pvp + 1] = e
+    while #j.pvp > Tune.PVP_STORIES_MAX do table.remove(j.pvp, 1) end
+    if not won then self:JournalAdd("PvPLoss", { n = name }) end
+    self:Debug("journal: PvP " .. (won and "win" or "loss") .. " vs " .. tostring(name) .. " (" .. tostring(e.class) .. ", "
+        .. e.foes .. " of them, " .. e.hp .. "% health)")
 end
 
 -- Tier earned by a rival's kill/death record alone, or nil if the record doesn't reach
@@ -4213,9 +4289,17 @@ function Engine:TrackHostile(unit)
     if not (UnitAffectingCombat("player") or UnitAffectingCombat(unit)) then return entry end
 
     if not entry then
-        entry = { guid = guid }
+        entry = { guid = guid, first = now }
         recent[guid] = entry
         self:PvPTrace("now tracking " .. name .. " (" .. unit .. ")")
+        -- For the story later: who they are, and where this happened
+        pcall(function()
+            entry.race = Clean((UnitRace(unit)))
+            local className, classFile = UnitClass(unit)
+            entry.class, entry.className = Clean(classFile), Clean(className)
+            entry.lvl = Clean(UnitLevel(unit))
+            entry.sub = Clean(GetSubZoneText())
+        end)
     end
     entry.fullName = name
     entry.key = NormalizeNameKey(name)
@@ -5061,6 +5145,9 @@ end
 function Engine:PickGreeting(unit)
     local categoryKey, pool, chance
     local fallbackKey, fallbackPool
+    -- A buddy (your character sheet) gets their own hello
+    local buddyKey, buddyPool = self:BuddyPool(Clean(UnitName(unit)), "Greet")
+    if buddyPool then return buddyKey, buddyPool, FRIEND_GREET_CHANCE end
 
     local friend = self:GetFriendForUnit(unit)
     if friend then
@@ -5456,6 +5543,7 @@ local SITUATION_FAMILIES = { Spider = true, Raptor = true, Wolf = true, Bear = t
     Owl = true, Tallstrider = true, Turtle = true, ["Wind Serpent"] = true, Crab = true }
 local SITUATION_TYPES = {
     Undead = true, Demon = true, Dragonkin = true, Elemental = true, Giant = true, Mechanical = true, Beast = true,
+    Humanoid = true,
 }
 
 -- Specificity weights: a rare or a murloc is more worth remarking on than "it's a beast"
@@ -5471,11 +5559,32 @@ function Engine:FoeKey(unit)
     for _, entry in ipairs(SITUATION_NAME_KEYS) do
         if lower:find(entry[1]) then return entry[2], name end
     end
+    local creatureType = Clean(UnitCreatureType(unit))
+    local extra = self:FoeExtraKey(lower, creatureType, true)
+    if extra then return extra, name end
     local family = Clean(UnitCreatureFamily(unit))
     if type(family) == "string" and SITUATION_FAMILIES[family] then return family, name end
-    local creatureType = Clean(UnitCreatureType(unit))
+    extra = self:FoeExtraKey(lower, creatureType, false)
+    if extra then return extra, name end
     if type(creatureType) == "string" and SITUATION_TYPES[creatureType] then return creatureType, name end
     return nil, name
+end
+
+-- The newer kinds from situations/FoeTaunts.lua. byName: more creatures recognised by name
+-- (kodos, oozes, bandits...); otherwise a finer kind inside the creature's type (a skeleton
+-- among the undead, a fire elemental). lower is the creature's name in lower case.
+function Engine:FoeExtraKey(lower, creatureType, byName)
+    local list
+    if byName then
+        list = self.Data.FoeNameKeys
+    elseif type(creatureType) == "string" and type(self.Data.FoeSubkinds) == "table" then
+        list = self.Data.FoeSubkinds[creatureType]
+    end
+    if type(list) ~= "table" or type(lower) ~= "string" then return nil end
+    for _, entry in ipairs(list) do
+        if lower:find(entry[1]) then return entry[2] end
+    end
+    return nil
 end
 
 Tune.FOE_PULL_SHARE = 0.3    -- pull lines about what you're fighting, when it's something we recognise
@@ -5485,8 +5594,13 @@ Tune.FOE_KILL_SHARE = 0.45   -- kill and victory lines about what you just kille
 -- Returns deckKey, pool or nil.
 function Engine:FoePool(key, kind)
     local foes = self.Data.FoeLines or {}
-    local own = type(self.ActiveProfile.FoeLines) == "table" and key and self.ActiveProfile.FoeLines[key]
+    local mine = type(self.ActiveProfile.FoeLines) == "table" and self.ActiveProfile.FoeLines
+    local own = mine and key and mine[key]
     if type(own) == "table" and UsablePool(own[kind]) then return "FoeOwn_" .. key .. "_" .. kind, own[kind] end
+    -- A skeleton uses your sheet's Undead lines when it has none for skeletons
+    local parent = key and type(self.Data.FoeParent) == "table" and self.Data.FoeParent[key]
+    own = mine and parent and mine[parent]
+    if type(own) == "table" and UsablePool(own[kind]) then return "FoeOwn_" .. parent .. "_" .. kind, own[kind] end
     local entry = key and foes[key]
     if type(entry) == "table" and UsablePool(entry[kind]) then return "Foe_" .. key .. "_" .. kind, entry[kind] end
     local any = foes.Any
@@ -5755,6 +5869,90 @@ local function Fraction(current, maximum)
     return current / maximum
 end
 
+Tune.FOE_CONTEXT_SHARE = 0.5   -- creature taunts about the moment, when one fits
+Tune.FOE_CONTEXT_LOW_HP = 0.25  -- Finish: the creature is below this much health
+Tune.FOE_CONTEXT_HURT = 0.35    -- Hurt: you're below this much health
+Tune.FOE_CONTEXT_BIGGER = 4     -- Bigger: this many levels above you (or a skull)
+Tune.FOE_CONTEXT_WEIGHTS = { Revenge = 4, Protect = 4, Casting = 3, Finish = 2.5, Hurt = 2, Rare = 2.5,
+    Bigger = 2, Again = 1.5, Elite = 1.5, Tiny = 1.5, Caster = 1, Unaware = 1 }
+
+-- A taunt about the moment (situations/FoeTaunts.lua, FoeTauntContext), Tune.FOE_CONTEXT_SHARE
+-- of the time one fits: Protect (it's hitting {ally}), Casting, Finish (nearly dead), Hurt
+-- (you are), Rare, Elite, Bigger, Tiny, Caster, Again (a grind, {count}), Unaware (not
+-- fighting yet), Revenge (it killed you last). Fills tokens; returns deckKey, pool or nil.
+function Engine:FoeContextPool(unit, tokens, name)
+    local data = self.Data.FoeTauntContext
+    if type(data) ~= "table" or math.random() >= Tune.FOE_CONTEXT_SHARE then return nil end
+    local mine = type(self.ActiveProfile.FoeLines) == "table" and self.ActiveProfile.FoeLines.Context
+    local options, total = {}, 0
+    local function add(ctx)
+        local pool, deck = type(mine) == "table" and mine[ctx], "FoeCtxOwn_" .. ctx
+        if not UsablePool(pool) then pool, deck = data[ctx], "FoeCtx_" .. ctx end
+        if UsablePool(pool) then
+            local weight = Tune.FOE_CONTEXT_WEIGHTS[ctx] or 1
+            options[#options + 1] = { deck, pool, weight }
+            total = total + weight
+        end
+    end
+
+    local recent = self:GetRecent()
+    if name and recent.killer == name and recent.diedAt and GetTime() - recent.diedAt <= Tune.SITUATION_REVENGE_WINDOW then
+        add("Revenge")
+    end
+    local victim = unit .. "target"
+    if UnitExists(victim) and UnitIsPlayer(victim) and not UnitIsUnit(victim, "player")
+        and (UnitInParty(victim) or UnitInRaid(victim)) then
+        local ally = Clean(UnitName(victim))
+        if type(ally) == "string" and ally ~= "" then
+            tokens.ally = self:PartyDisplayName(ShortName(ally) or ally)
+            add("Protect")
+        end
+    end
+    local casting = (UnitCastingInfo and Clean(UnitCastingInfo(unit))) or (UnitChannelInfo and Clean(UnitChannelInfo(unit)))
+    if casting then add("Casting") end
+    local hp = Fraction(UnitHealth(unit), UnitHealthMax(unit))
+    if hp and hp > 0 and hp <= Tune.FOE_CONTEXT_LOW_HP then add("Finish") end
+    local myHp = Fraction(UnitHealth("player"), UnitHealthMax("player"))
+    if myHp and myHp <= Tune.FOE_CONTEXT_HURT then add("Hurt") end
+    local rank = Clean(UnitClassification(unit))
+    if rank == "rare" or rank == "rareelite" then
+        add("Rare")
+    elseif rank == "elite" then
+        add("Elite")
+    end
+    local level, myLevel = Clean(UnitLevel(unit)), Clean(UnitLevel("player"))
+    if type(level) == "number" and type(myLevel) == "number" then
+        if level == -1 or level - myLevel >= Tune.FOE_CONTEXT_BIGGER then
+            add("Bigger")
+        elseif level > 0 and level <= GreyLevel(myLevel) then
+            add("Tiny")
+        end
+    end
+    if not casting and name and type(self.Data.FoeCasterWords) == "table" then
+        local lower = name:lower()
+        for _, word in ipairs(self.Data.FoeCasterWords) do
+            if lower:find(word, 1, true) then add("Caster"); break end
+        end
+    end
+    if name then
+        local streak = self:GetMobStreak(name)
+        if streak >= Tune.GRIND_STREAK_START then
+            tokens.count = tostring(streak)
+            add("Again")
+        end
+    end
+    if not UnitAffectingCombat(unit) then add("Unaware") end
+
+    if #options == 0 then return nil end
+    local roll = math.random() * total
+    for _, option in ipairs(options) do
+        roll = roll - option[3]
+        if roll <= 0 then return option[1], option[2] end
+    end
+    local last = options[#options]
+    return last[1], last[2]
+end
+
 -- For the translator's speech effects: drunk = 0 (sober) to 3 (completely smashed), hurt =
 -- below Tune.SPEECH_HURT_FRACTION health in a fight
 function Engine:GetSpeechState()
@@ -5813,16 +6011,22 @@ function Engine:GetSituations(unit)
         end
 
         local lower = mob:lower()
+        local named = false
         for _, entry in ipairs(SITUATION_NAME_KEYS) do
             if lower:find(entry[1]) then
                 add(entry[2], W_NAMED)
+                named = true
                 break
             end
         end
+        local creatureType = Clean(UnitCreatureType(unit))
+        local extra = not named and self:FoeExtraKey(lower, creatureType, true)
+        if extra then add(extra, W_NAMED) end
         local family = Clean(UnitCreatureFamily(unit))
         if type(family) == "string" and SITUATION_FAMILIES[family] then add(family, W_NAMED) end
         if rank == "elite" then add("Elite", W_TYPE) end
-        local creatureType = Clean(UnitCreatureType(unit))
+        local sub = not named and not extra and self:FoeExtraKey(lower, creatureType, false)
+        if sub then add(sub, W_NAMED) end
         if type(creatureType) == "string" and SITUATION_TYPES[creatureType] then add(creatureType, W_TYPE) end
 
         if type(level) == "number" and type(myLevel) == "number" and level > 0 then
@@ -6505,6 +6709,8 @@ function Engine:JournalAdd(kind, fields)
     while #j.entries > Tune.JOURNAL_MAX and i <= #j.entries do
         if Tune.JOURNAL_KEEP[j.entries[i].k] then i = i + 1 else table.remove(j.entries, i) end
     end
+    -- Only kept kinds left and still too many: the oldest go anyway
+    while #j.entries > Tune.JOURNAL_MAX do table.remove(j.entries, 1) end
     self:Debug("journal: " .. kind .. " " .. tostring(fields.n or "") .. " @ " .. tostring(z))
     pcall(self.AdventureNote, self, kind, fields, z)
     return e
@@ -6524,7 +6730,7 @@ Tune.JOURNAL_WORDS = {
     DungeonClear = "cleared %z", BossKill = "beat %n in %z", Death = "died to %n in %z",
     Wipe = "came back from a wipe in %z", CloseCall = "barely survived %n in %z", Rare = "killed %n, a rare, in %z",
     Elite = "took down %n in %z", Level = "reached level %l", Grind = "killed %c of %n in %z",
-    Place = "first saw %z", PvPWin = "beat %n in %z", Loot = "found %n in %z",
+    Place = "first saw %z", PvPWin = "beat %n in %z", PvPLoss = "lost to %n in %z", Loot = "found %n in %z",
 }
 
 -- The last `count` entries in plain words, newest first (for /mono journal)
@@ -6633,7 +6839,26 @@ function Engine:AdventureNote(kind, fields, z)
     elseif kind == "Grind" then a.grind, a.grindCount = n, tonumber(fields.c)
     elseif kind == "PvPWin" then AddUnique(list("pvp"), n)
     elseif kind == "Loot" then AddUnique(list("loot"), n)
+    elseif kind == "AllyDeath" then
+        AddUnique(list("allyDeaths"), n)
+        if fields.by and not a.allyKiller then a.allyKiller = fields.by end
+    elseif kind == "Rez" then a.rezBy = n
+    elseif (kind == "Rescued" or kind == "Rescue") and type(n) == "string" then
+        -- Who took things off you (Rescued), and who you took things off (Rescue): counts by name
+        local key = kind == "Rescued" and "rescuers" or "rescuees"
+        a[key] = type(a[key]) == "table" and a[key] or {}
+        a[key][n] = (tonumber(a[key][n]) or 0) + 1
     end
+end
+
+-- The name in a count table (adventure rescuers or rescuees) with the most, and that count
+function Engine:TopCount(counts)
+    local best, most = nil, 0
+    for name, n in pairs(type(counts) == "table" and counts or {}) do
+        n = tonumber(n) or 0
+        if n > most or (n == most and best and name < best) then best, most = name, n end
+    end
+    return best, most
 end
 
 -- CHAT_MSG_LOOT for you: rare, epic and legendary items go in the adventure
@@ -6648,7 +6873,7 @@ end
 -- How many story-worthy things happened in an adventure
 function Engine:AdventureWeight(a)
     local w = 0
-    for _, key in ipairs({ "bosses", "deaths", "close", "rares", "elites", "pvp", "loot" }) do
+    for _, key in ipairs({ "bosses", "deaths", "close", "rares", "elites", "pvp", "loot", "allyDeaths" }) do
         if type(a[key]) == "table" then w = w + #a[key] end
     end
     if a.cleared then w = w + 2 end
@@ -6656,6 +6881,9 @@ function Engine:AdventureWeight(a)
     if a.level then w = w + 1 end
     if a.grind then w = w + 1 end
     if a.first then w = w + 1 end
+    if a.rezBy then w = w + 1 end
+    if select(2, self:TopCount(a.rescuers)) >= 2 then w = w + 1 end
+    if select(2, self:TopCount(a.rescuees)) >= 2 then w = w + 1 end
     return w
 end
 
@@ -6704,7 +6932,13 @@ function Engine:BuildAdventureStory(a)
         what = (type(a.rares) == "table" and a.rares[1]) or (type(a.elites) == "table" and a.elites[1])
             or (type(a.pvp) == "table" and a.pvp[1]) or a.grind,
         item = loot[1], level = a.level or (a.l and tostring(a.l)),
+        ally = type(a.allyDeaths) == "table" and a.allyDeaths[1] or nil,
+        allyby = a.allyKiller or bosses[#bosses] or "something big", rezzer = a.rezBy,
     }
+    local minutes = (tonumber(a.t1) and tonumber(a.t0)) and math.floor((a.t1 - a.t0) / 60) or 0
+    local hours = minutes >= 45 and math.floor(minutes / 60 + 0.5) or 0
+    tokens.hours = hours <= 1 and "the best part of an hour" or (hours == 2 and "two hours")
+        or (hours == 3 and "three hours") or "half the night"
     tokens.count, tokens.times = self:StoryNumber(a.wipes or a.grindCount or a.deathCount)
     -- The setup
     local openKey
@@ -6723,12 +6957,21 @@ function Engine:BuildAdventureStory(a)
     beat("Bosses", #bosses >= 2)
     beat("Boss", #bosses == 1)
     beat("Elite", type(a.elites) == "table" and #a.elites > 0)
+    beat("AllyFell", tokens.ally)
+    beat("Saved", a.rezBy)
+    local rescuer, rescues = self:TopCount(a.rescuers)
+    local rescuee, rescued = self:TopCount(a.rescuees)
+    tokens.rescuer, tokens.rescuee = rescuer, rescuee
+    beat("SavedMe", rescues >= 2)
+    beat("SavedThem", rescued >= 2)
     beat("Grind", a.grind)
+    beat("Long", a.k == "dungeon" and minutes >= 45)
     beat("Level", a.level)
     if #beats == 0 and #loot == 0 then return nil end
     -- The worst moment (crisis), and a different one for the turn. Beats that share a token
     -- ({what}: rare, rival, elite, grind; {count}: wipes, grind) can't both be told.
-    local TOKEN_GROUP = { Rare = "what", PvP = "what", Elite = "what", Grind = "what", Wipe = "count" }
+    local TOKEN_GROUP = { Rare = "what", PvP = "what", Elite = "what", Grind = "what", Wipe = "count",
+        SavedMe = "rescues", SavedThem = "rescues" }
     local middle
     if #beats > 0 then middle = (math.random() < 0.6) and beats[1] or beats[math.random(#beats)] end
     local turn
@@ -6749,7 +6992,9 @@ function Engine:BuildAdventureStory(a)
         elseif key == "Grind" then
             tokens.what = a.grind
             tokens.count, tokens.times = self:StoryNumber(a.grindCount)
-        elseif key == "Wipe" then tokens.count, tokens.times = self:StoryNumber(a.wipes) end
+        elseif key == "Wipe" then tokens.count, tokens.times = self:StoryNumber(a.wipes)
+        elseif key == "SavedMe" then tokens.rescues = self:StoryNumber(rescues)
+        elseif key == "SavedThem" then tokens.rescues = self:StoryNumber(rescued) end
     end
     if turn then setBeatTokens(turn) end
     if middle then setBeatTokens(middle) end
@@ -6783,8 +7028,15 @@ function Engine:BuildAdventureStory(a)
     if turn then add(draw("Middle", turn))
     elseif middle and math.random() < Tune.STORY_TURN_CHANCE then add(draw("Turn", solo and "Solo" or "Any")) end
     add(draw("Close", closing))
-    -- A short tale always gets its last word; a long one now and then
-    if #lines < 5 or math.random() < Tune.STORY_CODA_CHANCE then add(draw("Coda", codas[math.random(#codas)])) end
+    -- A short tale always gets its last word; a long one now and then. A buddy who was
+    -- there gets the last word about them most of the time.
+    local buddyCoda
+    for _, ally in ipairs(type(a.party) == "table" and a.party or {}) do
+        local key, pool = self:BuddyPool(ally, "Story")
+        if pool then buddyCoda = self:GetShuffledLine(key, pool); break end
+    end
+    if buddyCoda then add(buddyCoda)
+    elseif #lines < 5 or math.random() < Tune.STORY_CODA_CHANCE then add(draw("Coda", codas[math.random(#codas)])) end
     if #lines < 5 then
         -- Pad a thin adventure: the hook first, then a turn
         local hook = not hooked and draw("Open", "Hook")
@@ -6796,6 +7048,152 @@ function Engine:BuildAdventureStory(a)
     end
     if #lines < 3 then return nil end
     return { lines = lines, tokens = tokens, kind = "Adventure", adventureId = a.id }
+end
+
+-- A story about one world-PvP fight (Journal.pvp): who they were, how many, how close, your
+-- history with them, and how it ended. situations/Stories.lua: Data.StoryPvP. Returns the
+-- story { lines, tokens, kind = "PvP" } or nil.
+Tune.PVP_LEVEL_GAP = 5
+Tune.PVP_CLOSE_HP = 25
+function Engine:BuildPvPStory(e)
+    local data = self.Data.StoryPvP
+    if type(data) ~= "table" or type(e) ~= "table" or not e.foe then return nil end
+    local own = type(self.ActiveProfile.StoryPvP) == "table" and self.ActiveProfile.StoryPvP or {}
+    local function draw(section, key)
+        local sec, mine = data[section], own[section]
+        local shared = type(sec) == "table" and (key and sec[key] or (not key and sec)) or nil
+        local ownPool = type(mine) == "table" and (key and mine[key] or (not key and mine)) or nil
+        local pool, deck = shared, "StoryPvP_" .. section .. "_" .. tostring(key)
+        if UsablePool(ownPool) and (not UsablePool(shared) or math.random() < 0.6) then pool, deck = ownPool, "StoryPvPOwn_" .. section .. "_" .. tostring(key) end
+        if not UsablePool(pool) then return nil end
+        return self:GetShuffledLine(deck, pool)
+    end
+    local allies = type(e.allies) == "table" and e.allies or {}
+    local count = self:StoryNumber(e.foes)
+    local tokens = {
+        foe = e.foe, foerace = e.race or "one of theirs", foeclass = e.class and e.class:lower() or "fighter",
+        afoerace = e.race and ((e.race:find("^[AEIOUaeiou]") and "an " or "a ") .. e.race) or "one of theirs",
+        where = e.z, sub = e.sub or e.z, when = self:JournalWhen(e.t), with = JoinNames(allies),
+        numfoes = count or "one", k = self:StoryNumber(e.k) or "nothing", d = self:StoryNumber(e.d) or "nothing",
+    }
+    if e.k == 0 then tokens.k = "none" end
+    if e.d == 0 then tokens.d = "none" end
+    local alone = #allies == 0
+    local gap = (tonumber(e.lvl) and tonumber(e.mylvl)) and (e.lvl - e.mylvl) or 0
+    if tonumber(e.lvl) == -1 then gap = 20 end
+    local lines = {}
+    local function add(line) if line then lines[#lines + 1] = line end end
+    -- Hook and setup
+    if math.random() < Tune.STORY_HOOK_CHANCE then add(draw("Hook")) end
+    if (tonumber(e.foes) or 1) >= 2 and alone then add(draw("Open", "Outnumbered"))
+    elseif not alone then add(draw("Open", "Allies"))
+    else add(draw("Open", "Alone")) end
+    -- Who they were: their class
+    local byClass = type(data.Rising) == "table" and type(data.Rising.Class) == "table" and e.class and data.Rising.Class[e.class]
+    if UsablePool(byClass) and math.random() < 0.8 then
+        add(self:GetShuffledLine("StoryPvP_Rising_" .. e.class, byClass))
+    else
+        add(draw("Rising", "Any"))
+    end
+    -- The worst of it
+    local crisis
+    if (tonumber(e.foes) or 1) >= 2 then crisis = "Outnumbered"
+    elseif gap >= Tune.PVP_LEVEL_GAP then crisis = "Overlevel"
+    elseif gap <= -Tune.PVP_LEVEL_GAP then crisis = "Underlevel"
+    elseif not e.won or (tonumber(e.hp) or 100) <= Tune.PVP_CLOSE_HP then crisis = "Close"
+    else crisis = "Even" end
+    add(draw("Crisis", crisis))
+    -- The turn: your history with them, or your allies
+    local turn
+    if e.revenge then turn = "Revenge"
+    elseif (e.k + e.d) >= 5 then turn = "Nemesis"
+    elseif (e.k + e.d) >= 2 then turn = "Rematch"
+    elseif not alone and math.random() < 0.6 then turn = "Allies"
+    else turn = "First" end
+    add(draw("Turn", turn))
+    -- How it ended, and the last word
+    local ending = not e.won and "Lost" or ((tonumber(e.hp) or 100) <= Tune.PVP_CLOSE_HP and "WonClose" or "Won")
+    add(draw("End", ending))
+    local buddyCoda
+    for _, ally in ipairs(allies) do
+        local key, pool = self:BuddyPool(ally, "Story")
+        if pool then buddyCoda = self:GetShuffledLine(key, pool); break end
+    end
+    if buddyCoda then add(buddyCoda)
+    elseif #lines < 6 or math.random() < Tune.STORY_CODA_CHANCE then add(draw("Coda", e.won and "Won" or "Lost")) end
+    if #lines < 3 then return nil end
+    return { lines = lines, tokens = tokens, kind = "PvP", pvp = e }
+end
+
+-- A short title for a story choice on the card
+function Engine:StoryTitle(kind, ref)
+    if kind == "pvp" then
+        local who = ref.class and (ref.foe .. " the " .. ref.class:lower()) or ref.foe
+        local where = ref.sub or ref.z
+        if (tonumber(ref.foes) or 1) >= 3 then return where .. ": " .. self:StoryNumber(ref.foes) .. " of them" end
+        return where .. ": " .. who .. (ref.won and "" or " (they won)")
+    elseif kind == "adventure" then
+        local party = type(ref.party) == "table" and #ref.party > 0 and JoinNames(ref.party)
+        if ref.k == "dungeon" then return ref.z .. (party and (" with " .. party) or "") end
+        local what = (type(ref.rares) == "table" and ref.rares[1]) or (type(ref.elites) == "table" and ref.elites[1])
+            or (type(ref.pvp) == "table" and ref.pvp[1])
+        return ref.z .. (what and (": " .. what) or (", " .. self:JournalWhen(ref.t1)))
+    elseif kind == "written" then
+        return ref.title .. " (yours)"
+    elseif kind == "origin" then
+        return "How it all started"
+    end
+    return "A story"
+end
+
+-- Three stories to choose from on the card: your last world-PvP fight first (win or lose),
+-- then the best journey stories you haven't told lately, and one of your own (written or
+-- an origin tale) when you have one. Returns { { kind, ref, title }, ... }.
+Tune.STORY_CHOICES = 3
+function Engine:StoryChoices()
+    local j = self:GetJournal()
+    local choices = {}
+    if not j then return choices end
+    local function add(kind, ref) if #choices < Tune.STORY_CHOICES then choices[#choices + 1] = { kind = kind, ref = ref, title = self:StoryTitle(kind, ref) } end end
+    local pvp = type(j.pvp) == "table" and j.pvp[#j.pvp] or nil
+    -- Told lately: offered last, not first
+    local pvpFresh = pvp and time() - (tonumber(pvp.told) or 0) >= Tune.STORY_TOLD_GAP
+    if pvpFresh then add("pvp", pvp) end
+    -- Your own: a written story, else an origin tale (kept for the last slot)
+    local written = self:GetWrittenStories()
+    local origin = type(self.ActiveProfile.Stories) == "table" and UsablePool(self.ActiveProfile.Stories.Origin)
+    local mine
+    if #written > 0 then
+        local i = math.random(#written)
+        mine = { "written", i, written[i] }
+    elseif origin then
+        mine = { "origin", true }
+    end
+    -- Journey stories by how much happened, least recently told first
+    local now, list = time(), {}
+    local current = self:CurrentAdventure(false)
+    for _, a in ipairs(type(j.adventures) == "table" and j.adventures or {}) do
+        local w = self:AdventureWeight(a)
+        if w > 0 and not (a == current and a.k == "dungeon" and not a.cleared) then
+            if now - (tonumber(a.told) or 0) < Tune.STORY_TOLD_GAP then w = w * 0.1 end
+            list[#list + 1] = { a = a, w = w + math.random() }
+        end
+    end
+    table.sort(list, function(x, y) return x.w > y.w end)
+    local slotsForJourney = Tune.STORY_CHOICES - #choices - (mine and 1 or 0)
+    for i = 1, math.min(slotsForJourney, #list) do add("adventure", list[i].a) end
+    if mine then
+        if mine[1] == "written" then
+            choices[#choices + 1] = { kind = "written", ref = mine[2], title = self:StoryTitle("written", mine[3]) }
+        else
+            add("origin", true)
+        end
+    end
+    -- Still room: more journey stories, then older PvP fights
+    for i = slotsForJourney + 1, #list do add("adventure", list[i].a) end
+    for i = #(j.pvp or {}) - 1, 1, -1 do add("pvp", j.pvp[i]) end
+    if pvp and not pvpFresh then add("pvp", pvp) end
+    return choices
 end
 
 -- An adventure worth telling (not the one you're in the middle of), weighted by how much
@@ -6874,6 +7272,24 @@ end
 function Engine:PickStory(isAnswer, choice)
     local j = self:GetJournal()
     if not j then return nil end
+    -- A choice from the card: a PvP fight, an adventure, one of yours, or an origin tale
+    if type(choice) == "table" then
+        local story
+        if choice.kind == "pvp" then story = self:BuildPvPStory(choice.ref)
+        elseif choice.kind == "adventure" then story = self:BuildAdventureStory(choice.ref)
+        elseif choice.kind == "written" then choice = choice.ref
+        elseif choice.kind == "origin" then choice = "origin" end
+        if story then
+            if isAnswer then
+                local answers = self.Data.Stories and self.Data.Stories.Answer
+                local opener = UsablePool(answers) and self:GetShuffledLine("Story_Answer", answers)
+                if opener then table.insert(story.lines, 1, opener) end
+            end
+            story.index, story.at, story.answer = 0, GetTime(), isAnswer
+            return story
+        end
+        if type(choice) == "table" then choice = nil end
+    end
     -- One of your written stories: the one you picked, or now and then at random
     local written = self:GetWrittenStories()
     local pickIndex = type(choice) == "number" and written[choice] and choice or nil
@@ -6889,7 +7305,7 @@ function Engine:PickStory(isAnswer, choice)
         if isAnswer then
             local answers = self.Data.Stories and self.Data.Stories.Answer
             local opener = UsablePool(answers) and self:GetShuffledLine("Story_Answer", answers)
-            if opener then lines[1] = opener .. " " .. lines[1] end
+            if opener then table.insert(lines, 1, opener) end
         end
         return { lines = lines, tokens = {}, kind = "Written", index = 0, at = GetTime(), answer = isAnswer }
     end
@@ -6898,14 +7314,14 @@ function Engine:PickStory(isAnswer, choice)
     local origin = type(self.ActiveProfile.Stories) == "table" and self.ActiveProfile.Stories.Origin
     -- Most stories come from a real adventure: who, what went wrong, how it ended
     local hasOrigin = type(origin) == "table" and #origin > 0
-    local wantOrigin = hasOrigin and math.random() < Tune.STORY_ORIGIN_SHARE
+    local wantOrigin = hasOrigin and (choice == "origin" or math.random() < Tune.STORY_ORIGIN_SHARE)
     if not wantOrigin and math.random() < Tune.ADVENTURE_SHARE then
         local story = self:PickAdventureStory()
         if story then
             if isAnswer then
                 local answers = self.Data.Stories and self.Data.Stories.Answer
                 local opener = UsablePool(answers) and self:GetShuffledLine("Story_Answer", answers)
-                if opener then story.lines[1] = opener .. " " .. story.lines[1] end
+                if opener then table.insert(story.lines, 1, opener) end
             end
             story.index, story.at, story.answer = 0, GetTime(), isAnswer
             return story
@@ -6970,7 +7386,7 @@ function Engine:PickStory(isAnswer, choice)
         local answers = self.Data.Stories and self.Data.Stories.Answer
         if UsablePool(answers) then
             local opener = self:GetShuffledLine("Story_Answer", answers)
-            if opener then lines[1] = opener .. " " .. lines[1] end
+            if opener then table.insert(lines, 1, opener) end
         end
     end
     local tokens = { what = entry and entry.n, where = entry and entry.z, level = entry and entry.l and tostring(entry.l),
@@ -7019,6 +7435,7 @@ function Engine:TellStoryStep(choice)
         self.State.Story = nil
         local j = self:GetJournal()
         if j and story.entryId then j.told[story.entryId] = time() end
+        if story.pvp then story.pvp.told = time() end
         if j and story.adventureId then
             for _, a in ipairs(j.adventures or {}) do if a.id == story.adventureId then a.told = time() end end
         end
@@ -7069,17 +7486,26 @@ end
 
 -- A campfire buff on you (someone else's fire), when the client has one
 function Engine:HasFireBuff()
-    for _, buff in ipairs(Tune.STORY_FIRE_BUFFS) do
-        if C_UnitAuras and C_UnitAuras.GetAuraDataBySpellName then
-            local ok, data = pcall(C_UnitAuras.GetAuraDataBySpellName, "player", buff, "HELPFUL")
+    return self:HasBuffNamed("player", Tune.STORY_FIRE_BUFFS)
+end
+
+-- Any of these buffs (by name) on unit
+function Engine:HasBuffNamed(unit, names)
+    if type(names) ~= "table" or (unit ~= "player" and not UnitExists(unit)) then return false end
+    if C_UnitAuras and C_UnitAuras.GetAuraDataBySpellName then
+        for _, buff in ipairs(names) do
+            local ok, data = pcall(C_UnitAuras.GetAuraDataBySpellName, unit, buff, "HELPFUL")
             if ok and data then return true end
-        elseif UnitBuff then
-            for i = 1, 40 do
-                local ok, name = pcall(UnitBuff, "player", i)
-                name = ok and Clean(name) or nil
-                if not name then break end
-                if name == buff then return true end
-            end
+        end
+        return false
+    end
+    if not UnitBuff then return false end
+    for i = 1, 40 do
+        local ok, name = pcall(UnitBuff, unit, i)
+        name = ok and Clean(name) or nil
+        if not name then break end
+        for _, buff in ipairs(names) do
+            if name == buff then return true end
         end
     end
     return false
@@ -7322,6 +7748,9 @@ end
 function Engine:FriendlyTauntPool(unit)
     local friendly = self.Data.Taunts and self.Data.Taunts.Friendly
     if type(friendly) ~= "table" then return nil end
+    -- A buddy (your character sheet): their own ribbing
+    local buddyDeck, buddyPool = self:BuddyPool(Clean(UnitName(unit)), "Rib")
+    if buddyPool then return buddyDeck, buddyPool end
     -- Warm or admiring toward their race: the Taunt button teases gently, nothing pointed
     local stance = self:StanceToward(unit)
     local gentle = self.Data.Taunts.Gentle
@@ -7357,6 +7786,8 @@ end
 -- (situations/Taunts.lua: Warm). Ribbing is only ever the Taunt button.
 Tune.WARM_WEIGHTS = { context = 45, race = 15, class = 15, any = 15, admiring = 20 }
 function Engine:WarmChatPool(unit)
+    local buddyDeck, buddyPool = self:BuddyPool(Clean(UnitName(unit)), "Chat")
+    if buddyPool then return buddyDeck, buddyPool end
     local warm = self.Data.Taunts and self.Data.Taunts.Warm
     if type(warm) ~= "table" then return nil end
     local keys, _, theirRace, theirClass = self:FriendlyContexts(unit)
@@ -7419,6 +7850,8 @@ function Engine:HandleJested(sender)
         end
         local byRace = race and type(friendly) == "table" and type(friendly.ComebackRaces) == "table" and friendly.ComebackRaces[race]
         if UsablePool(byRace) and math.random() < 0.5 then pool, key = byRace, "Taunt_Comeback_" .. race end
+        local buddyKey, buddyPool = Engine:BuddyPool(sender, "Comeback")
+        if buddyPool then key, pool = buddyKey, buddyPool end
         Engine:TalkLog(sender .. " ribbed you: firing back")
         Engine:SayPartyLine(key, pool, 1, sender, "reply")
     end)
@@ -7444,8 +7877,14 @@ function Engine:TauntCreature(hardware)
     end
     if not pool then
         local key, name = self:FoeKey("target")
-        deckKey, pool = self:FoePool(key, "Taunt")
         tokens = { mob = name }
+        -- About half the time, the moment: it's hitting your friend, casting, nearly dead...
+        local okCtx, ctxDeck, ctxPool = pcall(self.FoeContextPool, self, "target", tokens, name)
+        if okCtx and ctxPool then
+            deckKey, pool = ctxDeck, ctxPool
+        else
+            deckKey, pool = self:FoePool(key, "Taunt")
+        end
     end
     if not pool then return false end
     local line = self:GetShuffledLine(deckKey, pool)
@@ -7474,6 +7913,321 @@ function Engine:TryChargeTaunt(name, hardware)
         self:NoteFightLine(nil, "target")
     end
     return ok
+end
+
+-- Rescues: a taunt ability at a creature that's hitting someone in your group. As the taunt
+-- goes out you may name them (a buddy's Rescue lines, else Protect taunts), and their
+-- Monologue hears about it (comm A) and may thank you on their next key press. Without the
+-- comm (a tank with no Monologue, or aggro won back by hitting it), the rescued player's own
+-- threat dropping does the same (CheckAggroLost).
+Tune.RESCUE_TAUNT_SPELLS = { ["taunt"] = true, ["growl"] = true, ["mocking blow"] = true,
+    ["challenging shout"] = true, ["challenging roar"] = true }
+Tune.RESCUE_TAUNT_CHANCE = 0.5     -- the tank's line, when a taunt takes something off a friend
+Tune.RESCUE_TAUNT_GAP = 30         -- ...at most this often
+Tune.RESCUED_CHANCE = 0.75         -- the friend's thanks, when the tank's Monologue tells them
+Tune.RESCUED_LOCAL_CHANCE = 0.4    -- ...when only their own threat says so
+Tune.RESCUED_GAP = 30
+Tune.RESCUE_HEALER_CLASSES = { PRIEST = true, DRUID = true, SHAMAN = true, PALADIN = true }
+Tune.RESCUED_HEALER_SHARE = 0.6
+
+-- A taunt ability at a creature on `unit` that's hitting someone in your group (not you):
+-- returns their unit and short name, or nil
+function Engine:RescueVictim(spellName, unit)
+    unit = unit or "target"
+    if type(spellName) ~= "string" or not Tune.RESCUE_TAUNT_SPELLS[spellName:lower()] then return nil end
+    if not (UnitExists(unit) and UnitCanAttack("player", unit)) or UnitIsPlayer(unit) or UnitIsDead(unit) then return nil end
+    local victim = unit .. "target"
+    if not (UnitExists(victim) and UnitIsPlayer(victim)) or UnitIsUnit(victim, "player") then return nil end
+    if not (UnitInParty(victim) or UnitInRaid(victim)) then return nil end
+    local name = ShortName(UnitName(victim))
+    if not name then return nil end
+    return victim, name
+end
+
+-- UNIT_SPELLCAST_SENT: a taunt ability at a creature on a friend. A moment later
+-- (Tune.RESCUE_CHECK_DELAY) see where it went: onto you, the friend is told (comm A);
+-- still on them, the taunt was resisted.
+Tune.RESCUE_CHECK_DELAY = 1.2
+Tune.RESCUE_RESIST_SPELLS = { ["taunt"] = true, ["growl"] = true, ["mocking blow"] = true }
+Tune.RESISTED_CHANCE = 0.6
+Tune.RESISTED_GAP = 60
+function Engine:WatchRescue(spellName)
+    local victim, name = self:RescueVictim(spellName)
+    if not victim then return end
+    local now = GetTime()
+    if now - (self.State.RescueSentAt or -math.huge) < 2 then return end
+    self.State.RescueSentAt = now
+    local guid, mob = Clean(UnitGUID("target")), Clean(UnitName("target"))
+    local single = Tune.RESCUE_RESIST_SPELLS[spellName:lower()] or false
+    if not guid or not (C_Timer and C_Timer.After) then
+        self:ConfirmRescue(name, mob)
+        return
+    end
+    C_Timer.After(Tune.RESCUE_CHECK_DELAY, function()
+        pcall(Engine.CheckRescue, Engine, guid, name, mob, single)
+    end)
+end
+
+-- Where the taunted creature went (see WatchRescue)
+function Engine:CheckRescue(guid, name, mob, single)
+    local found
+    for _, unit in ipairs(self:AggroUnits()) do
+        if UnitExists(unit) and Clean(UnitGUID(unit)) == guid then found = unit; break end
+    end
+    if not found or UnitIsDead(found) then return end
+    local holder = found .. "target"
+    if not UnitExists(holder) then return end
+    if UnitIsUnit(holder, "player") then
+        self:ConfirmRescue(name, mob)
+    elseif single and UnitIsPlayer(holder) and ShortName(UnitName(holder)) == name then
+        self:HandleTauntResisted(name, mob)
+    end
+end
+
+-- The taunt took: tell the friend (they may thank you), and note it for stories
+function Engine:ConfirmRescue(name, mob)
+    mob = type(mob) == "string" and (mob:gsub("%^", "")) or nil
+    local comm = self:CommFor("A", name, nil, mob ~= "" and mob or nil)
+    if comm and comm.channel ~= "GUILD" then self:SendCommOnSay(comm) end
+    pcall(self.AdventureNote, self, "Rescue", { n = name })
+end
+
+-- The taunt didn't take: the creature is still on your friend (said on your next key press)
+function Engine:HandleTauntResisted(name, mob)
+    if not MonologueDB or MonologueDB.momentLines == false or UnitIsDeadOrGhost("player") then return end
+    local now = GetTime()
+    if now - (self.State.ResistedAt or -math.huge) < Tune.RESISTED_GAP then return end
+    if math.random() >= Tune.RESISTED_CHANCE then return end
+    local key, pool = self:BuddyPool(name, "Resisted", nil, true)
+    if not pool then
+        local mine = type(self.ActiveProfile.FoeLines) == "table" and self.ActiveProfile.FoeLines.Context
+        local lines = self.Data.AggroLines or {}
+        if type(mine) == "table" and UsablePool(mine.Resisted) then
+            key, pool = "FoeCtxOwn_Resisted", mine.Resisted
+        elseif UsablePool(lines.Resisted) then
+            key, pool = "Aggro_Resisted", lines.Resisted
+        end
+    end
+    if not pool then return end
+    self.State.ResistedAt = now
+    pcall(self.TalkLog, self, "taunt on " .. tostring(mob or "it") .. " resisted: " .. name .. " still has it")
+    self:SayPartyLine(key, pool, 1, name, "reply")
+end
+
+-- Your taunt ability at a creature that's hitting a friend: a line naming them. Returns true
+-- if it spoke (the cast's own spell line is skipped then).
+function Engine:TryRescueTaunt(spellName, hardware)
+    local victim, name = self:RescueVictim(spellName)
+    if not victim then return false end
+    local now = GetTime()
+    if now - (self.State.RescueTauntAt or -math.huge) < Tune.RESCUE_TAUNT_GAP then return false end
+    if math.random() >= Tune.RESCUE_TAUNT_CHANCE then return false end
+    local deckKey, pool = self:BuddyPool(name, "Rescue", nil, true)
+    if not pool then
+        local mine = type(self.ActiveProfile.FoeLines) == "table" and self.ActiveProfile.FoeLines.Context
+        local shared = self.Data.FoeTauntContext and self.Data.FoeTauntContext.Protect
+        if type(mine) == "table" and UsablePool(mine.Protect) then
+            deckKey, pool = "FoeCtxOwn_Protect", mine.Protect
+        elseif UsablePool(shared) then
+            deckKey, pool = "FoeCtx_Protect", shared
+        end
+    end
+    if not pool then return false end
+    local line = self:GetShuffledLine(deckKey, pool)
+    if not line then return false end
+    self.Cooldowns.GlobalBreath = 0
+    self.State.ExplicitLine = true
+    self.State.SituationTokens = { mob = Clean(UnitName("target")), ally = self:PartyDisplayName(name) }
+    local okSpeak, ok = pcall(self.Speak, self, line, "SAY", "target", { key = "Rescue_Taunt", duration = 2 }, nil, hardware)
+    self.State.SituationTokens = nil
+    self.State.ExplicitLine = nil
+    ok = okSpeak and ok
+    if ok then
+        self.State.RescueTauntAt = now
+        self:Debug("rescue taunt: " .. name)
+        pcall(self.NoteFightLine, self, nil, "target")
+    end
+    return ok
+end
+
+-- Someone took a creature off you: thank them (said on your next key press). heard: their
+-- Monologue told you (comm A); otherwise your own threat dropped (CheckAggroLost).
+function Engine:HandleRescued(tank, mob, heard)
+    if not MonologueDB or MonologueDB.momentLines == false then return end
+    if type(tank) ~= "string" or tank == "" or UnitIsDeadOrGhost("player") then return end
+    local now = GetTime()
+    if heard then self.State.RescueHeardAt = now end
+    -- For stories: one note per rescue (a comm and a threat drop for the same one count once)
+    if now - (self.State.RescueNotedAt or -math.huge) >= 3 then
+        self.State.RescueNotedAt = now
+        pcall(self.AdventureNote, self, "Rescued", { n = tank })
+    end
+    if now - (self.State.RescuedAt or -math.huge) < Tune.RESCUED_GAP then return end
+    if math.random() >= (heard and Tune.RESCUED_CHANCE or Tune.RESCUED_LOCAL_CHANCE) then return end
+    local key, pool = self:BuddyPool(tank, "Rescued")
+    if not pool then
+        local lines = self.Data.AggroLines or {}
+        local _, class = UnitClass("player")
+        class = Clean(class)
+        if class and Tune.RESCUE_HEALER_CLASSES[class] and UsablePool(lines.RescuedHealer)
+            and math.random() < Tune.RESCUED_HEALER_SHARE then
+            key, pool = "Aggro_RescuedHealer", lines.RescuedHealer
+        elseif UsablePool(lines.Rescued) then
+            key, pool = "Aggro_Rescued", lines.Rescued
+        end
+    end
+    if not pool then return end
+    pcall(self.TalkLog, self, tank .. " took " .. (mob or "something") .. " off you: thanking them")
+    -- Taken now, so a comm and a threat drop for the same rescue never both speak
+    self.State.RescuedAt = now
+    self:SayPartyLine(key, pool, 1, tank, "reply")
+end
+
+-- Units that may show the creature hitting you: your target, focus, mouseover, what your
+-- group is targeting, and nameplates (two lists, party and raid, built once)
+function Engine:AggroUnits()
+    local lists = self.AggroUnitLists
+    if not lists then
+        lists = { party = { "target", "focus", "mouseover" }, raid = { "target", "focus", "mouseover" } }
+        for i = 1, 4 do lists.party[#lists.party + 1] = "party" .. i .. "target" end
+        for i = 1, 40 do lists.raid[#lists.raid + 1] = "raid" .. i .. "target" end
+        for i = 1, 40 do
+            lists.party[#lists.party + 1] = "nameplate" .. i
+            lists.raid[#lists.raid + 1] = "nameplate" .. i
+        end
+        self.AggroUnitLists = lists
+    end
+    return (IsInRaid and IsInRaid()) and lists.raid or lists.party
+end
+
+-- Tanking: a warrior, or a tank's form or aura (bear, Righteous Fury)
+Tune.RESCUE_TANK_AURAS = { "Bear Form", "Dire Bear Form", "Righteous Fury" }
+function Engine:IsTanking(unit)
+    unit = unit or "player"
+    local _, class = UnitClass(unit)
+    if Clean(class) == "WARRIOR" then return true end
+    return self:HasBuffNamed(unit, Tune.RESCUE_TANK_AURAS)
+end
+
+-- A groupmate (not you, alive) who's tanking: short name, or nil
+function Engine:GroupTank()
+    local prefix, count = "party", 4
+    if IsInRaid and IsInRaid() then prefix, count = "raid", 40 end
+    for i = 1, count do
+        local unit = prefix .. i
+        if UnitExists(unit) and not UnitIsUnit(unit, "player") and not UnitIsDeadOrGhost(unit)
+            and self:IsTanking(unit) then
+            return ShortName(UnitName(unit))
+        end
+    end
+    return nil
+end
+
+-- The creatures on you right now (by GUID, at most Tune.AGGRO_MOBS_MAX), added to State.AggroMobs
+Tune.AGGRO_MOBS_MAX = 5
+function Engine:NoteAggroMobs()
+    local mobs = self.State.AggroMobs or {}
+    self.State.AggroMobs = mobs
+    for _, unit in ipairs(self:AggroUnits()) do
+        if #mobs >= Tune.AGGRO_MOBS_MAX then return end
+        if UnitExists(unit) and UnitCanAttack("player", unit) and not UnitIsPlayer(unit)
+            and UnitIsUnit(unit .. "target", "player") then
+            local guid = Clean(UnitGUID(unit))
+            local known = false
+            for _, g in ipairs(mobs) do if g == guid then known = true end end
+            if guid and not known then mobs[#mobs + 1] = guid end
+        end
+    end
+end
+
+-- UNIT_THREAT_SITUATION_UPDATE (player). Status 2 or 3: something is on you (remember it;
+-- mid-fight and not the tank, you pulled it: CheckPulledAggro). Down to 1 or 0: if one of
+-- those creatures is now on a groupmate, they took it (HandleRescued), or as the tank you
+-- lost it (HandleAggroLost).
+Tune.PULLED_CHANCE = 0.4
+Tune.PULLED_GAP = 45
+Tune.PULLED_MIN_FIGHT = 3        -- seconds into the fight: opening it yourself isn't a pull
+Tune.AGGRO_LOST_CHANCE = 0.35
+Tune.AGGRO_LOST_GAP = 45
+function Engine:CheckAggroLost()
+    if not UnitThreatSituation then return end
+    local status = Clean(UnitThreatSituation("player"))
+    local was = self.State.ThreatStatus
+    self.State.ThreatStatus = status
+    if not (IsInGroup and IsInGroup()) then self.State.AggroMobs = nil; return end
+    if type(status) ~= "number" then return end
+    local wasHolding = type(was) == "number" and was >= 2
+    if status >= 2 then
+        if not wasHolding then
+            self.State.AggroMobs = nil
+            if status == 3 then pcall(self.CheckPulledAggro, self) end
+        end
+        self:NoteAggroMobs()
+        return
+    end
+    if not wasHolding then return end
+    local mobs = self.State.AggroMobs
+    self.State.AggroMobs = nil
+    if type(mobs) ~= "table" or #mobs == 0 or not UnitAffectingCombat("player") then return end
+    local wanted = {}
+    for _, guid in ipairs(mobs) do wanted[guid] = true end
+    for _, unit in ipairs(self:AggroUnits()) do
+        local guid = UnitExists(unit) and Clean(UnitGUID(unit))
+        if guid and wanted[guid] then
+            wanted[guid] = nil
+            local holder = unit .. "target"
+            if not UnitIsDead(unit) and UnitExists(holder) and UnitIsPlayer(holder) and not UnitIsUnit(holder, "player")
+                and (UnitInParty(holder) or UnitInRaid(holder)) then
+                local name = ShortName(UnitName(holder))
+                if name then
+                    if self:IsTanking("player") then
+                        if not self:IsTanking(holder) then self:HandleAggroLost(name, Clean(UnitName(unit))) end
+                    elseif GetTime() - (self.State.RescueHeardAt or -math.huge) >= 3 then
+                        self:HandleRescued(name, Clean(UnitName(unit)), false)
+                    end
+                    return
+                end
+            end
+        end
+    end
+end
+
+-- You pulled something off the tank, mid-fight: sorry (on your next key press)
+function Engine:CheckPulledAggro()
+    if not MonologueDB or MonologueDB.momentLines == false or UnitIsDeadOrGhost("player") then return end
+    if not UnitAffectingCombat("player") then return end
+    local now = GetTime()
+    if now - (self.State.CombatStartAt or now) < Tune.PULLED_MIN_FIGHT then return end
+    if now - (self.State.PulledAt or -math.huge) < Tune.PULLED_GAP then return end
+    if self:IsTanking("player") then return end
+    local tank = self:GroupTank()
+    if not tank or math.random() >= Tune.PULLED_CHANCE then return end
+    local key, pool = self:BuddyPool(tank, "Pulled")
+    if not pool then
+        local lines = self.Data.AggroLines or {}
+        if UsablePool(lines.Pulled) then key, pool = "Aggro_Pulled", lines.Pulled end
+    end
+    if not pool then return end
+    self.State.PulledAt = now
+    pcall(self.TalkLog, self, "pulled aggro off " .. tank .. ": sorry")
+    self:SayPartyLine(key, pool, 1, tank, "reply")
+end
+
+-- You're the tank and lost a creature to someone who isn't: a grumble (next key press)
+function Engine:HandleAggroLost(holder, mob)
+    if not MonologueDB or MonologueDB.momentLines == false or UnitIsDeadOrGhost("player") then return end
+    local now = GetTime()
+    if now - (self.State.AggroLostAt or -math.huge) < Tune.AGGRO_LOST_GAP then return end
+    if math.random() >= Tune.AGGRO_LOST_CHANCE then return end
+    local key, pool = self:BuddyPool(holder, "Lost")
+    if not pool then
+        local lines = self.Data.AggroLines or {}
+        if UsablePool(lines.Lost) then key, pool = "Aggro_Lost", lines.Lost end
+    end
+    if not pool then return end
+    self.State.AggroLostAt = now
+    pcall(self.TalkLog, self, holder .. " pulled " .. tostring(mob or "something") .. " off you: grumbling")
+    self:SayPartyLine(key, pool, 1, holder, "reply")
 end
 
 function Engine:HandleTargetChanged()
@@ -7567,6 +8321,9 @@ function Engine:HandlePlayerHealth()
             if not pool then
                 deckKey, pool = self:PickLayeredPool("LowHP", "Spell_Tier3_LowHP", classPool, "low health")
             end
+            -- A buddy in your group (your healer, say): a line aimed at them now and then
+            local buddyDeck, buddyPool = self:BuddyGroupPool("LowHP")
+            if buddyPool then deckKey, pool = buddyDeck, buddyPool end
             if pool then
                 self.State.OathMoment = "LowHP"
                 pcall(self.ProcessTrigger, self, REACTION_TIERS.Tier3_LowHP, deckKey, pool, REACTION_CHANCE.Tier3_LowHP, nil)
@@ -7581,6 +8338,10 @@ end
 local function GetSpellNameSafe(spellID)
     if C_Spell and C_Spell.GetSpellName then
         return C_Spell.GetSpellName(spellID)
+    end
+    if GetSpellInfo then
+        local ok, name = pcall(GetSpellInfo, spellID)
+        if ok then return name end
     end
     return nil
 end
@@ -8061,7 +8822,11 @@ function Engine:SayPullLineFrom(targetUnit, hardware, categoryKey, deckKey, pool
     local bossDeck, bossPool, bossTokens = self:DungeonBossPull(targetUnit)
     local dungeonDeck, dungeonPool
     if not bossPool then dungeonDeck, dungeonPool = self:DungeonPool("Inside") end
-    if bossPool and math.random() < Tune.DUNGEON_BOSS_PULL_SHARE then
+    local buddyDeck, buddyPool = self:BuddyGroupPool("Pull")
+    if buddyPool and not bossPool then
+        -- A buddy in the group: a word over your shoulder as you go in
+        sitKey, sitPool, sitTokens, sitDeck = "Buddy", buddyPool, {}, buddyDeck
+    elseif bossPool and math.random() < Tune.DUNGEON_BOSS_PULL_SHARE then
         -- A named dungeon boss: its own lines (or the shared ones naming it) most of the time
         sitKey, sitPool, sitTokens, sitDeck = "DungeonBoss", bossPool, bossTokens, bossDeck
     elseif dungeonPool and math.random() < Tune.DUNGEON_PULL_SHARE then
@@ -8521,8 +9286,88 @@ function Engine:HandleGreetedBy(sender)
     end)
 end
 
+---------------------------------------------------------------------------
+-- Buddies: a character sheet can name particular players and give them their own lines,
+-- for every way two characters talk (docs/CHARACTER_SHEETS.md):
+--   Profiles["You"].Buddies["Their Name"] = {
+--       Greet, GreetBack, Rib (Taunt button), Chat (Say Something), Answer = { Any, Kill,
+--       Loot, ... } (answering their line), Close (last word), Comeback (they ribbed you),
+--       Thanks (they raised you), AllyDown (they fell), LowHP (you're hurt, they're in your
+--       group), Pull (you open a fight with them in your group), Victory, Story (a last word
+--       in stories you shared) }
+-- Each is used most of the time it fits (Tune.BUDDY_SHARE); the usual lines fill the rest.
+---------------------------------------------------------------------------
+Tune.BUDDY_SHARE = 0.8
+Tune.BUDDY_GROUP_SHARES = { LowHP = 0.6, Pull = 0.25, Victory = 0.35 }
+
+-- The buddy entry for a player name (spaces, case and realm ignored), or nil
+function Engine:BuddyEntry(name)
+    local buddies = self.ActiveProfile and self.ActiveProfile.Buddies
+    if type(buddies) ~= "table" or type(name) ~= "string" then return nil end
+    local key = NormalizeNameKey(StripRealm(name) or name)
+    if key == "" then return nil end
+    local cache = self.State.BuddyIndex
+    if not cache or cache.source ~= buddies then
+        cache = { source = buddies, keys = {} }
+        for buddyName, entry in pairs(buddies) do
+            if type(entry) == "table" then cache.keys[NormalizeNameKey(buddyName)] = entry end
+        end
+        cache.canon = {}
+        for k, e in pairs(cache.keys) do cache.canon[e] = k end
+        self.State.BuddyIndex = cache
+    end
+    local entry = cache.keys[key]
+    if entry then return entry, key end
+    -- First name only ("Fanci" for "Fanci Light")
+    for full, e in pairs(cache.keys) do
+        if full:sub(1, #key) == key and #key >= 4 then return e, full end
+    end
+    return nil
+end
+
+-- A buddy's pool for this moment (sub: a topic, for Answer), or nil. Rolled against
+-- Tune.BUDDY_SHARE unless always is set.
+function Engine:BuddyPool(name, kind, sub, always)
+    local entry, canon = self:BuddyEntry(name)
+    if not entry then return nil end
+    local pool = entry[kind]
+    if type(pool) == "table" and sub ~= nil and not UsablePool(pool) then
+        pool = UsablePool(pool[sub]) and pool[sub] or pool.Any
+    end
+    if not UsablePool(pool) then return nil end
+    if not always and math.random() >= Tune.BUDDY_SHARE then return nil end
+    return "Buddy_" .. canon .. "_" .. kind .. (sub and ("_" .. sub) or ""), pool
+end
+
+-- A buddy who's in your group right now: name, or nil
+function Engine:BuddyInGroup()
+    if not (IsInGroup and IsInGroup()) then return nil end
+    local prefix, count = "party", 4
+    if IsInRaid and IsInRaid() then prefix, count = "raid", 40 end
+    for i = 1, count do
+        local unit = prefix .. i
+        if UnitExists(unit) and not UnitIsUnit(unit, "player") then
+            local name = Clean(UnitName(unit))
+            if name and self:BuddyEntry(name) then return ShortName(name) end
+        end
+    end
+    return nil
+end
+
+-- With a buddy in your group: their line for a moment (LowHP, Pull, Victory) now and then
+function Engine:BuddyGroupPool(kind)
+    local name = self:BuddyInGroup()
+    if not name then return nil end
+    if math.random() >= (Tune.BUDDY_GROUP_SHARES[kind] or 0.3) then return nil end
+    local deckKey, pool = self:BuddyPool(name, kind, nil, true)
+    if pool then return deckKey, pool, name end
+    return nil
+end
+
 -- Half the time your usual greeting for them (friend, guildmate, stance, race), else a reply
 function Engine:GreetReplyPool(sender, unit)
+    local buddyDeck, buddyPool = self:BuddyPool(sender, "GreetBack")
+    if buddyPool then return buddyDeck, buddyPool end
     if unit and UnitExists(unit) and math.random() < 0.5 then
         local key, pool = self:PickGreeting(unit)
         if UsablePool(pool) then return key, pool end
@@ -8539,6 +9384,8 @@ end
 -- The pool for answering <sender>'s banter: a friend, a cool stance or someone of your own
 -- class (after a kill) get their own answers some of the time
 function Engine:BanterAnswerPool(topic, sender)
+    local buddyDeck, buddyPool = self:BuddyPool(sender, "Answer", topic)
+    if buddyPool then return buddyDeck, buddyPool end
     local lines = self.Data.BanterLines or {}
     if math.random() < Tune.BANTER_RELATION_SHARE then
         local unit = self:UnitForName(sender)
@@ -8571,6 +9418,8 @@ function Engine:HandleBanterReply(answerer, topic)
         local close = Engine.Data.BanterLines and Engine.Data.BanterLines.Close or {}
         local pool, key = close[topic], "Banter_Close_" .. tostring(topic)
         if not UsablePool(pool) then pool, key = close.Any, "Banter_Close_Any" end
+        local buddyKey, buddyPool = Engine:BuddyPool(answerer, "Close")
+        if buddyPool then key, pool = buddyKey, buddyPool end
         Engine:SayPartyLine(key, pool, 1, answerer, "reply")
     end)
 end
@@ -8581,10 +9430,13 @@ function Engine:ThankRezzer()
     if type(rez) ~= "table" or UnitIsDeadOrGhost("player") then return end
     self.State.RezBy = nil
     if not rez.name or GetTime() - rez.at > Tune.REZ_WINDOW then return end
+    pcall(self.AdventureNote, self, "Rez", { n = rez.name })
     if not MonologueDB or MonologueDB.momentLines == false then return end
-    local pool = self.Data.BanterLines and self.Data.BanterLines.Thanks
+    local pool, key = self.Data.BanterLines and self.Data.BanterLines.Thanks, "Banter_Thanks"
+    local buddyKey, buddyPool = self:BuddyPool(rez.name, "Thanks")
+    if buddyPool then key, pool = buddyKey, buddyPool end
     self.State.CommOnSay = self:CommFor("T", rez.name)
-    pcall(self.SayPartyLine, self, "Banter_Thanks", pool, Tune.REZ_THANKS_CHANCE, rez.name)
+    pcall(self.SayPartyLine, self, key, pool, Tune.REZ_THANKS_CHANCE, rez.name)
     self.State.CommOnSay = nil
 end
 
@@ -9236,6 +10088,13 @@ function Engine:CheckAllyDown(unit)
     local name = ShortName(Clean(UnitName(unit)))
     if not name then return end
     self:Debug("party: " .. name .. " died")
+    pcall(self.AdventureNote, self, "AllyDeath", { n = name, by = self.State.FightBoss
+        or (self.State.FightFoe and self.State.FightFoe.name) })
+    local buddyKey, buddyPool = self:BuddyPool(name, "AllyDown")
+    if buddyPool and MonologueDB.momentLines ~= false then
+        self:SayPartyLine(buddyKey, buddyPool, 1, name)
+        return
+    end
     self:SayMoment("AllyDown", nil, name)
 end
 
@@ -9249,14 +10108,16 @@ function Engine:HandleSpellcast(spellID, hardware)
     spellID = Clean(spellID)
     if not spellID then return end
     local pressMode = hardware == true
+    local spellName = GetSpellNameSafe(spellID)
 
     if not pressMode then
         if self.State.LogSpells then
-            Print(string.format("Cast: %s (ID %d)", GetSpellNameSafe(spellID) or "?", spellID))
+            Print(string.format("Cast: %s (ID %d)", spellName or "?", spellID))
         end
         if UnitAffectingCombat("player") then self:MarkEngaged() end
         pcall(self.NoteCast, self, spellID)
-        pcall(self.NoteStoryCast, self, GetSpellNameSafe(spellID))
+        pcall(self.NoteStoryCast, self, spellName)
+        pcall(self.WatchRescue, self, spellName)
 
         -- The press already spoke (or chose silence) for this cast: no second pass
         local handled = self.State.PressHandled
@@ -9288,8 +10149,11 @@ function Engine:HandleSpellcast(spellID, hardware)
     -- Everyday moments: food, drink, a mount (out of combat)
     if not inCombat and not sigName and self:TryEverydayMoment(spellID, castRoute) then return end
 
+    -- A taunt that takes a creature off a friend: name them
+    if hostileTarget and self:TryRescueTaunt(spellName, castRoute) then return end
+
     -- Taunt on charge (My Voice > Enemy Faction): every Charge at an enemy player
-    if hostileTarget and self:TryChargeTaunt(GetSpellNameSafe(spellID), castRoute) then return end
+    if hostileTarget and self:TryChargeTaunt(spellName, castRoute) then return end
 
     -- A known rival gets called out by name (signature moves only; see TryRivalOpener)
     if hostileTarget and self:TryRivalOpener(spellID, castRoute, sigName) then return end
@@ -9427,7 +10291,11 @@ function Engine:HandleAbilityPress(spellID, source)
 
     local allowed, placeOrReason = self:PressVoiceAllowed()
     if not allowed then
-        self:Debug("ability press (" .. source .. "): no /s, " .. placeOrReason)
+        state.PressSkipLog = state.PressSkipLog or {}
+        if now - (state.PressSkipLog[placeOrReason] or -math.huge) >= 10 then
+            state.PressSkipLog[placeOrReason] = now
+            self:Debug("ability press (" .. source .. "): no /s, " .. tostring(placeOrReason))
+        end
         return
     end
     local likely, why = PressLikelyCast(spellID)
@@ -9616,7 +10484,10 @@ SafeRegisterEvent(frame, "CHAT_MSG_EMOTE")
 SafeRegisterEvent(frame, "PLAYER_UPDATE_RESTING")
 do
     local allyFrame = CreateFrame("Frame")
-    SafeRegisterEvent(allyFrame, "UNIT_HEALTH")
+    -- Only party1-4 (the plain event fires for every unit in sight)
+    local okUnits = allyFrame.RegisterUnitEvent
+        and pcall(allyFrame.RegisterUnitEvent, allyFrame, "UNIT_HEALTH", "party1", "party2", "party3", "party4")
+    if not okUnits then SafeRegisterEvent(allyFrame, "UNIT_HEALTH") end
     allyFrame:SetScript("OnEvent", function(_, _, unit)
         if type(unit) ~= "string" or unit:sub(1, 5) ~= "party" or not MonologueDB then return end
         if unit:find("^party%d$") then pcall(Engine.CheckAllyDown, Engine, unit) end
@@ -9631,7 +10502,10 @@ do
     SafeRegisterEvent(petFrame, "PLAYER_ENTERING_WORLD")
     petFrame:SetScript("OnEvent", function(_, event)
         if not MonologueDB or not MonologueCharDB then return end
-        if event == "PLAYER_ENTERING_WORLD" then Engine.State.PetReady = false end
+        if event == "PLAYER_ENTERING_WORLD" then
+            Engine.State.PetReady = false
+            pcall(Engine.PruneSessionTables, Engine, true)
+        end
         if event == "UNIT_HEALTH" then
             pcall(Engine.HandlePetHealth, Engine)
         else
@@ -9717,6 +10591,8 @@ unitFrame:RegisterUnitEvent("UNIT_HEALTH", "player", "target", "mouseover")
 -- UNIT_SPELLCAST_SENT fires as the player's cast is sent, i.e. during their own key press or
 -- click, so speech triggered from it counts as a hardware-event action
 unitFrame:RegisterUnitEvent("UNIT_SPELLCAST_SENT", "player")
+-- Your threat: a groupmate taking a creature off you (not on every client)
+pcall(unitFrame.RegisterUnitEvent, unitFrame, "UNIT_THREAT_SITUATION_UPDATE", "player")
 
 local RESTRICTION_INACTIVE = Enum and Enum.AddOnRestrictionState and Enum.AddOnRestrictionState.Inactive or 0
 
@@ -9902,6 +10778,7 @@ frame:SetScript("OnEvent", function(_, event, ...)
         Engine:HandleTargetChanged()
 
     elseif event == "PLAYER_REGEN_DISABLED" then
+        Engine.State.CombatStartAt = GetTime()
         Engine:MarkEngaged()
         Engine:OnPullStart()
 
@@ -10002,6 +10879,9 @@ unitFrame:SetScript("OnEvent", function(_, event, unit, ...)
         -- args after the unit: target name, castGUID, spellID
         local _, _, spellID = ...
         Engine:HandleSpellcast(spellID)
+
+    elseif event == "UNIT_THREAT_SITUATION_UPDATE" then
+        if unit == "player" then pcall(Engine.CheckAggroLost, Engine) end
     end
 end)
 
@@ -10517,6 +11397,11 @@ SlashCmdList["MONOLOGUE"] = function(msg)
         if arg and arg ~= "" then
             if arg:lower() == "journey" then
                 choice = "journey"
+            elseif arg:lower() == "pvp" then
+                local j = Engine:GetJournal()
+                local last = j and type(j.pvp) == "table" and j.pvp[#j.pvp]
+                if not last then Print("No world PvP fights in your journal yet."); return end
+                choice = { kind = "pvp", ref = last }
             else
                 choice = Engine:FindWrittenStory(arg)
                 if not choice then Print("No story called '" .. arg .. "'. /mono stories lists yours."); return end
@@ -10551,6 +11436,16 @@ SlashCmdList["MONOLOGUE"] = function(msg)
         else
             Print("Your journal (newest first):")
             for _, line in ipairs(lines) do DEFAULT_CHAT_FRAME:AddMessage("  " .. line) end
+            local j = Engine:GetJournal()
+            if j and type(j.pvp) == "table" and #j.pvp > 0 then
+                DEFAULT_CHAT_FRAME:AddMessage("  |cffffd100World PvP (newest first):|r")
+                for i = #j.pvp, math.max(1, #j.pvp - 4), -1 do
+                    local e = j.pvp[i]
+                    DEFAULT_CHAT_FRAME:AddMessage(string.format("  %s: %s %s%s in %s%s", Engine:JournalWhen(e.t),
+                        e.won and "beat" or "lost to", e.foe, e.class and (" (" .. e.class:lower() .. ")") or "",
+                        e.sub and (e.sub .. ", " .. e.z) or e.z, (tonumber(e.foes) or 1) > 1 and (", " .. e.foes .. " of them") or ""))
+                end
+            end
         end
 
     elseif cmd == "chargetaunt" then
