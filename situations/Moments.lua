@@ -86,15 +86,17 @@ MonologueEngine.Data.MomentLines = {
     },
     AllyDown = {
         "{target}! No!",
-        "{target}'s down!",
+        "We've lost {target}!",
         "Get up, {target}. Get up!",
-        "They got {target}! Watch yourselves!",
-        "{target}! Someone get them up!",
+        "They got {target}. Watch yourselves.",
+        "Someone get {target} up.",
         "No. Not {target}.",
-        "{target} fell! Close ranks!",
+        "Close ranks. {target} fell.",
         "Hold on, {target}. We'll get you back.",
-        "{target}'s down. Make it count.",
+        "Make it count. {target}'s down.",
         "Avenge {target}!",
+        "Cover {target}. Now.",
+        "Somebody get to {target}.",
     },
     NpcYell = {
         "Big words, {target}. Come say them closer.",
@@ -187,13 +189,15 @@ MonologueEngine.Data.MomentLines = {
         "Not so fast!",
         "I don't think so.",
         "Stop that!",
-        "None of that!",
-        "Hold your tongue!",
+        "None of that.",
+        "Hold your tongue.",
         "No you don't!",
         "Quiet!",
         "Not on my watch.",
         "Nice try.",
         "That's enough of that.",
+        "Save your breath.",
+        "Finish that sentence. I dare you.",
     },
     Heal = {
         "Hold still. This'll help.",
@@ -206,6 +210,8 @@ MonologueEngine.Data.MomentLines = {
         "That should hold.",
         "Keep fighting. I'm on it.",
         "Here. Take this.",
+        "Hold on. Nearly there.",
+        "You'll live. I'll see to it.",
     },
     Defend = {
         "Brace!",
@@ -217,7 +223,9 @@ MonologueEngine.Data.MomentLines = {
         "Steady. Steady.",
         "Weather the storm.",
         "Behind me!",
-        "Shields up!",
+        "Shields up.",
+        "Dig in.",
+        "Hold the line.",
     },
     -- Gathering (now and then, when you mine, pick herbs, skin or fish)
     Mining = {
@@ -359,6 +367,8 @@ MonologueEngine.Data.MomentLines = {
         "Swim. Just swim.",
         "Can't hold it much longer.",
         "Bad idea, this dive.",
+        "Which way's up?",
+        "Water in my lungs.",
     },
     Fall = {
         "Ow.",
@@ -371,6 +381,8 @@ MonologueEngine.Data.MomentLines = {
         "I meant to do that.",
         "Ugh. That'll bruise.",
         "Next time, the long way round.",
+        "The ground and I need to talk.",
+        "Oof. Nothing broken. I think.",
     },
     -- Pets: summoned, or fallen ({target} is the pet's name). Class packs and families
     -- (PetSummon_Imp, PetDown_Wolf, ...) can have their own.
@@ -385,6 +397,8 @@ MonologueEngine.Data.MomentLines = {
         "Let's get to work.",
         "Back at my side.",
         "Easy. Follow me.",
+        "Good to have you back.",
+        "Right. Together, then.",
     },
     PetDown = {
         "No! {target}!",
@@ -397,5 +411,7 @@ MonologueEngine.Data.MomentLines = {
         "I'll fix this.",
         "Someone's going to answer for that.",
         "Stay with me.",
+        "Rest easy. I'll call you back.",
+        "I'm sorry. I should've been quicker.",
     },
 }

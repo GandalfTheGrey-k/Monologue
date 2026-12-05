@@ -123,6 +123,8 @@ MonologueEngine.Data.Classes["WARRIOR"] = {
                 "Charging! Was that the right one?",
                 "Ha! Faster than I thought!",
                 "Don't look at my feet, look at my sword.",
+                "Here goes. Here goes!",
+                "Wait for me. I mean, wait, I'm coming.",
             },
             CynicalMercenary = {
                 "Paid in advance, I hope.",
@@ -131,6 +133,8 @@ MonologueEngine.Data.Classes["WARRIOR"] = {
                 "Nothing personal. Strictly hourly.",
                 "Somebody's paying for these boots.",
                 "Let's get this over with.",
+                "I'll add this to the bill.",
+                "Contract says I go first. Lucky me.",
             },
             GrizzledVeteran = {
                 "Same as always. Head down, shield up.",
@@ -139,6 +143,8 @@ MonologueEngine.Data.Classes["WARRIOR"] = {
                 "Keep your feet. I'm coming.",
                 "One more. Then supper.",
                 "Don't flinch. It's worse if you flinch.",
+                "Like the old days. Too much like.",
+                "Shoulder down. Done this a thousand times.",
             },
             ZealousCrusader = {
                 "Stand and be judged.",
@@ -147,6 +153,8 @@ MonologueEngine.Data.Classes["WARRIOR"] = {
                 "There is no hiding from the righteous.",
                 "I come with the dawn!",
                 "Your reckoning walks on two feet.",
+                "By the Light, forward.",
+                "No sinner outruns the dawn.",
             },
         },
         ["Intercept"] = {
@@ -169,6 +177,8 @@ MonologueEngine.Data.Classes["WARRIOR"] = {
                 "Hey. Come back here.",
                 "I caught one!",
                 "My legs can do that? Good to know.",
+                "Wait! Stop! Got you.",
+                "Whoa. That was quick.",
             },
             CynicalMercenary = {
                 "Running costs extra.",
@@ -177,6 +187,8 @@ MonologueEngine.Data.Classes["WARRIOR"] = {
                 "Don't make me earn it.",
                 "Ugh. Cardio.",
                 "Sit. Good.",
+                "Running away doubles the fee.",
+                "Don't make me jog.",
             },
             GrizzledVeteran = {
                 "Old trick. Still works.",
@@ -185,6 +197,8 @@ MonologueEngine.Data.Classes["WARRIOR"] = {
                 "Should've run sooner.",
                 "Back to the line, you.",
                 "I was faster at your age. Still am.",
+                "Running only tires you out.",
+                "Seen faster deserters.",
             },
             ZealousCrusader = {
                 "The guilty always flee.",
@@ -193,6 +207,8 @@ MonologueEngine.Data.Classes["WARRIOR"] = {
                 "Turn and face it!",
                 "Where would you hide from heaven?",
                 "Stand. Answer for it.",
+                "None escape the reckoning.",
+                "You will answer, here and now.",
             },
         },
         ["Execute"] = {
@@ -215,6 +231,8 @@ MonologueEngine.Data.Classes["WARRIOR"] = {
                 "Wait till I tell the others.",
                 "That's my first real one. I think.",
                 "Sorry! I mean, ha!",
+                "Did everyone see that?",
+                "Okay. Okay. That's how you do it.",
             },
             CynicalMercenary = {
                 "And that's the invoice.",
@@ -223,6 +241,8 @@ MonologueEngine.Data.Classes["WARRIOR"] = {
                 "Don't take it personal.",
                 "Bag it.",
                 "That's the job done.",
+                "Contract complete.",
+                "That's the bill settled.",
             },
             GrizzledVeteran = {
                 "Quick and clean. Like they taught us.",
@@ -231,6 +251,8 @@ MonologueEngine.Data.Classes["WARRIOR"] = {
                 "Another name I won't remember.",
                 "Done. Check your gear.",
                 "There. Stay down.",
+                "Mercy, of a sort.",
+                "End it. Move on.",
             },
             ZealousCrusader = {
                 "Judgment is rendered.",
@@ -239,6 +261,8 @@ MonologueEngine.Data.Classes["WARRIOR"] = {
                 "Mercy was offered. Once.",
                 "It is finished.",
                 "The Light has no further use for you.",
+                "The Light's verdict stands.",
+                "Sentence carried out.",
             },
         },
         ["Intimidating Shout"] = {
@@ -261,6 +285,8 @@ MonologueEngine.Data.Classes["WARRIOR"] = {
                 "Run! Not you guys. Them.",
                 "I've been practicing that.",
                 "Wow. They actually ran.",
+                "Did you hear that? I did that.",
+                "Sorry. Not sorry.",
             },
             CynicalMercenary = {
                 "Saves me the trouble.",
@@ -269,6 +295,8 @@ MonologueEngine.Data.Classes["WARRIOR"] = {
                 "Fewer of you, fewer problems.",
                 "A few seconds of peace. Worth it.",
                 "Keep running. Further.",
+                "Less fighting, same pay.",
+                "Don't come back.",
             },
             GrizzledVeteran = {
                 "Lungs still work.",
@@ -277,6 +305,8 @@ MonologueEngine.Data.Classes["WARRIOR"] = {
                 "Run. It's the smart choice.",
                 "Scared them off. Use the time.",
                 "Bark's worse than the bite. Barely.",
+                "Still got it.",
+                "Go on. Run. Smart lads.",
             },
             ZealousCrusader = {
                 "Flee from the righteous!",
@@ -285,6 +315,8 @@ MonologueEngine.Data.Classes["WARRIOR"] = {
                 "The wicked run where none pursue.",
                 "Run. It changes nothing.",
                 "Your hearts know what you are.",
+                "Fear the righteous voice.",
+                "Scatter, wicked things.",
             },
         },
         ["Recklessness"] = {
@@ -308,6 +340,8 @@ MonologueEngine.Data.Classes["WARRIOR"] = {
                 "Going all in, I guess.",
                 "My blood's on fire. Is that normal?",
                 "Watch this. Actually, don't.",
+                "Is this a good idea? It feels like a good idea.",
+                "Everything's so loud!",
             },
             CynicalMercenary = {
                 "Overtime rates apply.",
@@ -316,6 +350,8 @@ MonologueEngine.Data.Classes["WARRIOR"] = {
                 "Stand back. Liability.",
                 "Burning everything. Bill's coming.",
                 "No refunds after this.",
+                "Fine. Danger money, then.",
+                "This voids the warranty.",
             },
             GrizzledVeteran = {
                 "Haven't done this since the war.",
@@ -324,6 +360,8 @@ MonologueEngine.Data.Classes["WARRIOR"] = {
                 "Last time I did this, I woke up three days later.",
                 "Don't try this at my age.",
                 "All in. No second plan.",
+                "One more time, old bones.",
+                "Throw the shield away. Figuratively.",
             },
             ZealousCrusader = {
                 "Let zeal be my armor!",
@@ -332,6 +370,8 @@ MonologueEngine.Data.Classes["WARRIOR"] = {
                 "No restraint in the face of evil.",
                 "My soul is the whetstone.",
                 "Burn bright. Burn out if I must.",
+                "Holy wrath, unbound.",
+                "Let the righteous fury take me.",
             },
         },
         ["Shield Wall"] = {
@@ -355,6 +395,8 @@ MonologueEngine.Data.Classes["WARRIOR"] = {
                 "Solid. Very solid. I'm solid.",
                 "Please hold, please hold.",
                 "I'm a wall. I'm a wall!",
+                "Is it working? It's working.",
+                "Nobody push. I'm holding.",
             },
             CynicalMercenary = {
                 "Hazard pay starts now.",
@@ -363,6 +405,8 @@ MonologueEngine.Data.Classes["WARRIOR"] = {
                 "I don't break. I renegotiate.",
                 "This is what you're paying for.",
                 "Hurry up. My arms are on the clock.",
+                "Hold still. This bit's expensive.",
+                "You get what you pay for.",
             },
             GrizzledVeteran = {
                 "Seen better walls fall. Not this one.",
@@ -371,6 +415,8 @@ MonologueEngine.Data.Classes["WARRIOR"] = {
                 "I've held passes with less.",
                 "Get the healer. I'll keep the door.",
                 "Plant your feet. Wait it out.",
+                "Let them come. They tire before I do.",
+                "I've stood worse storms.",
             },
             ZealousCrusader = {
                 "The Light is my bulwark.",
@@ -379,6 +425,8 @@ MonologueEngine.Data.Classes["WARRIOR"] = {
                 "I stand. Heaven holds me up.",
                 "Strike, and see what faith can bear.",
                 "My wall was built in prayer.",
+                "Faith is a shield, and so is this.",
+                "Let the dark break on it.",
             },
         },
     },
@@ -396,6 +444,8 @@ do
         "Running won't help, {target}.",
         "{target}! Over here.",
         "Shield first, {target}. Then the rest.",
+        "Nowhere to hide, {target}.",
+        "Feet planted, {target}? Good.",
     }
     lines["Charge"].Elite = {
         "Big {mob}. Bigger charge.",
@@ -404,6 +454,8 @@ do
         "Shield up. That {mob} hits hard.",
         "That {mob} looks heavy. Good.",
         "Into the big one. Stay sharp.",
+        "That {mob}'s the real fight. Good.",
+        "Biggest one first. That's the rule.",
     }
     lines["Charge"].Rare = {
         "{mob}! Don't you dare run.",
@@ -412,6 +464,8 @@ do
         "{mob}. Stay right there.",
         "I've heard stories about you, {mob}.",
         "Not slipping away this time, {mob}.",
+        "Not many get to say they fought {mob}.",
+        "I came a long way for you, {mob}.",
     }
     lines["Charge"].Party = {
         "Charging in, {party}. Follow.",
@@ -420,6 +474,8 @@ do
         "Pull's on me. Stay close.",
         "On my mark, {party}. Now.",
         "I'll take the hits, {party}. You take the kill.",
+        "Pull's mine, {party}. Wait for it.",
+        "Hold back a breath, {party}. Then in.",
     }
     lines["Intercept"].Player = {
         "You're not getting away, {target}.",
@@ -428,6 +484,8 @@ do
         "Thought you were clear, {target}?",
         "Leaving, {target}?",
         "Caught you, {target}.",
+        "Thought you'd got away, {target}?",
+        "Your legs aren't fast enough, {target}.",
     }
     lines["Execute"].Player = {
         "Done, {target}.",
@@ -436,6 +494,8 @@ do
         "Good fight, {target}. Over now.",
         "Rest easy, {target}. You fought well.",
         "Too late to yield, {target}.",
+        "You chose this fight, {target}.",
+        "Yield next time, {target}.",
     }
     lines["Execute"].Elite = {
         "Down you go, big {mob}.",
@@ -444,6 +504,8 @@ do
         "That's the last swing, {mob}.",
         "Heavy {mob}. Falls the same.",
         "Last of your strength, {mob}. Mine too, nearly.",
+        "Big as you are, {mob}, that's it.",
+        "That {mob} took some work. Over now.",
     }
     lines["Execute"].Rare = {
         "Trophy time, {mob}.",
@@ -452,5 +514,7 @@ do
         "Rare kill. Remember this one.",
         "Worth the walk, {mob}.",
         "A trophy for the barracks wall.",
+        "They'll talk about this one, {mob}.",
+        "Folk hunted you for years, {mob}.",
     }
 end

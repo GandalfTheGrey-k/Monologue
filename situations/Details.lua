@@ -44,6 +44,10 @@ MonologueEngine.Data.DetailLines = {
         "{groupsize} and not a scratch. Well, almost.",
         "That {family} won't bother anyone now.",
         "{offhand} took a dent for that one.",
+        "Good old {weapon}.",
+        "{spell}, then quiet.",
+        "Thanks for the help, {party}.",
+        "{amobtype}, sorted.",
     },
     LowHP = {
         "I'm {myhp} here.",
@@ -54,6 +58,10 @@ MonologueEngine.Data.DetailLines = {
         "That {mobtype} hits harder than it looks.",
         "Keep that {targetclass} off me.",
         "{offhand} up. Breathe.",
+        "{myhp}. No stopping now.",
+        "{weapon}'s still in my hand. That's something.",
+        "That {family} nearly had me.",
+        "Low on {resource}, lower on blood.",
     },
     Idle = {
         "Need to sharpen {weapon}.",
@@ -64,6 +72,10 @@ MonologueEngine.Data.DetailLines = {
         "{groupsize}. Good company.",
         "Plenty of {resource} left. Let's find a fight.",
         "{weapon}, a full belly, and a road. Good day.",
+        "Somebody remind me to oil {weapon}.",
+        "{groupsize}, one road. Fine by me.",
+        "Keep close, {party}. Strange country.",
+        "{offhand} needs a new strap.",
     },
 }
 
@@ -106,6 +118,8 @@ MonologueEngine.Data.SpellContextLines = {
         "So you're the {mob} they talk about.",
         "{spell}, and a trophy after.",
         "Don't you vanish on me, {mob}.",
+        "Found you at last, {mob}.",
+        "Rare as they come. Don't let it run.",
     },
     Elite = {
         "Big one. {spell} and hope.",
@@ -114,6 +128,8 @@ MonologueEngine.Data.SpellContextLines = {
         "Stay sharp. That {mob} is no pushover.",
         "Steady now. This one's a brute.",
         "{spell} won't be enough alone. Keep at it.",
+        "That {mob}'s no ordinary beast.",
+        "All together on the big one.",
     },
     Hurt = {
         "{spell} on fumes. Fine.",
@@ -122,6 +138,8 @@ MonologueEngine.Data.SpellContextLines = {
         "Bad time for this, {mob}.",
         "Hurt or not, here I come.",
         "Bleeding. Doesn't matter.",
+        "Patching up later. Fighting now.",
+        "Not much left. Enough.",
     },
     Party = {
         "With me, {party}.",
@@ -130,5 +148,7 @@ MonologueEngine.Data.SpellContextLines = {
         "Eyes on me, {party}. Going in.",
         "I've got this one, {party}.",
         "Pull's mine. Stay close, {party}.",
+        "Stay together, {party}.",
+        "On my mark, everyone.",
     },
 }

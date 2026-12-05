@@ -1,4 +1,4 @@
-MONOLOGUE  -  version 0.1.6.3 (alpha)
+MONOLOGUE  -  version 0.1.6.4 (alpha)
 A roleplay voice addon for WoW Forever
 
 Your character talks on their own. They say a line when they pull with a big move (Charge,
@@ -29,6 +29,16 @@ UPDATING
        https://github.com/GandalfTheGrey-k/Monologue/releases/latest
 4. Extract it into AddOns as in INSTALLING, start the game, and type /mono version.
 
+
+NEW IN 0.1.6.4
+--------------
+- Dungeon conversations: when someone in your group says a line about the dungeon, another
+  Monologue user may answer it, and the first may have the last word. Only one person
+  remarks on the dungeon at a time.
+- About 2,500 new lines across the addon, so lines repeat far less often.
+- Companion only when summoned: /mono companion learn, then summon your pet once.
+- Fixes: characters with two-word names no longer answer their own lines, and {mob} names
+  your target instead of "that thing".
 
 NEW IN 0.1.6.3
 --------------

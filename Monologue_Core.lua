@@ -302,7 +302,7 @@ end
 -- /mono bug report.
 ---------------------------------------------------------------------------
 
-Engine.VERSION = "0.1.6.3"
+Engine.VERSION = "0.1.6.4"
 Tune.DIAG_MAX = 20
 Tune.MAX_ERRORS = 3
 Engine.DiagnosticLog = {}
@@ -2102,7 +2102,7 @@ function Engine:PickLayeredPool(kind, classDeck, classPool, classLabel, raceDeck
 
     -- Your companion (My Voice: a pet or animal friend): its own layer, so it comes up now
     -- and then. A profile's CompanionLines (Carl's macaw) win over the shared ones.
-    if cv.companion then
+    if cv.companion and self:CompanionOut() then
         local own = type(self.ActiveProfile.CompanionLines) == "table" and self.ActiveProfile.CompanionLines[kind] or nil
         local shared = type(anchors.Companion) == "table" and anchors.Companion[kind] or nil
         if UsablePool(own) then
@@ -2641,7 +2641,12 @@ end
 function Engine:HandleAddonMessage(prefix, text, channel, sender)
     if prefix ~= COMM_PREFIX or type(text) ~= "string" then return end
     local name = ShortName(sender)
-    if not name or name == ShortName(UnitName("player")) then return end
+    if not name then return end
+    if self:IsMyName(name) then
+        -- Our own message, echoed back by the group channel: never answer ourselves
+        self.State.MyCommName = name
+        return
+    end
     local kind = text:sub(1, 1)
     if Tune.ADDON_URGENT and Tune.ADDON_URGENT[kind] then pcall(self.TalkLog, self, "heard " .. kind .. " from " .. name .. " (" .. text .. ")") end
     -- Greetings, thanks and duels may come over the guild channel; everything else is group-only
@@ -2687,8 +2692,9 @@ function Engine:HandleAddonMessage(prefix, text, channel, sender)
         local rival = text:match("^N%^([%a][%a '%-]*)$")
         if rival and #rival <= 24 then self:HandleNemesisSpotted(name, rival) end
     elseif kind == "B" then
-        local topic = text:match("^B%^(%a+)$")
-        if topic then pcall(self.HandleBanter, self, topic, name) end
+        local topic, hash = text:match("^B%^(%a+)$"), nil
+        if not topic then topic, hash = text:match("^B%^(%a+)%^(%x+)$") end
+        if topic then pcall(self.HandleBanter, self, topic, name, hash) end
     elseif kind == "Y" then
         pcall(self.HandleStoryHeard, self, name)
     elseif kind == "A" then
@@ -2740,10 +2746,10 @@ end
 -- must pick the same speaker: everyone in the group known to run Monologue (players who leave
 -- are dropped on the roster update), however long ago they said so
 function Engine:IsGroupSpeaker()
-    local me = ShortName(UnitName("player"))
+    local me = self:MyCommName()
     local first = me
     for name in pairs(self.State.PartyIdentities or {}) do
-        if name < first and (UnitInParty(name) or UnitInRaid(name)) then first = name end
+        if name < first and not self:IsMyName(name) and (UnitInParty(name) or UnitInRaid(name)) then first = name end
     end
     return first == me
 end
@@ -2922,6 +2928,7 @@ local function LineHash(text)
 end
 
 function Engine:AddPartyLine(hash, text)
+    if hash then pcall(self.NoteDungeonLine, self, hash) end
     local cache = self.State.RecentPartyLines or {}
     self.State.RecentPartyLines = cache
     cache[#cache + 1] = { hash = hash, text = text, at = GetTime() }
@@ -2975,16 +2982,26 @@ end
 
 -- Speak: tell party members with Monologue which template was just used
 function Engine:NoteSpokenLine(template)
+    self.State.DungeonTalkTopic = nil
     if not (IsInGroup and IsInGroup()) then return end
     local hash = LineHash(template)
-    if hash then self:SendComm("S^" .. hash) end
+    if hash then
+        pcall(self.NoteDungeonLine, self, hash)
+        self:SendComm("S^" .. hash)
+        -- A dungeon line (not a reply): someone may answer it once it's said
+        if self.State.SpeakKind ~= "reply" then
+            local key = self:CurrentDungeon()
+            local kind = key and self:DungeonLineKinds(key)[hash]
+            if kind and Tune.DUNGEON_TALK_KINDS[kind] then self.State.DungeonTalkTopic = "Dungeon^" .. hash end
+        end
+    end
 end
 
 -- CHAT_MSG_SAY / _YELL / _EMOTE from a group member
 function Engine:HandleGroupChat(text, sender)
     if not (IsInGroup and IsInGroup()) then return end
     local name = ShortName(sender)
-    if not name or name == ShortName(UnitName("player")) then return end
+    if not name or self:IsMyName(name) then return end
     if not (UnitInParty(name) or UnitInRaid(name)) then return end
     local normalized = NormalizeLine(Clean(text))
     if normalized then self:AddPartyLine(nil, normalized) end
@@ -3116,7 +3133,7 @@ function Engine:HandleVersionMessage(text, channel, sender)
     local version = type(text) == "string" and text:match("^V%^([%d%.]+)$")
     if not version or #version > 16 then return end
     local name = ShortName(sender)
-    if not name or name == ShortName(UnitName("player")) then return end
+    if not name or self:IsMyName(name) then return end
     if IsNewerVersion(version, self.VERSION) then
         self:Diag("version: " .. name .. " runs newer " .. version)
         if not self.State.NewerVersionAlerted then
@@ -3682,7 +3699,7 @@ function Engine:QueueSpeech(text, chatType, targetUnit, emoteToken, reason, sayT
         sayText = sayText, sayType = sayType, kind = kind,
         maxAge = (kind == "greeting" and GREETING_MAX_AGE) or (kind == "party" and PARTY_MAX_AGE)
             or (kind == "reply" and REPLY_MAX_AGE) or PENDING_MAX_AGE,
-        queuedAt = GetTime(), attempts = 0, topic = self.State.BanterTopic,
+        queuedAt = GetTime(), attempts = 0, topic = self.State.DungeonTalkTopic or self.State.BanterTopic,
         comm = self.State.CommOnSay, tag = self.State.PendingTag,
         -- The moment it belongs to: a line is dropped once you've changed zone or gone into or
         -- out of combat, so it never comes out somewhere it doesn't fit
@@ -3967,7 +3984,9 @@ function Engine:Speak(text, chatType, targetUnit, categoryCooldown, emoteToken, 
     self:ClearSendProblem()
     if problem == "ratelimited" then return true, "local" end
     self:Debug("speech sent via " .. outType .. " (asked for " .. chatType .. "): " .. outText)
-    if self.State.BanterTopic then pcall(self.SendBanterTopic, self, self.State.BanterTopic) end
+    local banterTopic = self.State.DungeonTalkTopic or self.State.BanterTopic
+    self.State.DungeonTalkTopic = nil
+    if banterTopic then pcall(self.SendBanterTopic, self, banterTopic) end
     if self.State.CommOnSay then pcall(self.SendCommOnSay, self, self.State.CommOnSay) end
 
     -- Cross-Faction Native Emote Pairing
@@ -4490,6 +4509,7 @@ function Engine:MarkEngaged()
 end
 
 function Engine:HandlePlayerDeath()
+    if MonologueCharDB then MonologueCharDB.companionOut = false end
     -- Remember what killed you (a creature) for the Revenge / AfterDeath situations
     local recent = self:GetRecent()
     recent.diedAt, recent.deathUsed = GetTime(), nil
@@ -5780,6 +5800,7 @@ Engine.DetailTokens = {
 
 -- Every detail token in the line can be filled right now (other tokens always can)
 function Engine:LineDetailsAvailable(line, unit)
+    if self:CompanionLineAway(line) then return false end
     if type(line) ~= "string" or not line:find("{", 1, true) then return true end
     unit = unit or "target"
     for name in line:gmatch("{(%w+)}") do
@@ -6351,7 +6372,119 @@ end
 -- The sub-pools for a moment in the current (or given) dungeon: a character sheet's own,
 -- the dungeon's, and for Inside/Enter your faction's, race's and class's there.
 -- Returns key, subs ({ deckKey, pool, label } list) or nil.
+-- One dungeon remark at a time for the whole group. Every Monologue user tells the group
+-- which line they just said (S^hash); a line from this dungeon's pools (or a sheet's lines
+-- for it) holds back everyone's lines of the same kind for Tune.DUNGEON_GROUP_GAP seconds,
+-- so five people don't all remark on the same wail. Kinds: Enter, Done, Leave, Boss (boss
+-- pulls and kills) and Inside (everything else).
+Tune.DUNGEON_GROUP_GAP = 60
+function Engine:DungeonLineKinds(key)
+    local cache = self.DungeonHashCache
+    if cache and cache.key == key then return cache.kinds end
+    local kinds = {}
+    local function note(line, kind)
+        local hash = type(line) == "string" and LineHash(line)
+        if hash then kinds[hash] = kinds[hash] or kind end
+    end
+    local function walk(t, kind, depth)
+        if depth > 4 then return end
+        for field, v in pairs(t) do
+            if type(v) == "string" then
+                note(v, kind)
+            elseif type(v) == "table" then
+                walk(v, (field == "Kill" and kind == "Boss") and "BossKill" or kind, depth + 1)
+            end
+        end
+    end
+    local function kindOf(field)
+        if field == "Enter" or field == "Done" or field == "Leave" then return field end
+        if field == "Bosses" then return "Boss" end
+        return "Inside"
+    end
+    local function addData(data)
+        if type(data) ~= "table" then return end
+        for field, v in pairs(data) do
+            if type(v) == "table" then walk(v, kindOf(field), 1) end
+        end
+    end
+    addData(self.Data.Dungeons and self.Data.Dungeons[key])
+    for _, profile in pairs(self.Data.Profiles or {}) do
+        local own = type(profile) == "table" and profile.DungeonLines
+        addData(type(own) == "table" and own[key] or nil)
+    end
+    local shared = self.Data.DungeonShared
+    if type(shared) == "table" then
+        for _, field in ipairs({ "Boss", "BossKill", "Done", "Leave" }) do
+            if type(shared[field]) == "table" then walk(shared[field], field, 1) end
+        end
+    end
+    for kind, openers in pairs(self:DungeonTalk(key).openers) do
+        for _, line in ipairs(openers) do note(line, kind) end
+    end
+    self.DungeonHashCache = { key = key, kinds = kinds }
+    return kinds
+end
+
+-- A dungeon's conversations (Data.DungeonTalk[key]): { openers = { Inside = { lines } },
+-- answers = { [hash of the opener] = { its answers } } }. An opener already in the dungeon's
+-- own pools isn't added twice.
+function Engine:DungeonTalk(key)
+    local cache = self.DungeonTalkCache
+    if cache and cache.key == key then return cache end
+    cache = { key = key, openers = {}, answers = {} }
+    local talk = self.Data.DungeonTalk and self.Data.DungeonTalk[key]
+    local data = self.Data.Dungeons and self.Data.Dungeons[key] or {}
+    for kind, list in pairs(type(talk) == "table" and talk or {}) do
+        local have = {}
+        for _, line in ipairs(type(data[kind]) == "table" and data[kind] or {}) do have[line] = true end
+        local openers = {}
+        for _, entry in ipairs(type(list) == "table" and list or {}) do
+            local opener = type(entry) == "table" and entry[1]
+            local hash = type(opener) == "string" and LineHash(opener)
+            if hash and #entry >= 2 then
+                if not have[opener] then openers[#openers + 1] = opener end
+                local answers = {}
+                for i = 2, #entry do answers[#answers + 1] = entry[i] end
+                cache.answers[hash] = answers
+            end
+        end
+        cache.openers[kind] = openers
+    end
+    self.DungeonTalkCache = cache
+    return cache
+end
+
+-- A line was said (by me, or a group member's S^hash): a dungeon line starts the group gap
+function Engine:NoteDungeonLine(hash)
+    if not (IsInGroup and IsInGroup()) then return end
+    local key = self:CurrentDungeon()
+    if not key then return end
+    local kind = self:DungeonLineKinds(key)[hash]
+    if not kind then return end
+    if kind == "BossKill" then kind = "Boss" end
+    local said = self.State.GroupDungeonAt
+    if type(said) ~= "table" or said.key ~= key then
+        said = { key = key }
+        self.State.GroupDungeonAt = said
+    end
+    said[kind] = GetTime()
+end
+
+-- True while someone in the group made a dungeon remark of this kind in the last minute
+function Engine:DungeonGroupQuiet(kind)
+    if not (IsInGroup and IsInGroup()) then return false end
+    local said = self.State.GroupDungeonAt
+    if type(said) ~= "table" or said.key ~= self:CurrentDungeon() then return false end
+    local group = (kind == "Enter" or kind == "Done" or kind == "Leave" or kind == "Boss") and kind or "Inside"
+    local at = said[group]
+    return at ~= nil and GetTime() - at < Tune.DUNGEON_GROUP_GAP
+end
+
 function Engine:DungeonSubs(kind, key)
+    if not key and self:DungeonGroupQuiet(kind) then
+        self:DungeonStat(string.lower(kind), "someone in the group just made a remark like it")
+        return nil
+    end
     local data
     if key then data = self.Data.Dungeons and self.Data.Dungeons[key] else key, data = self:CurrentDungeon() end
     if not key or type(data) ~= "table" then return nil end
@@ -6363,6 +6496,7 @@ function Engine:DungeonSubs(kind, key)
     own = type(own) == "table" and own[key] or nil
     if type(own) == "table" then add("DungeonOwn_" .. key .. "_" .. kind, own[kind], "character sheet in " .. key) end
     add("Dungeon_" .. key .. "_" .. kind, data[kind], key)
+    add("DungeonTalk_" .. key .. "_" .. kind, self:DungeonTalk(key).openers[kind], key .. " (conversation)")
     if kind == "Inside" or kind == "Enter" then
         local faction = Clean(UnitFactionGroup("player"))
         if faction == "Alliance" or faction == "Horde" then add("Dungeon_" .. key .. "_" .. faction, data[faction], key .. " (" .. faction .. ")") end
@@ -6414,6 +6548,10 @@ end
 function Engine:DungeonBossPull(unit)
     local name, entry = self:DungeonBossAt(unit)
     if not name then return nil end
+    if self:DungeonGroupQuiet("Boss") then
+        self:DungeonStat("boss pull", "someone in the group just spoke about this boss")
+        return nil
+    end
     local tokens = { boss = name, dungeon = self:CurrentDungeon() }
     if UsablePool(entry) then return "Boss_" .. name, entry, tokens end
     local shared = self.Data.DungeonShared and self.Data.DungeonShared.Boss
@@ -7004,8 +7142,7 @@ function Engine:BuildAdventureStory(a)
     if a.k == "dungeon" then ends[#ends + 1] = a.cleared and "Cleared" or "Left" end
     if #loot > 0 then ends[#ends + 1] = "Loot"; ends[#ends + 1] = "Loot" end
     if a.level and middle ~= "Level" and turn ~= "Level" then ends[#ends + 1] = "Level" end
-    local cv = self:GetCustomVoice() or {}
-    if cv.companion then ends[#ends + 1] = "Companion" end
+    if self:CompanionOut() then ends[#ends + 1] = "Companion" end
     if a.k ~= "dungeon" then ends[#ends + 1] = "Road" end
     local closing = ends[math.random(#ends)]
     -- The first trouble
@@ -7016,7 +7153,7 @@ function Engine:BuildAdventureStory(a)
     -- The last word
     local codas = { "Any" }
     if #loot > 0 and closing ~= "Loot" then codas[#codas + 1] = "Loot"; codas[#codas + 1] = "Loot" end
-    if cv.companion and closing ~= "Companion" then codas[#codas + 1] = "Companion" end
+    if self:CompanionOut() and closing ~= "Companion" then codas[#codas + 1] = "Companion" end
     if tokens.killer then codas[#codas + 1] = "Death" end
     local lines = {}
     local function add(line) if line then lines[#lines + 1] = line end end
@@ -7460,11 +7597,11 @@ function Engine:HandleStoryHeard(sender)
     if UnitAffectingCombat("player") or UnitIsDeadOrGhost("player") then return end
     local ok, visible = pcall(UnitIsVisible, sender)
     if not ok or not Clean(visible) then return end
-    local me = ShortName(UnitName("player"))
-    if not me or me == sender then return end
+    local me = self:MyCommName()
+    if not me or self:IsMyName(sender) then return end
     local names = { me }
     for name, info in pairs(self.State.PartyIdentities or {}) do
-        if name ~= sender and name ~= me and info.banter ~= false then names[#names + 1] = name end
+        if name ~= sender and not self:IsMyName(name) and info.banter ~= false then names[#names + 1] = name end
     end
     table.sort(names)
     local pick = names[(math.floor((GetServerTime and GetServerTime() or time()) / 60) % #names) + 1]
@@ -7728,8 +7865,7 @@ function Engine:FriendlyContexts(unit)
     end
     local hour = Clean((GetGameTime()))
     if type(hour) == "number" and (hour >= 21 or hour < 5) then add("Night") end
-    local cv = self:GetCustomVoice() or {}
-    if cv.companion then add("Companion") end
+    if self:CompanionOut() then add("Companion") end
     return keys, myRace, theirRace, theirClass
 end
 
@@ -9049,7 +9185,12 @@ end
 Tune.BANTER_CHANCE = 0.5
 Tune.BANTER_COOLDOWN = 120
 Tune.BANTER_MOMENT = { chance = 1, cooldown = 60 }
-Tune.BANTER_TOPICS = { Kill = true, Idle = true, EatDrink = true, Rest = true, Mount = true, Loot = true, Level = true }
+Tune.BANTER_TOPICS = { Kill = true, Idle = true, EatDrink = true, Rest = true, Mount = true, Loot = true, Level = true, Dungeon = true }
+-- Dungeon conversations: someone's dungeon line (entering, inside, a boss down, the end) may be
+-- answered by another Monologue user, with the answer written for that line when there is one
+Tune.DUNGEON_TALK_KINDS = { Enter = true, Inside = true, BossKill = true, Done = true }
+Tune.DUNGEON_TALK_CHANCE = 0.6
+Tune.DUNGEON_TALK_GAP = 40          -- seconds between your dungeon answers
 
 -- Conversation log (/mono talk): what was heard and sent between Monologue users, and what
 -- became of each reply
@@ -9062,44 +9203,54 @@ function Engine:TalkLog(text)
     self:Debug("talk: " .. tostring(text))
 end
 
+-- topic: "Kill", "Loot", ... or "Dungeon^<hash of the line>"
 function Engine:SendBanterTopic(topic)
     if not MonologueDB or MonologueDB.partyBanter == false then return end
-    if not Tune.BANTER_TOPICS[topic] or not (IsInGroup and IsInGroup()) then return end
+    local base = type(topic) == "string" and topic:match("^(%a+)")
+    if not base or not Tune.BANTER_TOPICS[base] or not (IsInGroup and IsInGroup()) then return end
     self:SendComm("B^" .. topic)
 end
 
-function Engine:HandleBanter(topic, sender)
+function Engine:HandleBanter(topic, sender, hash)
     if not MonologueDB or not MonologueCharDB or MonologueDB.partyBanter == false then return end
     local function skip(why) self:TalkLog(sender .. " said a " .. tostring(topic) .. " line: no answer (" .. why .. ")") end
     if not Tune.BANTER_TOPICS[topic] then return end
-    if UnitAffectingCombat("player") then return skip("you're in combat") end
+    local dungeon = topic == "Dungeon"
+    if dungeon and not self:CurrentDungeon() then return skip("you're not in the dungeon") end
+    -- A word back in the middle of a fight is fine inside a dungeon (it waits for a key press)
+    if UnitAffectingCombat("player") and not dungeon then return skip("you're in combat") end
     if UnitIsDeadOrGhost("player") then return skip("you're dead") end
     local ok, visible = pcall(UnitIsVisible, sender)
     if not ok or not Clean(visible) then return skip("too far away") end
     -- The answerer: Monologue users in the group other than the speaker, in name order,
     -- turning over every minute, so every client agrees and only one answers
-    local me = ShortName(UnitName("player"))
-    if not me or me == sender then return end
+    local me = self:MyCommName()
+    if not me or self:IsMyName(sender) then return end
     local names = { me }
     for name, info in pairs(self.State.PartyIdentities or {}) do
-        if name ~= sender and name ~= me and info.banter ~= false then names[#names + 1] = name end
+        if name ~= sender and not self:IsMyName(name) and info.banter ~= false then names[#names + 1] = name end
     end
     table.sort(names)
     local pick = names[(math.floor((GetServerTime and GetServerTime() or time()) / 60) % #names) + 1]
     if pick ~= me then return skip(pick .. " answers this one") end
     local now = GetTime()
-    if now - (self.State.BanterAt or -math.huge) < Tune.BANTER_COOLDOWN then
-        return skip(string.format("answered someone %ds ago", math.floor(now - self.State.BanterAt)))
+    local lastKey = dungeon and "DungeonTalkAt" or "BanterAt"
+    local gap = dungeon and Tune.DUNGEON_TALK_GAP or Tune.BANTER_COOLDOWN
+    local chance = dungeon and Tune.DUNGEON_TALK_CHANCE or Tune.BANTER_CHANCE
+    if now - (self.State[lastKey] or -math.huge) < gap then
+        return skip(string.format("answered someone %ds ago", math.floor(now - self.State[lastKey])))
     end
-    if math.random() >= Tune.BANTER_CHANCE then return skip("not this time, " .. math.floor(Tune.BANTER_CHANCE * 100) .. "% chance") end
+    if math.random() >= chance then return skip("not this time, " .. math.floor(chance * 100) .. "% chance") end
     self:TalkLog(sender .. " said a " .. topic .. " line: answering")
     C_Timer.After(1.5 + math.random() * 2, function()
-        local deckKey, pool = Engine:BanterAnswerPool(topic, sender)
+        local deckKey, pool
+        if dungeon then deckKey, pool = Engine:DungeonAnswerPool(sender, hash) end
+        if not pool then deckKey, pool = Engine:BanterAnswerPool(topic, sender) end
         -- Once said, tell them, so they can have the last word
         Engine.State.CommOnSay = Engine:CommFor("R", sender, nil, topic)
         local ok, said = pcall(Engine.SayPartyLine, Engine, deckKey, pool, 1, sender, "reply")
         Engine.State.CommOnSay = nil
-        if ok and said then Engine.State.BanterAt = GetTime() end
+        if ok and said then Engine.State[lastKey] = GetTime() end
     end)
 end
 
@@ -9128,9 +9279,26 @@ Tune.DUEL_REPLY_WAIT = 8
 Tune.DUEL_MONO_WINDOW = 300
 Tune.COOL_STANCES = { WARY = true, GRUFF = true, DISDAINFUL = true }
 
+-- True when name is this character. WoW Forever names can have several words, and the game
+-- may give "Tara" in one place and "Tara Page" in another (an addon message's sender, say),
+-- so every form counts: UnitName, the full name, and the name our own messages arrive with.
 function Engine:IsMyName(name)
-    local me = ShortName(UnitName("player"))
-    return type(name) == "string" and me ~= nil and NormalizeNameKey(name) == NormalizeNameKey(me)
+    name = type(name) == "string" and ShortName(name) or nil
+    if not name then return false end
+    local key = NormalizeNameKey(name)
+    local single = not name:find(" ", 1, true)
+    for _, mine in ipairs({ ShortName(UnitName("player")), ShortName((GetFullPlayerName("player"))), self.State.MyCommName }) do
+        if mine and NormalizeNameKey(mine) == key then return true end
+        -- A one-word form of a several-word name ("Tara" for "Tara Page")
+        if mine and single and NormalizeNameKey(FirstWord(mine) or "") == key then return true end
+    end
+    return false
+end
+
+-- My name as other Monologue users know it (the sender name of my addon messages, learned
+-- from their echo), so every client sorts the same names when picking who speaks
+function Engine:MyCommName()
+    return self.State.MyCommName or ShortName((GetFullPlayerName("player"))) or ShortName(UnitName("player"))
 end
 
 -- A unit token for a short name: your target, mouseover or focus, or a group member
@@ -9383,6 +9551,25 @@ end
 
 -- The pool for answering <sender>'s banter: a friend, a cool stance or someone of your own
 -- class (after a kill) get their own answers some of the time
+-- An answer to <sender>'s dungeon line (hash): a buddy's Answer.Dungeon, else the answers
+-- written for that line, else the dungeon's own Answers, else the shared ones for its kind
+function Engine:DungeonAnswerPool(sender, hash)
+    local key = self:CurrentDungeon()
+    if not key then return nil end
+    local buddyDeck, buddyPool = self:BuddyPool(sender, "Answer", "Dungeon")
+    if buddyPool and math.random() < 0.5 then return buddyDeck, buddyPool end
+    local written = hash and self:DungeonTalk(key).answers[hash]
+    if UsablePool(written) then return "DungeonTalkAnswer_" .. hash, written end
+    local kind = (hash and self:DungeonLineKinds(key)[hash]) or "Inside"
+    local data = self.Data.Dungeons and self.Data.Dungeons[key]
+    local own = type(data) == "table" and type(data.Answers) == "table" and data.Answers[kind]
+    local shared = self.Data.DungeonAnswers and self.Data.DungeonAnswers[kind]
+    if UsablePool(own) and (not UsablePool(shared) or math.random() < 0.6) then return "DungeonAnswers_" .. key .. "_" .. kind, own end
+    if UsablePool(shared) then return "DungeonAnswers_" .. kind, shared end
+    if buddyPool then return buddyDeck, buddyPool end
+    return nil
+end
+
 function Engine:BanterAnswerPool(topic, sender)
     local buddyDeck, buddyPool = self:BuddyPool(sender, "Answer", topic)
     if buddyPool then return buddyDeck, buddyPool end
@@ -9954,6 +10141,7 @@ Tune.GATHER_SPELLS = { mining = "Mining", ["herb gathering"] = "Herbalism", skin
     fishing = "Fishing" }
 Tune.FALL_MIN_TIME = 1.5       -- seconds in the air before a landing counts
 Tune.FALL_MIN_LOSS = 0.10      -- share of your health the landing must cost
+Tune.COMPANION_LEARN_WINDOW = 30  -- /mono companion learn: the next spell within this many seconds
 Tune.PET_RETURN_QUIET = 20     -- the same pet back within this many seconds (zoning) says nothing
 
 -- UI_ERROR_MESSAGE: "Inventory is full" and the like
@@ -10023,6 +10211,98 @@ function Engine:SayPetMoment(moment, name)
         if UsablePool(own) or UsablePool(shared) then return self:SayMoment(key, nil, name) end
     end
     return self:SayMoment(moment, nil, name)
+end
+
+-- Is the My Voice companion out right now? Classic can't say whether a vanity pet is
+-- summoned, so Monologue watches the summon spell you taught it (/mono companion learn).
+-- Dying or logging in puts her away. Not taught: a combat pet counts, else she's always out.
+function Engine:CompanionOut()
+    local cv = MonologueCharDB and MonologueCharDB.CustomVoice
+    if type(cv) ~= "table" or not cv.companion then return false end
+    if type(cv.companionSpell) == "table" then return MonologueCharDB.companionOut == true end
+    -- A hunter's or warlock's pet with the companion's name: out while that pet is
+    local name = tostring(cv.companion):lower()
+    local pet = self.State.PetName or self.State.PetGoneName
+    if pet and pet:lower() == name then return UnitExists("pet") and true or false end
+    return true
+end
+
+-- A line that names the companion ({companion}, or her name as plain text) while she's away
+function Engine:CompanionLineAway(line)
+    if type(line) ~= "string" then return false end
+    local cv = MonologueCharDB and MonologueCharDB.CustomVoice
+    if type(cv) ~= "table" or type(cv.companionSpell) ~= "table" or not cv.companion then return false end
+    if MonologueCharDB.companionOut == true then return false end
+    if line:find("{companion}", 1, true) then return true end
+    local lower = line:lower()
+    for _, word in ipairs(self:CompanionWords(cv.companion)) do
+        if lower:find("%f[%w]" .. word .. "%f[%W]") then return true end
+    end
+    return false
+end
+
+-- Words that mean the companion: her name, its last word ("the bird" -> "bird") and the
+-- sheet's CompanionWords ({ "macaw", "parrot" }). Lowercase, pattern characters escaped.
+function Engine:CompanionWords(name)
+    local profile = self.ActiveProfile
+    local cache = self.CompanionWordCache
+    if cache and cache.name == name and cache.profile == profile then return cache.words end
+    local words, seen = {}, {}
+    local function add(w)
+        w = type(w) == "string" and strtrim(w):lower() or ""
+        if #w < 3 or w == "the" or seen[w] then return end
+        seen[w] = true
+        words[#words + 1] = w:gsub("[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%0")
+    end
+    add(name)
+    add(type(name) == "string" and name:match("(%a+)%s*$"))
+    if type(profile) == "table" and type(profile.CompanionWords) == "table" then
+        for _, w in ipairs(profile.CompanionWords) do add(w) end
+    end
+    self.CompanionWordCache = { name = name, profile = profile, words = words }
+    return words
+end
+
+-- Every cast (the non-press pass): learning the summon spell, or the companion coming out
+function Engine:NoteCompanionCast(spellID, spellName)
+    if not MonologueCharDB then return end
+    local cv = self:GetCustomVoice()
+    if not cv then return end
+    local learn = self.State.CompanionLearnAt
+    if learn and GetTime() - learn <= Tune.COMPANION_LEARN_WINDOW then
+        self.State.CompanionLearnAt = nil
+        cv.companionSpell = { id = spellID, name = spellName }
+        MonologueCharDB.companionOut = true
+        Print(string.format("Companion summon learned: %s (ID %d). %s is only mentioned while out.",
+            spellName or "?", spellID, cv.companion or "Your companion"))
+        return
+    end
+    local known = cv.companionSpell
+    if type(known) == "table" and (known.id == spellID or (spellName and known.name == spellName)) then
+        MonologueCharDB.companionOut = true
+    end
+end
+
+-- /mono companion [learn | forget]
+function Engine:CompanionCommand(arg)
+    local cv = self:GetCustomVoice()
+    if not cv then return end
+    arg = (arg or ""):lower()
+    if arg == "learn" then
+        self.State.CompanionLearnAt = GetTime()
+        Print(string.format("Summon your companion within %d seconds.", Tune.COMPANION_LEARN_WINDOW))
+        if not cv.companion then Print("Set a name in the Companion field on My Voice too.") end
+    elseif arg == "forget" then
+        cv.companionSpell = nil
+        MonologueCharDB.companionOut = nil
+        Print("Companion summon forgotten: she's mentioned any time again.")
+    else
+        local spell = type(cv.companionSpell) == "table" and cv.companionSpell or nil
+        Print(string.format("Companion: %s. Summon: %s. %s",
+            cv.companion or "none set",
+            spell and string.format("%s (ID %s)", spell.name or "?", tostring(spell.id)) or "not learned (/mono companion learn)",
+            self:CompanionOut() and "Out now." or "Away now."))
+    end
 end
 
 -- UNIT_PET (and PLAYER_ENTERING_WORLD, which resets PetReady): a pet summoned
@@ -10118,6 +10398,7 @@ function Engine:HandleSpellcast(spellID, hardware)
         pcall(self.NoteCast, self, spellID)
         pcall(self.NoteStoryCast, self, spellName)
         pcall(self.WatchRescue, self, spellName)
+        pcall(self.NoteCompanionCast, self, spellID, spellName)
 
         -- The press already spoke (or chose silence) for this cast: no second pass
         local handled = self.State.PressHandled
@@ -10500,9 +10781,10 @@ do
     pcall(petFrame.RegisterUnitEvent, petFrame, "UNIT_PET", "player")
     pcall(petFrame.RegisterUnitEvent, petFrame, "UNIT_HEALTH", "pet")
     SafeRegisterEvent(petFrame, "PLAYER_ENTERING_WORLD")
-    petFrame:SetScript("OnEvent", function(_, event)
+    petFrame:SetScript("OnEvent", function(_, event, isLogin)
         if not MonologueDB or not MonologueCharDB then return end
         if event == "PLAYER_ENTERING_WORLD" then
+            if isLogin == true then MonologueCharDB.companionOut = false end
             Engine.State.PetReady = false
             pcall(Engine.PruneSessionTables, Engine, true)
         end
@@ -11054,6 +11336,7 @@ local function PrintHelp()
     DEFAULT_CHAT_FRAME:AddMessage("  /mono status - show layers, growth stage and safe-mode")
     DEFAULT_CHAT_FRAME:AddMessage("  /mono hooks - show chat-hook status and why the last message was or wasn't translated")
     DEFAULT_CHAT_FRAME:AddMessage("  /mono triggers - verify the class pack's spell IDs against this client")
+    DEFAULT_CHAT_FRAME:AddMessage("  /mono companion [learn|forget] - is your companion out / learn its summon spell")
     DEFAULT_CHAT_FRAME:AddMessage("  /mono spellid - toggle printing the ID of every spell you cast")
     DEFAULT_CHAT_FRAME:AddMessage("  /mono chatty <0-3> - set proc chance multiplier")
     DEFAULT_CHAT_FRAME:AddMessage("  /mono background <local|queue> - speech from background events (greetings, duel/PvP reactions): print in your chat frame, or say one line on your next action")
@@ -11204,6 +11487,9 @@ SlashCmdList["MONOLOGUE"] = function(msg)
     elseif cmd == "pvpdebug" then
         -- Alias: PvP tracing is part of the unified debug mode
         Engine:SetDebugMode(not MonologueDB.debugMode)
+
+    elseif cmd == "companion" then
+        Engine:CompanionCommand(arg)
 
     elseif cmd == "spellid" then
         Engine.State.LogSpells = not Engine.State.LogSpells

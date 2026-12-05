@@ -92,6 +92,15 @@ F.Buddies["Carl Nage"] = {
             "Carl, chew. You're not a kodo.",
             "Save me a biscuit. A soft one. You know the ones.",
         },
+        -- Carl said something about the dungeon you're in
+        Dungeon = {
+            "Carl, you complain about every dungeon. Every single one.",
+            "Yes, Carl. Dark, damp and full of teeth. Keep walking.",
+            "You love it really. Look at you.",
+            "Stop grumbling and stand in front of me.",
+            "Light, give me patience. And give Carl a lantern.",
+            "If you get lost again, I'm not looking for you. I am. But still.",
+        },
     },
     Close = {
         "Last word's mine, Carl. Always is.",

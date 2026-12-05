@@ -54,6 +54,7 @@ S.AfterDeath = {
     "My gear's still sore from last time.",
     "Back on my feet. Mostly.",
     "No more dying today. That's the plan.",
+    "Fresh from the graveyard. Don't ask.",
 }
 
 -- The first fight within 5 min of levelling up
@@ -65,6 +66,7 @@ S.AfterLevelUp = {
     "That last fight taught me something. Watch.",
     "Something's different. Better.",
     "Fresh legs. Let's use them.",
+    "Let's see if the trainer was right.",
 }
 
 ---------------------------------------------------------------------------
@@ -78,6 +80,8 @@ S.WorldBoss = {
     "Somebody write down that I was here.",
     "We're going to need more bandages.",
     "If I fall, tell them I swung first.",
+    "Everyone in Azeroth will hear about this.",
+    "Keep your feet. That's all I ask.",
 }
 
 S.RareElite = {
@@ -87,6 +91,8 @@ S.RareElite = {
     "Folk talk about this one in the taverns.",
     "Mind the hits. This one's earned its name.",
     "Worth the trouble, I'd wager.",
+    "Not one you see every day.",
+    "Big name. Let's see the big fight.",
 }
 
 S.Rare = {
@@ -128,6 +134,7 @@ S.Trivial = {
     "I've outgrown this road.",
     "This won't take long.",
     "Brave. Not smart, but brave.",
+    "Off you go. Nobody needs to get hurt.",
 }
 
 ---------------------------------------------------------------------------
@@ -152,6 +159,8 @@ S.Demon = {
     "Burning Legion trash.",
     "Something summoned you. Bad idea.",
     "Your masters aren't coming.",
+    "The Legion never sends a letter first.",
+    "Nothing good comes through a portal.",
 }
 
 S.Dragonkin = {
@@ -161,6 +170,8 @@ S.Dragonkin = {
     "Watch the tail.",
     "One of Deathwing's brood, I'd wager.",
     "Old blood in that one. Respect it.",
+    "Watch the wings. They knock you flat.",
+    "Hot breath. Hotter temper.",
 }
 
 S.Elemental = {
@@ -170,6 +181,8 @@ S.Elemental = {
     "No eyes, no mercy.",
     "Someone broke a binding. Again.",
     "Back to the elements with you.",
+    "Fire, earth, wind or water. Pick a weakness.",
+    "The land's angry. This is how it shows.",
 }
 
 S.Giant = {
@@ -179,6 +192,8 @@ S.Giant = {
     "The bigger they are, the louder the fall.",
     "I'll need a ladder.",
     "Older than the hills. Probably made some of them.",
+    "Keep moving. Never stand still near one.",
+    "Every step shakes the ground.",
 }
 
 S.Mechanical = {
@@ -188,6 +203,8 @@ S.Mechanical = {
     "Whoever built this owes me a repair bill.",
     "Clanks a lot for a guard.",
     "Steam's leaking. Good sign.",
+    "Hit the joints. Always the joints.",
+    "Who left this thing running?",
 }
 
 S.Beast = {
@@ -211,6 +228,8 @@ S.Spider = {
     "Mind the bite. They're never clean.",
     "Eight eyes and none of them friendly.",
     "Who keeps letting these grow so big?",
+    "Check your collar after this.",
+    "Webs everywhere. Cut, don't pull.",
 }
 
 S.Raptor = {
@@ -220,6 +239,8 @@ S.Raptor = {
     "Feathers and fury.",
     "There's always another in the grass.",
     "Mind the leap.",
+    "Fast and clever. A bad mix.",
+    "Hear the clicking? That's them talking.",
 }
 
 S.Wolf = {
@@ -229,6 +250,8 @@ S.Wolf = {
     "Fur's worth something to a tanner.",
     "Mind the throat.",
     "Grey and hungry. Same as ever.",
+    "Teeth first. Always teeth first.",
+    "Watch for the rest of the pack.",
 }
 
 S.Bear = {
@@ -238,6 +261,8 @@ S.Bear = {
     "That's a lot of bear.",
     "Mind the claws. They don't miss twice.",
     "Thick fur. Hit harder.",
+    "Don't wake it further.",
+    "All claws and bad temper.",
 }
 
 S.Crocolisk = {
@@ -247,6 +272,8 @@ S.Crocolisk = {
     "Ugly as a boot. Tough as one too.",
     "Lazy until it isn't.",
     "Snap at me and see.",
+    "Keep it out of the river.",
+    "That bite could take a leg.",
 }
 
 ---------------------------------------------------------------------------
@@ -260,6 +287,8 @@ S.Murloc = {
     "Keep an eye on the water. More are coming.",
     "Fish-men. Always the fish-men.",
     "Why is it always the shoreline?",
+    "Watch your ankles. They go for the ankles.",
+    "Fins and spears. Same as last time.",
 }
 
 S.Kobold = {
@@ -269,6 +298,8 @@ S.Kobold = {
     "Mind the candle. Hot wax hurts.",
     "Small, loud, and everywhere.",
     "I'm not here for your candle.",
+    "Watch the ones with picks.",
+    "So many of them. Always so many.",
 }
 
 S.Gnoll = {
@@ -278,6 +309,8 @@ S.Gnoll = {
     "Pack animals in armour.",
     "Somebody's been raiding farms again.",
     "Mind the flails.",
+    "Riverpaw or Mosshide. Same stink.",
+    "Hyena-men with clubs. Wonderful.",
 }
 
 S.Trogg = {
@@ -287,6 +320,8 @@ S.Trogg = {
     "Smells like a cave floor.",
     "They come up from Uldaman like water.",
     "Not much in there behind the eyes.",
+    "Watch the rocks. They throw them.",
+    "Hairy, smelly, and angry.",
 }
 
 S.Ogre = {
@@ -296,6 +331,8 @@ S.Ogre = {
     "Mind the club.",
     "Ogres never learn. Lucky for me.",
     "Bigger target. Easier to hit.",
+    "Duck when the club comes round.",
+    "Mind its friends. Ogres come in threes.",
 }
 
 S.Harpy = {
@@ -305,6 +342,8 @@ S.Harpy = {
     "Mind the talons.",
     "Loud, aren't you.",
     "Harpies. Nothing but noise and claws.",
+    "Keep your head down. They dive.",
+    "Witchwing or Bloodfury. Same screech.",
 }
 
 S.Centaur = {
@@ -314,6 +353,8 @@ S.Centaur = {
     "Kolkar or Galak, it's all the same.",
     "Mind the charge.",
     "They fight like the plains: wide and mean.",
+    "They'll circle. Don't let them.",
+    "Big hooves, bigger grudges.",
 }
 
 S.Quilboar = {
@@ -323,6 +364,8 @@ S.Quilboar = {
     "Tusks first, brains never.",
     "Back to your briars.",
     "Spiky lot, the quilboar.",
+    "Brambles and bad tempers.",
+    "Watch the ones with the bones in their hair.",
 }
 
 S.Naga = {
@@ -332,6 +375,8 @@ S.Naga = {
     "Old blood, older grudges.",
     "Mind the tail and the tide.",
     "Naga. Never a good sign.",
+    "Hissing won't help you.",
+    "Azshara's children, still bitter.",
 }
 
 S.Satyr = {
@@ -341,6 +386,8 @@ S.Satyr = {
     "Hooves and lies.",
     "Back to whatever you sold out to.",
     "The woods would be cleaner without you.",
+    "Watch their hands. Always casting.",
+    "The forest remembers what you did.",
 }
 
 S.Defias = {
@@ -350,6 +397,8 @@ S.Defias = {
     "Westfall's had enough of your lot.",
     "Masks don't make you brave.",
     "Thieves with a cause are still thieves.",
+    "Masks and stolen swords.",
+    "The masons had a grievance. You're just thugs.",
 }
 
 S.Scarlet = {
@@ -359,6 +408,8 @@ S.Scarlet = {
     "They'd burn the world to purify it.",
     "Red tabard, empty head.",
     "Mind the sermon. They'll want to give one.",
+    "They'll call me undead next. Watch.",
+    "Zealots never retreat. Remember that.",
 }
 
 S.Syndicate = {
@@ -368,6 +419,8 @@ S.Syndicate = {
     "The Ravenholdt lot would love to see this.",
     "Cutthroats. Watch your purse.",
     "Old nobles, new crimes.",
+    "Alterac's old nobility, fallen a long way.",
+    "Knives in the dark. Their favourite.",
 }
 
 S.DarkIron = {
@@ -377,6 +430,8 @@ S.DarkIron = {
     "Ragnaros won't help you here.",
     "Iron fists, black hearts.",
     "Your clan started this centuries ago.",
+    "Shadowforge sends its best. Not very good.",
+    "Black iron, black beards. Same old feud.",
 }
 
 S.Bloodsail = {
@@ -386,6 +441,8 @@ S.Bloodsail = {
     "Mind the cutlass.",
     "Your captain's not coming for you.",
     "Arr yourself.",
+    "Every Bloodsail thinks he's the captain.",
+    "Smells of rum and tar.",
 }
 
 S.Venture = {
@@ -395,6 +452,8 @@ S.Venture = {
     "Your shredders aren't welcome.",
     "Tell your foreman this one's on me.",
     "Put down the axe. The trees are fine.",
+    "Hard hats won't save you.",
+    "Somebody tell them the forest isn't for sale.",
 }
 
 ---------------------------------------------------------------------------
@@ -431,6 +490,7 @@ S.Drunk = {
     "Room's spinning. Doesn't matter.",
     "This was a better idea at the bar.",
     "Hic. Pardon. Right.",
+    "Steady on. Steady. Who moved the floor?",
 }
 
 S.Swimming = {
@@ -458,6 +518,7 @@ S.Dungeon = {
     "Keep the healer breathing.",
     "One room at a time.",
     "Smells like the last place. Worse, maybe.",
+    "Torches up. Eyes open.",
 }
 
 -- Server time 21:00 to 05:00
@@ -469,6 +530,7 @@ S.Night = {
     "Moonlight's enough for this.",
     "Quiet night. Was.",
     "Stars are out. So's my blade.",
+    "Owls and wolves and me.",
 }
 
 ---------------------------------------------------------------------------
@@ -482,6 +544,8 @@ S.Vs_Warrior = {
     "Don't let the shouting scare you.",
     "Steel on steel, then.",
     "Another one who thinks the answer is a bigger axe.",
+    "Wait for the swing, then step in.",
+    "All muscle. Let's see the brains.",
 }
 
 S.Vs_Paladin = {
@@ -491,6 +555,8 @@ S.Vs_Paladin = {
     "Hammer and halo. Seen it.",
     "This'll take a while. Paladins never fall over.",
     "Save the sermon.",
+    "Make them use the bubble early.",
+    "Interrupt the heals, {target} falls.",
 }
 
 S.Vs_Hunter = {
@@ -500,6 +566,8 @@ S.Vs_Hunter = {
     "Arrows don't help at arm's length, {target}.",
     "Another one hiding behind a beast.",
     "I see the trap. I see you.",
+    "Stay in close. Hunters hate close.",
+    "Watch the pet and the archer.",
 }
 
 S.Vs_Rogue = {
@@ -509,6 +577,8 @@ S.Vs_Rogue = {
     "Knives in the back. How original.",
     "Stand still and fight, {target}.",
     "Should have checked behind me.",
+    "Watch the shadows near your feet.",
+    "Daggers out, eh, {target}?",
 }
 
 S.Vs_Priest = {
@@ -518,6 +588,8 @@ S.Vs_Priest = {
     "Mind the fear.",
     "Shadow or light, it bleeds the same.",
     "No shield lasts forever.",
+    "Stay out of the shadows they cast.",
+    "No healer outheals a blade forever.",
 }
 
 S.Vs_Shaman = {
@@ -527,6 +599,8 @@ S.Vs_Shaman = {
     "Mind the shock.",
     "Another one talking to rocks.",
     "Purge me if you like. I'm still coming.",
+    "Earth, fire, water, air. Smash every totem.",
+    "Watch for the heal at the end.",
 }
 
 S.Vs_Mage = {
@@ -536,6 +610,8 @@ S.Vs_Mage = {
     "Paper robes, {target}. Bad choice.",
     "Blink all you want.",
     "Mind the nova.",
+    "Get close and stay close.",
+    "Don't let {target} get the distance.",
 }
 
 S.Vs_Warlock = {
@@ -545,6 +621,8 @@ S.Vs_Warlock = {
     "Your demon won't save you, {target}.",
     "Curses and cowardice.",
     "Soulstone or not, you're going down.",
+    "Keep the demon busy and the warlock busier.",
+    "Don't let the curses stack.",
 }
 
 S.Vs_Druid = {
@@ -554,4 +632,6 @@ S.Vs_Druid = {
     "Mind the heals. They never stop.",
     "Nature's on my side today.",
     "Stop changing and fight.",
+    "Catch them between forms.",
+    "Whatever shape you take, {target}, I'll hit it.",
 }

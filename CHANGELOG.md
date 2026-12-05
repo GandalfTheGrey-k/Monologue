@@ -4,6 +4,24 @@ Every release of Monologue, newest first. Downloads are on the [Releases page](h
 
 ## [Unreleased]
 
+## [0.1.6.4] - 2026-12-04
+
+- **Dungeon conversations.** When someone in your group says a line about the dungeon, another Monologue user may answer it, and the first may have the last word. 140 lines across all 28 dungeons have answers written for them ("That wail again. Makes my teeth itch." / "It's the dreamer. He doesn't sleep well."), and every other dungeon line has answers that fit (entering, inside, a boss down, the end). Answers can come mid-fight, said on your next key press. Buddies can answer a friend's dungeon lines with `Answer.Dungeon`.
+- **Much more to say.** About 2,500 new lines, so you hear the same thing far less often:
+  - Every kind of creature has 12 kill lines (was 6).
+  - Party banter answers and last words, mood, oath, nemesis, catchphrase and companion lines have 12 each.
+  - Every trait, upbringing, allegiance and profession has at least 8 lines of each kind.
+  - Emote replies and greetings by race and stance have 8 each, and greetings for a particular race have 6.
+  - Every named dungeon boss has at least 6 pull lines; many had only 1.
+  - More player taunts, friendly ribbing, PvP story pieces, guild greetings and duel banter.
+  Some older lines were reworded so fewer of them shout ("!") or open with a name.
+- **More variety in dungeons.** 32 new dungeon lines, and fewer lines in each dungeon start the same way ("Mind the...").
+- **One dungeon remark at a time.** When someone in the group says a line about the dungeon, everyone else's dungeon lines of that kind (about the place, a boss, entering, finishing) wait a minute, so the whole group no longer remarks on the same wail at once.
+- **Fixes.**
+  - Characters with several-word names ("Tara Page") no longer answer their own lines ("Anything good, Tara Page?").
+  - `{mob}` names the creature you're targeting instead of "that thing" when a line is said in the background.
+- **Companion only when summoned.** Type `/mono companion learn` and summon your pet once. From then on she's only mentioned while she's out: dying or logging in puts her away, and summoning her brings her back. Lines that name her (`{companion}`, her name, or the last word of it, like "bird") are kept back while she's away, and a sheet can list more words in `CompanionWords`. A hunter's or warlock's pet with the companion's name follows that pet. Without learning a summon, nothing changes.
+
 ## [0.1.6.3] - 2026-12-04
 
 - **Pick your story.** The story card offers three stories to choose from: your last world-PvP fight always first (win or lose), then journey stories you haven't told lately, and one of your own.
@@ -138,6 +156,7 @@ First alpha release.
 - The character builder (My Voice): clans, hometowns, allegiances, professions, upbringing, traits, character anchors and dialect strength.
 - Party banter between Monologue users, score-aware rivals, duel banter and nemesis warnings.
 
+[0.1.6.4]: https://github.com/GandalfTheGrey-k/Monologue/releases/tag/v0.1.6.4
 [0.1.6.3]: https://github.com/GandalfTheGrey-k/Monologue/releases/tag/v0.1.6.3
 [0.1.6.2]: https://github.com/GandalfTheGrey-k/Monologue/releases/tag/v0.1.6.2
 [0.1.6.1]: https://github.com/GandalfTheGrey-k/Monologue/releases/tag/v0.1.6.1

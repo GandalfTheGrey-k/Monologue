@@ -58,6 +58,8 @@ Data.DuelBanter = {
         "Rematch? I'll go easy. Maybe.",
         "My favourite sparring partner. And loser.",
         "Practicing, {target}? You'll need it.",
+        "Still undefeated against you, {target}. Want to change that?",
+        "Here for another lesson, {target}?",
     },
     Behind = {
         "{target}. I've been training. Just saying.",
@@ -66,6 +68,8 @@ Data.DuelBanter = {
         "One day I'll win one of those duels, {target}.",
         "Don't look so smug, {target}.",
         "Rematch soon? I've got a new trick.",
+        "This time it's different, {target}. I can feel it.",
+        "I'll get you yet, {target}.",
     },
     Tied = {
         "{target}! We're even. Fancy a tiebreaker?",
@@ -74,6 +78,8 @@ Data.DuelBanter = {
         "Last duel in {lastzone} was a good one.",
         "Name the place. Let's settle it.",
         "Our duel record's a coin flip, {target}.",
+        "Next one breaks the tie, {target}.",
+        "Dead even. Can't have that.",
     },
 }
 
@@ -84,6 +90,8 @@ Data.NemesisSpot = {
     "{target} is here. Stay close.",
     "That one's mine. {target}.",
     "Careful. {target} doesn't fight fair.",
+    "Eyes up. {target}'s here.",
+    "Don't trust {target}. Not for a moment.",
 }
 
 Data.NemesisBackup = {
@@ -93,4 +101,6 @@ Data.NemesisBackup = {
     "Right behind you, {target}.",
     "Say the word, {target}. I'm with you.",
     "Any enemy of yours, {target}.",
+    "Two against {rival}. I like those odds, {target}.",
+    "Lead the way, {target}. I'll follow.",
 }

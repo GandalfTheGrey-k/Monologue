@@ -32,6 +32,10 @@ MonologueEngine.Data.BanterLines = {
         "Show-off, {target}.",
         "I'll write that one down, {target}.",
         "That's one for you, {target}. I'm still ahead.",
+        "Clean hit, {target}.",
+        "Saved me the trouble, {target}.",
+        "Didn't even break a sweat, did you?",
+        "Remind me not to annoy you.",
     },
     Idle = {
         "You say that every time, {target}.",
@@ -42,6 +46,10 @@ MonologueEngine.Data.BanterLines = {
         "Tell me about it, {target}.",
         "Aye. Well said, {target}.",
         "If you say so, {target}.",
+        "Funny you should say that, {target}.",
+        "Mm. Go on.",
+        "I've thought that before. Never said it.",
+        "Words to live by, {target}.",
     },
     EatDrink = {
         "Save me some, {target}.",
@@ -52,6 +60,10 @@ MonologueEngine.Data.BanterLines = {
         "Pass it here when you're done, {target}.",
         "Eat up, {target}. Long road yet.",
         "Is that cheese, {target}? Share.",
+        "What's on the menu, {target}?",
+        "I could eat. I could always eat.",
+        "Hope that's not from the last dungeon, {target}.",
+        "Mind you don't choke, {target}.",
     },
     Rest = {
         "First round's on you, {target}.",
@@ -62,6 +74,10 @@ MonologueEngine.Data.BanterLines = {
         "Ah, {target}. Somewhere with walls.",
         "Find the innkeeper, {target}. I'll find the stew.",
         "Rest well, {target}. You've earned it.",
+        "Boots off, {target}. We've earned it.",
+        "Somewhere warm at last.",
+        "I'll get the first round, {target}.",
+        "Hope the beds are softer than the last place.",
     },
     Mount = {
         "Lead the way, {target}.",
@@ -72,6 +88,10 @@ MonologueEngine.Data.BanterLines = {
         "Where to, {target}?",
         "After you, {target}.",
         "Try to keep up, {target}.",
+        "I'll be along shortly, {target}.",
+        "Mind the road, {target}.",
+        "Saddle up, then.",
+        "Wait for me at the next town.",
     },
 }
 
@@ -92,6 +112,8 @@ B.GreetBack = {
     "And a good day to you, {target}.",
     "Likewise, {target}. Likewise.",
     "You beat me to it, {target}. Hello.",
+    "Well, look who's here.",
+    "Hello, {target}. What news?",
 }
 
 -- Someone answered a party member's level-up or loot line
@@ -104,6 +126,10 @@ B.Level = {
     "About time, {target}.",
     "You'll be teaching me soon, {target}.",
     "That's the spirit, {target}. Keep going.",
+    "Look who's climbing, {target}.",
+    "That's earned, {target}. Every bit.",
+    "Keep it up and you'll pass me.",
+    "Well fought, all the way up.",
 }
 B.Loot = {
     "Anything good, {target}?",
@@ -114,10 +140,29 @@ B.Loot = {
     "Better you than the vendor.",
     "I saw that first, {target}.",
     "Good find.",
+    "Shiny, {target}.",
+    "Hope it's better than your last one.",
+    "Give it a sniff before you wear it.",
+    "Show us, then.",
 }
 
 -- The first speaker's last word, after someone answered them (Any: for topics without their own)
 B.Close = {
+    -- After someone answered your dungeon line
+    Dungeon = {
+        "Glad it's not just me.",
+        "Stay close, then.",
+        "We'll be out soon enough.",
+        "Keep your eyes open, {target}.",
+        "Right. Onward.",
+        "Hm. Fair.",
+        "I'll take your word for it.",
+        "Quietly, then. Let's go.",
+        "Noted. Watch my back.",
+        "That's the spirit.",
+        "Keep it down, the both of us.",
+        "Aye. Let's be done with this place.",
+    },
     Kill = {
         "Told you it was easy.",
         "We make a decent team, {target}.",
@@ -127,6 +172,10 @@ B.Close = {
         "Easy, wasn't it?",
         "Good teamwork, that.",
         "Right. Who's next?",
+        "We'll do it again on the next one.",
+        "Not bad for a morning's work.",
+        "That's how it's done.",
+        "Keep that up and we'll be home by supper.",
     },
     Idle = {
         "Glad someone agrees.",
@@ -137,6 +186,10 @@ B.Close = {
         "Exactly my point.",
         "See? I'm not mad.",
         "Good. Glad that's settled.",
+        "That's that, then.",
+        "Glad we agree.",
+        "We'll see who's right.",
+        "You're learning, {target}.",
     },
     EatDrink = {
         "Get your own, {target}.",
@@ -147,6 +200,10 @@ B.Close = {
         "Hands off my crust, {target}.",
         "I'll trade you for an apple.",
         "You'd have to fight me for it.",
+        "Crumbs are yours, {target}.",
+        "Fine. One bite.",
+        "You're on your own for the cheese.",
+        "Next meal's on you.",
     },
     Rest = {
         "Deal. Your round after.",
@@ -157,6 +214,10 @@ B.Close = {
         "And a bath. Light, a bath.",
         "Fine, but you're paying.",
         "Make it two bowls of stew.",
+        "I'm not moving till morning.",
+        "Wake me for breakfast.",
+        "A chair and a fire. That's all I need.",
+        "Pull up a stool, then.",
     },
     Mount = {
         "Keep up, then.",
@@ -167,6 +228,10 @@ B.Close = {
         "See you there, slowpoke.",
         "Mind the low branches.",
         "Don't fall off this time.",
+        "Don't wait up.",
+        "See you at the crossroads.",
+        "I'll have the kettle on.",
+        "Watch the turns, {target}.",
     },
     Loot = {
         "Saw it, grabbed it, {target}.",
@@ -177,6 +242,10 @@ B.Close = {
         "Fair's fair. You'd have done the same.",
         "Next drop's yours. Promise.",
         "I'll split the coin later.",
+        "Saw it first. Mostly.",
+        "I'll buy you an ale with it.",
+        "You'll get the next shiny one.",
+        "Don't sulk, {target}.",
     },
     Level = {
         "Thanks. Feels good.",
@@ -187,6 +256,10 @@ B.Close = {
         "Feels good to say it.",
         "Couldn't have done it alone.",
         "Now the real work starts.",
+        "Doesn't feel any different yet.",
+        "Same boots, bigger head.",
+        "I'll take the praise.",
+        "Here's to the next one.",
     },
     Any = {
         "Ha. Fair enough.",
@@ -197,6 +270,10 @@ B.Close = {
         "Right you are.",
         "Fair.",
         "Perhaps.",
+        "You might be right.",
+        "I'll think on it.",
+        "Let's leave it there.",
+        "Can't fault that.",
     },
 }
 
@@ -210,6 +287,10 @@ B.Thanks = {
     "Much obliged, {target}.",
     "Still breathing, thanks to you, {target}.",
     "You're a lifesaver, {target}. Truly.",
+    "I'd be a ghost without you, {target}.",
+    "Glad you came back for me.",
+    "That's twice now. Not that I'm counting.",
+    "Owe you a drink, {target}. A big one.",
 }
 B.ThanksReply = {
     "Try not to make a habit of it, {target}.",
@@ -220,6 +301,10 @@ B.ThanksReply = {
     "Mind your footing next time.",
     "You'd do the same for me.",
     "Welcome back, {target}.",
+    "Don't mention it. Really, don't.",
+    "Next time, duck.",
+    "Up you get. We've work to do.",
+    "That one's on the house, {target}.",
 }
 
 -- Answers to someone you marked as a friend (/mono friend)
@@ -233,6 +318,10 @@ B.Friend = {
         "You're a welcome sight, {target}.",
         "There you are, old friend.",
         "Hello, {target}. I saved you a seat.",
+        "Now the day's looking better.",
+        "Took you long enough, old friend.",
+        "Look who it is.",
+        "Sit down, {target}. Tell me everything.",
     },
     Kill = {
         "Couldn't have done it better, {target}.",
@@ -243,6 +332,10 @@ B.Friend = {
         "That's my friend. Good work.",
         "Together again. Works every time.",
         "Beautiful work, {target}.",
+        "Always good to fight beside you.",
+        "Like we'd planned it, {target}.",
+        "I'd follow you into worse.",
+        "That's why I keep you around.",
     },
     Idle = {
         "You always know what to say, {target}.",
@@ -253,6 +346,10 @@ B.Friend = {
         "You've always had a way with words, {target}.",
         "Ha. Spoken like a true friend.",
         "I'll remember that one, {target}.",
+        "That's my friend talking.",
+        "Couldn't agree more, {target}.",
+        "You make the road shorter, you know.",
+        "Spoken like you, {target}.",
     },
     EatDrink = {
         "Pull up a seat, {target}. I'll join you.",
@@ -263,6 +360,10 @@ B.Friend = {
         "Share and share alike, {target}.",
         "Here, take the bigger half.",
         "Eat up, old friend. You've earned it.",
+        "Tastes better in good company.",
+        "You always find the best food, {target}.",
+        "Pour me one too, old friend.",
+        "Like old times, this.",
     },
     Rest = {
         "First round's mine, {target}.",
@@ -273,6 +374,10 @@ B.Friend = {
         "Nowhere I'd rather be, {target}.",
         "Long day. Good company, though.",
         "Wake me if anything happens, {target}.",
+        "Good to sit down with you, {target}.",
+        "Tell me a story, old friend.",
+        "Pass the bread, {target}.",
+        "Quiet nights like this are rare.",
     },
     Mount = {
         "Ride with me, {target}.",
@@ -283,6 +388,10 @@ B.Friend = {
         "After you, old friend.",
         "Right with you, {target}.",
         "Wherever you're going, I'm coming.",
+        "Same as always, then.",
+        "Let's take the long way, {target}.",
+        "I'll keep pace. Mostly.",
+        "Lead on. I trust you.",
     },
     Loot = {
         "Good for you, {target}. Really.",
@@ -293,6 +402,10 @@ B.Friend = {
         "Couldn't have happened to a better friend.",
         "Look at you, {target}. Treasure suits you.",
         "Keep it. You'd give it to me anyway.",
+        "About time something went your way.",
+        "You've earned a bit of luck, {target}.",
+        "Show me later. I want a proper look.",
+        "Hold on to that one, old friend.",
     },
     Level = {
         "So proud of you, {target}.",
@@ -303,6 +416,10 @@ B.Friend = {
         "You've worked hard for this, {target}.",
         "Every bit of it earned, old friend.",
         "Look at you go, {target}.",
+        "Never doubted you, {target}.",
+        "Here's to many more, old friend.",
+        "I knew you'd get there.",
+        "Look at you. All grown up.",
     },
 }
 
@@ -317,6 +434,10 @@ B.Cool = {
         "Hm. You're here.",
         "If you must, {target}.",
         "Ah. It's you.",
+        "Still around, {target}?",
+        "What do you want?",
+        "Hello. I suppose.",
+        "Mm. It's been a while. Not long enough.",
     },
     Kill = {
         "Hmph. Not bad.",
@@ -327,6 +448,10 @@ B.Cool = {
         "Hm. Passable.",
         "Could've been quicker.",
         "I've seen worse, {target}.",
+        "Took a while, {target}.",
+        "About time it fell over.",
+        "Sloppy, but it's dead.",
+        "Don't expect a medal.",
     },
     Idle = {
         "Noted.",
@@ -337,6 +462,10 @@ B.Cool = {
         "Mm-hm.",
         "Fascinating. No.",
         "Keep talking. I'm not listening.",
+        "Mm. If you like.",
+        "That's one opinion.",
+        "Was that meant to be clever?",
+        "I'll pretend I didn't hear that.",
     },
     EatDrink = {
         "Eat quietly, {target}.",
@@ -347,6 +476,10 @@ B.Cool = {
         "Chew with your mouth shut, {target}.",
         "Don't offer me any.",
         "That smells like old boots.",
+        "Eat faster, {target}.",
+        "Smells like a wet dog.",
+        "Is that what passes for food?",
+        "I've lost my appetite.",
     },
     Rest = {
         "Sit over there, {target}.",
@@ -357,6 +490,10 @@ B.Cool = {
         "Don't sit too close.",
         "I'll be at the bar. Alone.",
         "Sleep lightly, {target}.",
+        "Don't talk to me till morning.",
+        "I'll take the corner.",
+        "Keep your boots on your side.",
+        "Your round. Not mine.",
     },
     Mount = {
         "Go on, then.",
@@ -367,6 +504,10 @@ B.Cool = {
         "Try not to fall off.",
         "Lead, then. I'll follow at a distance.",
         "Don't kick dust at me, {target}.",
+        "I'll find my own way.",
+        "Off you go, then.",
+        "I'm not racing you.",
+        "Fine. Ride.",
     },
     Loot = {
         "Hmph. Keep it.",
@@ -377,6 +518,10 @@ B.Cool = {
         "Lucky again.",
         "Of course it went to you.",
         "Hm. It'll break soon.",
+        "Don't wave it about.",
+        "Your luck'll run out.",
+        "It suits you. Barely.",
+        "Mm. I'd have sold it.",
     },
     Level = {
         "Hm. Congratulations, I suppose.",
@@ -387,6 +532,10 @@ B.Cool = {
         "Mm. Finally.",
         "About time, I suppose.",
         "Don't expect a party, {target}.",
+        "Mm. Good for you.",
+        "I'm sure you'll mention it again.",
+        "One level. Calm down.",
+        "Took your time, didn't you?",
     },
 }
 
@@ -400,6 +549,10 @@ B.SameClass = {
     "I saw that trick. I'm stealing it.",
     "Same trade, better timing. Mine, I mean.",
     "Clean work. Ours always is.",
+    "We should compare notes later.",
+    "Good to see the trade done right.",
+    "Just like they taught us.",
+    "You've picked up some tricks, {target}.",
 }
 
 -- Duels. Challenge: you challenged someone. Accept: someone challenged you (dropped if the

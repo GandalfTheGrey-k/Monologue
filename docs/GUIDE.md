@@ -88,6 +88,7 @@ Where and how often your character speaks in `/s`.
 | **Everyday moments** | Now and then a short line when you sit down to eat or drink, mount up, walk into an inn or city, talk to a flight master, trainer or merchant, open a mailbox or your profession window, hand in a quest, mine, pick herbs, skin or fish, run out of bag space or air, take a long fall, summon your pet or lose it, or see a party member fall. |
 | **Show the waiting line** | When a line is waiting for your next key press, a small bubble shows it. Left-click (or your Greet key) says it, right-click skips it, right-drag moves the bubble. |
 | **Taunting something off a friend** | When your taunt ability takes a creature off someone in your group, you sometimes name them as you do it. When a groupmate takes a creature off you, you may thank them (said on your next key press). |
+| **Dungeon talk** | When someone in your group says a line about the dungeon, another Monologue user may answer it (many lines have answers written for them), and the first may have the last word. Only one person remarks on the dungeon at a time; the others wait a minute. |
 | **Aggro slips** | Pull something off the tank and you may apologise. As the tank, lose one to a groupmate and you may grumble. If your taunt doesn't take, you may say so. Each is said on your next key press. |
 | **Answer NPCs who yell** | Now and then your character answers a creature or NPC yelling close by ("Big words, Hogger. Come say them closer."). Never in a boss fight. |
 | **Talk with other Monologue users** | When you say a line aloud in a group, another party member who runs Monologue may answer you a moment later, and you may have the last word. Greetings get greeted back and ribbing gets a comeback. Only one person answers each time. `/mono talk` shows the back-and-forth. |
@@ -118,6 +119,7 @@ Everything here is saved **per character** and sits on top of your race and clas
   - **Nemesis:** a name. Used as `{nemesis}`.
   - **Catchphrase:** a sentence you always say. Used as `{catchphrase}`.
   - **Companion:** a pet or animal friend's name (or just "the bird"). Used as `{companion}`, and your character talks to it now and then after kills, while idle, over loot and when hurt. Handy because companions can't be renamed in game.
+    - To mention it only while it's summoned, type `/mono companion learn` and summon it once. Dying or logging in puts it away; summoning it brings it back. `/mono companion` shows whether it's out, and `/mono companion forget` undoes this.
   - Your hometown works the same way as `{hometown}`.
 - **Dialect Strength:** **Full Dialect** (your General-tab accent), **Light Flavor** (key word swaps and the odd oath, no respelling), **Clean** (plain spelling; your clan, allegiance and traits still shape *what* you say).
 
@@ -275,6 +277,7 @@ All commands start with `/mono` (`/mono help` lists them in game).
 | `/mono castchat [retry]` | Places where the game blocked `/s` (retry re-tests them) |
 | `/mono probe` | One-time test: can an ability press send `/s` on this client? |
 | `/mono hooks` | Typed-chat accent hook status |
+| `/mono companion` · `learn` · `forget` | Is your companion out / learn its summon spell / forget it |
 | `/mono triggers` · `/mono spellid` | Check class spell IDs / print the ID of every spell you cast |
 | `/mono namecheck` | What name each API returns for your target |
 | `/mono feat <KEY>` · `/mono feats` | Unlock or list boss feats |

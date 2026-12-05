@@ -308,8 +308,10 @@ function Bridge:ProcessTokens(text, targetUnit)
     -- Dynamic Replacement: {mob} (the creature you're fighting)
     text = ReplaceToken(text, "{mob}", function()
         if type(sit.mob) == "string" then return sit.mob end
-        if hasTarget and not UnitIsPlayer(targetUnit) then
-            local mobName = SanitizeName(Clean(UnitName(targetUnit)))
+        -- No unit given (a background line): your target, if it's a creature
+        local mobUnit = hasTarget and targetUnit or (UnitExists("target") and "target") or nil
+        if mobUnit and not UnitIsPlayer(mobUnit) then
+            local mobName = SanitizeName(Clean(UnitName(mobUnit)))
             if mobName then return mobName end
         end
         return "that thing"

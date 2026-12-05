@@ -59,6 +59,7 @@ The key is the character's name as shown in game. Spaces, hyphens and capitals d
 | `FriendGreetings`, `GuildGreetings`, `RaceGreetings` | Greetings by who you're greeting |
 | `Moments` | Everyday moments: `Mount`, `EatDrink`, `Rest`, `QuestDone`, `Fishing`... |
 | `CompanionLines` | Lines to your companion (set the Companion field on My Voice) |
+| `CompanionWords` | Other words for your companion, e.g. `{ "macaw", "parrot" }`. With `/mono companion learn`, lines with these (or its name) are kept back while it isn't summoned |
 | `DungeonLines` | Your own lines for a dungeon: `["The Deadmines"] = { Enter = {...}, Inside = {...}, Done = {...} }` |
 | `FoeLines` | Your own kill or taunt lines for a kind of foe: `Murloc = { Kill = {...} }`. `Context` holds taunts for the moment: `Protect` (it's hitting `{ally}`), `Casting`, `Finish`, `Hurt`, `Rare`, `Elite`, `Bigger`, `Tiny`, `Caster`, `Again` (`{count}`), `Unaware`, `Revenge`, and `Resisted` (your taunt didn't take, `{target}` = the friend it's still on) |
 | `EngineeringLines` | Lines for engineering gadgets: `Explosive`, `Sheep`, `Pet`, `Net`, `Gadget`, `Escape`, `Utility` |
@@ -89,7 +90,7 @@ MonologueEngine.Data.Profiles["Thrain"].Buddies = {
 | `Greet`, `GreetBack` | Greeting them, or greeting them back |
 | `Rib` | The Taunt button with them targeted |
 | `Chat` | Say Something with them targeted |
-| `Answer` | Answering a line of theirs: `{ Any = {...}, Kill = {...}, Loot = {...}, EatDrink = {...} }` |
+| `Answer` | Answering a line of theirs: `{ Any = {...}, Kill = {...}, Loot = {...}, EatDrink = {...}, Dungeon = {...} }` (`Dungeon`: their lines about the dungeon you're in) |
 | `Close` | Having the last word after they answer you |
 | `Comeback` | Answering when they rib you |
 | `Thanks` | They raised you |

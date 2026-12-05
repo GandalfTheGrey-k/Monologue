@@ -123,46 +123,91 @@ T.Rough = {
         "All tusk, no sense.",
         "Thrall let you out on your own?",
         "Go shout at a rock. It'll listen.",
+        "Less roaring, more thinking.",
+        "Big shoulders, small plans.",
+        "Go sharpen your temper elsewhere.",
+        "Green and grumpy.",
+        "Try using your head. Not as a hammer.",
     },
     Troll = {
         "Back to the Echo Isles. The crabs miss you.",
         "Stand up straight. You're embarrassing yourself.",
         "Your voodoo doesn't scare me.",
+        "Brush your tusks.",
+        "Fight, don't prance.",
+        "Your loa must be embarrassed.",
+        "Hunch any lower and you'll trip.",
+        "Go bother a crab.",
     },
     Tauren = {
         "Big target. Hard to miss.",
         "Mind the hooves. I just had these boots done.",
         "Big and slow. My favorite kind.",
+        "Mind where you put your hooves.",
+        "A barn door would be harder to hit.",
+        "Chew your cud elsewhere.",
+        "Slow as a plains turtle.",
+        "Big, but not scary.",
     },
     Scourge = {
         "You smell like the Undercity sewers.",
         "Something just fell off you.",
         "Did Sylvanas send you, or did you wander off?",
+        "Your arm's on backwards. Again.",
+        "Even the flies are leaving.",
+        "Go and fall apart quietly.",
+        "Back in the grave with you.",
+        "Creaky bones and a bad attitude.",
     },
     Human = {
         "Short life, short temper.",
         "Back to farming. Westfall needs you.",
         "Did the guards let you out alone?",
+        "Run home to Stormwind.",
+        "Your armour's shinier than your skill.",
+        "Humans. Always in a rush.",
+        "You'll be grey before you're good.",
+        "Go milk a cow.",
     },
     Dwarf = {
         "Sober up and try again.",
         "Your beard's doing more work than you are.",
         "Stand on a rock so I can see you.",
+        "Your legs aren't long enough for this.",
+        "Go back to your ale.",
+        "Your beard does all the thinking.",
+        "Stop shouting at me from down there.",
+        "Mind the beard doesn't trip you.",
     },
     Gnome = {
         "Wait, where'd it go? Oh. Down there.",
         "Go fix Gnomeregan.",
         "A wind-up toy with a temper.",
+        "I almost stepped on you.",
+        "Your hat's taller than you.",
+        "Go build something useful.",
+        "Too small to bother with.",
+        "Go wind yourself up somewhere else.",
     },
     NightElf = {
         "Back to your tree.",
         "Ten thousand years and that's your best?",
         "Purple and proud of it, are we?",
+        "Ten thousand years of practice and you still swing like that?",
+        "Go and sulk in a moonwell.",
+        "Purple doesn't hide you, you know.",
+        "Stay up in your tree.",
+        "So old, so slow.",
     },
     Skyborne = {
         "Fly back to your island.",
         "Keep your feathers out of my face.",
         "Long fall from up there.",
+        "All fluff, no fight.",
+        "Mind the ground. It's hard.",
+        "Your feathers are moulting.",
+        "Go and find a cloud to sit on.",
+        "Go roost somewhere else.",
     },
 }
 
@@ -205,6 +250,8 @@ T.Savage = {
         "Big grass muncher. Bigger hide for my wall.",
         "You've got grass in your teeth, muncher.",
         "Moo all you like. You're still going down.",
+        "All that size and nothing to show for it.",
+        "Go chew your grass elsewhere.",
     },
     Scourge = {
         "Stand up straight, bone back. Oh, right. You can't.",
@@ -213,6 +260,8 @@ T.Savage = {
         "Your jaw's hanging off, bone back.",
         "I've seen better posture on a ghoul.",
         "One good swing and you're kindling, bone back.",
+        "Something's dropped off you. An arm, I think.",
+        "The Dark Lady won't miss one more corpse.",
     },
     Orc = {
         "Back to the camps, green skin.",
@@ -221,6 +270,8 @@ T.Savage = {
         "Grunt for me, green skin.",
         "Lordaeron kept your kind in pens. Should've kept you.",
         "Let's see if you bleed green too.",
+        "Big tusks, small brain.",
+        "Shout all you like. Still losing.",
     },
     Troll = {
         "Back to the Echo Isles, tusk sucker.",
@@ -229,6 +280,8 @@ T.Savage = {
         "Another tusk sucker out of the jungle.",
         "Mind the tusks. You'll have your own eye out.",
         "Sen'jin must be empty if they sent you.",
+        "Stop hunching. It won't help you.",
+        "The jungle sent its worst.",
     },
     Human = {
         "Back to Elwynn, pinkskin.",
@@ -237,6 +290,8 @@ T.Savage = {
         "Your boy-king will need another pinkskin by morning.",
         "Westfall's full of pinkskins who thought they were tough.",
         "Did the guards let you out alone, pinkskin?",
+        "Run home to your king.",
+        "Short life. Shorter today.",
     },
     Dwarf = {
         "Stand on a crate, stumpy. I can't see you.",
@@ -245,6 +300,8 @@ T.Savage = {
         "Ironforge sends its stumpies out drunk, I see.",
         "Hop up, stumpy. I'll wait.",
         "Your beard's taller than you, stumpy.",
+        "Too drunk to stand? Or too short?",
+        "I'll trim that beard for you.",
     },
     Gnome = {
         "Get off my boot, ankle biter.",
@@ -253,6 +310,8 @@ T.Savage = {
         "An ankle biter with a wand. Adorable.",
         "Back to your toys, ankle biter.",
         "Speak up, ankle biter. I can't hear you from up here.",
+        "Mind you don't get lost in the grass.",
+        "Wind yourself up and try again.",
     },
     NightElf = {
         "Back to your tree, pointy.",
@@ -261,6 +320,8 @@ T.Savage = {
         "Ten thousand years and still losing, pointy.",
         "Pointy ears, soft bones.",
         "Go hug a tree, pointy.",
+        "Elune's not watching today, pointy.",
+        "Run back to the moonwell.",
     },
     Skyborne = {
         "Fly home, feather duster.",
@@ -269,6 +330,8 @@ T.Savage = {
         "Pluck one and the rest fly off.",
         "Land, feather duster. Let's see you fight on the ground.",
         "Feathers everywhere. Hold still.",
+        "Hope you land softly.",
+        "All feathers, no fight.",
     },
 }
 
@@ -733,26 +796,47 @@ do
     more(X.Companion, { "{companion} keeps staring at you. It's not affection.", "{companion} has better manners than you.", "Say sorry to {companion}. You know what you did.", "{companion} voted to leave you behind." })
 
     local P = F.Pairs
-    more(P["Dwarf>Gnome"], { "Mind your step, the grass is taller than you.", "If you fell in my ale, I'd never find you." })
-    more(P["Gnome>Dwarf"], { "Your idea of engineering is a bigger hammer.", "If I stand on your shoulders, I'm tall. That's sad for you." })
-    more(P["Dwarf>NightElf"], { "Need help reaching the ground?", "Elves live forever and never learn to brew." })
-    more(P["NightElf>Dwarf"], { "Your beard has more history than your city.", "Loud, small and smelling of mead." })
-    more(P["Human>NightElf"], { "How many centuries does it take you to choose a sword?", "Ten thousand years and you still can't cook." })
-    more(P["NightElf>Human"], { "Your grandparents' grandparents were children when I was born.", "Humans. Like mayflies with swords." })
-    more(P["Human>Dwarf"], { "Do you fight sitting down, or is that standing?", "Every dwarf I meet owes somebody a grudge." })
-    more(P["Dwarf>Human"], { "Humans think a pint is a lot.", "Your whole history fits in our appendix." })
-    more(P["Human>Gnome"], { "I'd shake your hand, but I'd have to kneel.", "Your inventions explode more than they work." })
-    more(P["Gnome>Human"], { "You lot invented the wheel and stopped there.", "Humans. Tall, but not much else." })
-    more(P["Orc>Troll"], { "Your tusks are bigger than your brain.", "Trolls. All teeth and no table manners." })
-    more(P["Troll>Orc"], { "You'd lose a staring contest to a raptor.", "Orcs. So serious all the time." })
-    more(P["Orc>Tauren"], { "Do you ever get angry? It's unnatural.", "You'd stop a war to watch a sunset." })
-    more(P["Tauren>Orc"], { "Rest a moment. The world won't run away.", "Your temper is louder than your drums." })
-    more(P["Scourge>Orc"], { "Your heart's beating so loud I can hear it.", "Enjoy that skin while it's still attached." })
-    more(P["Orc>Scourge"], { "Something died in here. Oh, it's you.", "Your jaw's hanging. Literally." })
-    more(P["Troll>Tauren"], { "So big, so slow, so easy to sneak past.", "Do you ever run, or just thunder?" })
-    more(P["Tauren>Troll"], { "Stand still and let the spirits look at you.", "You sneak like a kodo in a teahouse." })
-    more(P["Scourge>Troll"], { "Regenerating doesn't make you pretty.", "Your loa can't save you from my jokes." })
-    more(P["Troll>Scourge"], { "Even your bones look tired.", "You'd lose a race to a slow zombie. Oh, wait." })
+    more(P["Dwarf>Gnome"], { "Mind your step, the grass is taller than you.", "If you fell in my ale, I'd never find you.",
+        "Ye could stand in me boot and wave.", "Blow up one more forge and I'll put ye in a cannon." })
+    more(P["Gnome>Dwarf"], { "Your idea of engineering is a bigger hammer.", "If I stand on your shoulders, I'm tall. That's sad for you.",
+        "Ale isn't engine oil. Stop trying.", "Hammers aren't precision tools. Repeat after me." })
+    more(P["Dwarf>NightElf"], { "Need help reaching the ground?", "Elves live forever and never learn to brew.",
+        "Ten thousand years and never learned a good drinking song.",
+        "I'll get ye a ladder, so ye can reach yer own head." })
+    more(P["NightElf>Dwarf"], { "Your beard has more history than your city.", "Loud, small and smelling of mead.",
+        "You dig holes. We grow trees. Guess which is prettier.", "Would it hurt to whisper, once?" })
+    more(P["Human>NightElf"], { "How many centuries does it take you to choose a sword?", "Ten thousand years and you still can't cook.",
+        "Is there anything you're not sulking about?", "You'll outlive me just to win the argument." })
+    more(P["NightElf>Human"], { "Your grandparents' grandparents were children when I was born.", "Humans. Like mayflies with swords.",
+        "By the time you're done talking, I'll have aged a week.", "Your lives are so short. And so loud." })
+    more(P["Human>Dwarf"], { "Do you fight sitting down, or is that standing?", "Every dwarf I meet owes somebody a grudge.",
+        "Do you sleep in that beard, or under it?", "Short temper, shorter legs." })
+    more(P["Dwarf>Human"], { "Humans think a pint is a lot.", "Your whole history fits in our appendix.",
+        "Ye'd need a ladder ta reach a dwarf's respect.", "Humans. Fall over after one stout." })
+    more(P["Human>Gnome"], { "I'd shake your hand, but I'd have to kneel.", "Your inventions explode more than they work.",
+        "Stand on the table so I can see you.", "Does it work? Or will it explode?" })
+    more(P["Gnome>Human"], { "You lot invented the wheel and stopped there.", "Humans. Tall, but not much else.",
+        "Humans. Need a manual for a spoon.", "Your ideas are as tall as you. Well, not quite." })
+    more(P["Orc>Troll"], { "Your tusks are bigger than your brain.", "Trolls. All teeth and no table manners.",
+        "Your hair has more fight in it than you.", "Stand up straight. Honour demands it." })
+    more(P["Troll>Orc"], { "You'd lose a staring contest to a raptor.", "Orcs. So serious all the time.",
+        "So grumpy, mon. Smile once.", "Orcs. All shoutin', no dancin'." })
+    more(P["Orc>Tauren"], { "Do you ever get angry? It's unnatural.", "You'd stop a war to watch a sunset.",
+        "Hit something for once.", "All that size, wasted on hugging." })
+    more(P["Tauren>Orc"], { "Rest a moment. The world won't run away.", "Your temper is louder than your drums.",
+        "The wind is calmer than you, little orc.", "Even a bull knows when to rest." })
+    more(P["Scourge>Orc"], { "Your heart's beating so loud I can hear it.", "Enjoy that skin while it's still attached.",
+        "Your heartbeat is giving me a headache.", "So much yelling. Some of us are trying to rot in peace." })
+    more(P["Orc>Scourge"], { "Something died in here. Oh, it's you.", "Your jaw's hanging. Literally.",
+        "Put your arm back on. It's distracting.", "You smell like a battlefield after a week." })
+    more(P["Troll>Tauren"], { "So big, so slow, so easy to sneak past.", "Do you ever run, or just thunder?",
+        "Ya walk like an earthquake, mon.", "Big ears an' a bigger heart. Soft." })
+    more(P["Tauren>Troll"], { "Stand still and let the spirits look at you.", "You sneak like a kodo in a teahouse.",
+        "Stand still. You'll wear out the ground.", "Your laugh scares the kodo." })
+    more(P["Scourge>Troll"], { "Regenerating doesn't make you pretty.", "Your loa can't save you from my jokes.",
+        "You'd grow a leg back out of spite.", "Your tusks are lovely. Shame about the rest." })
+    more(P["Troll>Scourge"], { "Even your bones look tired.", "You'd lose a race to a slow zombie. Oh, wait.",
+        "Pick up ya fingers. Dey fell off again.", "Ya rattle when ya walk, mon." })
 
     more(F.Comeback, {
         "Was that supposed to hurt? I've had worse from a mosquito.",
@@ -833,6 +917,8 @@ T.Warm = {
             "Whatever we're doing, I'm glad it's together.",
             "You still make me laugh. Every time.",
             "I'd cross the world for you. Just so you know.",
+            "I've missed you, you know.",
+            "Life's better with you in it.",
         },
         Duel = {
             "Good luck. I mean that.",
@@ -841,6 +927,8 @@ T.Warm = {
             "Friendly bout. Nobody gets hurt. Much.",
             "Ready when you are. Bow first?",
             "Win or lose, good practice.",
+            "May the best of us win. Probably you.",
+            "Shake hands after, whatever happens.",
         },
         Party = {
             "Glad you're with us.",
@@ -849,6 +937,8 @@ T.Warm = {
             "Good group, this. You especially.",
             "We'll get through this. Together.",
             "I trust you out front. Lead on.",
+            "Best group I've had in ages.",
+            "I'm glad we found each other.",
         },
         Guild = {
             "Proud to wear the same tabard.",
@@ -857,6 +947,8 @@ T.Warm = {
             "Family, this guild. You're part of it.",
             "Guild night soon? Save me a seat.",
             "Always good to see a friendly tabard.",
+            "The tabard looks good on you.",
+            "Couldn't ask for a better guildmate.",
         },
         Unguilded = {
             "If you ever want a guild, ours would have you.",
@@ -865,6 +957,8 @@ T.Warm = {
             "Need company now and then? I'm around.",
             "You'd fit right in with my lot, you know.",
             "Free as the wind. Must be nice.",
+            "Lone wolves are welcome at our fire.",
+            "No tabard, no problem. You're still a friend.",
         },
         Higher = {
             "You've come a long way. I'm impressed.",
@@ -873,6 +967,8 @@ T.Warm = {
             "You've seen things I haven't yet. Tell me about them.",
             "Strong as ever. Good to have you near.",
             "I look up to you. Don't let it go to your head.",
+            "Teach me something someday?",
+            "Strong and patient. Good teacher.",
         },
         Lower = {
             "You're doing well. Keep going.",
@@ -881,6 +977,8 @@ T.Warm = {
             "Stay close and you'll be fine.",
             "Everyone starts somewhere. You're doing great.",
             "If anything gives you trouble, send it my way.",
+            "You'll get there. I believe it.",
+            "Ask me anything. Anytime.",
         },
         SameLevel = {
             "We've grown up together out here.",
@@ -889,6 +987,8 @@ T.Warm = {
             "Race you to the next one. Friendly race.",
             "We're well matched, you and I.",
             "Good to have someone at my level to lean on.",
+            "Shoulder to shoulder, always.",
+            "We'll level up together. Promise.",
         },
         MaxLevel = {
             "You've earned every bit of that strength.",
@@ -897,6 +997,8 @@ T.Warm = {
             "A hero, really. Don't argue.",
             "Seen it all, and still kind. That's rare.",
             "Whatever you face next, I'm with you.",
+            "Still taking the time for the rest of us. Thank you.",
+            "Legend, you are. Quiet one.",
         },
         Fresh = {
             "Welcome. It's a big world. You'll love it.",
@@ -905,6 +1007,8 @@ T.Warm = {
             "Mind the wolves, and you'll be fine.",
             "We all started where you are. It gets better.",
             "Good to see a new face out here.",
+            "Ask me anything. I mean it.",
+            "You'll be a hero before you know it.",
         },
         SameRace = {
             "Good to see one of our own.",
@@ -913,6 +1017,8 @@ T.Warm = {
             "Feels like home, seeing you.",
             "Same blood, same road. Glad of it.",
             "You remind me of home.",
+            "Home's never far when you're near.",
+            "Our people should be proud.",
         },
         SameClass = {
             "Good to see someone who trained the same way.",
@@ -921,6 +1027,8 @@ T.Warm = {
             "Two of us. This'll be easy.",
             "Nice form. Better than mine.",
             "We should practise together.",
+            "Same trade, good company.",
+            "Teach me your tricks?",
         },
         Dead = {
             "Hold on. Help's coming.",
@@ -929,6 +1037,8 @@ T.Warm = {
             "Rest a moment. We'll get you back.",
             "I'm not leaving without you.",
             "That was rotten luck. I'm sorry.",
+            "We'll have you up soon. Don't worry.",
+            "I'll keep the beasts off you.",
         },
         Hurt = {
             "You're hurt. Sit down a moment.",
@@ -937,6 +1047,8 @@ T.Warm = {
             "Bandage? I've got one spare.",
             "Easy now. You've done enough.",
             "Lean on me if you need to.",
+            "Here. Drink this. Slowly.",
+            "Rest. I'll stand watch.",
         },
         AFK = {
             "Take your time. I'll keep watch.",
@@ -945,6 +1057,8 @@ T.Warm = {
             "Don't worry, nothing's getting past me.",
             "I'll be here when you're back.",
             "Quiet moment. Enjoy it.",
+            "Rest easy. I've got you.",
+            "Take all the time you need.",
         },
         Drunk = {
             "You're my best friend. Have I said? You are.",
@@ -953,6 +1067,8 @@ T.Warm = {
             "You're wonderful. Really. Hic.",
             "Let's sing. You start. No, I'll start.",
             "Best night. Best company.",
+            "I'm not drunk. I'm happy. Different.",
+            "You're the best. Did I say? Again?",
         },
         Dungeon = {
             "Stay close down here. I've got you.",
@@ -961,6 +1077,8 @@ T.Warm = {
             "Good to have you in a place like this.",
             "Torch up. I'll watch the corners.",
             "Together, room by room.",
+            "Nobody gets left down here.",
+            "We'll be out in the daylight soon.",
         },
         City = {
             "Fancy a drink while we're in town?",
@@ -969,6 +1087,8 @@ T.Warm = {
             "Let's find somewhere quiet to sit.",
             "City's loud. You're not. I like that.",
             "Shall we stock up before we head out?",
+            "Let's find something sweet to eat.",
+            "So many people. You're the best of them.",
         },
         Inn = {
             "Sit with me a while.",
@@ -977,6 +1097,8 @@ T.Warm = {
             "Rest up. We'll head out when you're ready.",
             "Tell me about your day.",
             "Good to be somewhere safe with you.",
+            "Shall I order us supper?",
+            "Best seat in the house is next to you.",
         },
         Night = {
             "Lovely night. Look at those stars.",
@@ -985,6 +1107,8 @@ T.Warm = {
             "Can't sleep either? Keep me company.",
             "The moon's bright tonight. Good for travelling.",
             "Night's peaceful. Glad I'm sharing it with you.",
+            "The stars are out for you, I think.",
+            "Stay close. Night roads are long.",
         },
         Companion = {
             "{companion} likes you. That's high praise.",
@@ -993,29 +1117,61 @@ T.Warm = {
             "{companion} keeps looking at you. Fond of you, I think.",
             "You've made a friend in {companion}.",
             "{companion} and I both think you're good company.",
+            "{companion} has good taste in friends.",
+            "{companion} wants a pat, I think.",
         },
     },
     Races = {
-        Human = { "Stormwind's lucky to have folk like you.", "You humans never give up. I admire that.", "Brave, the lot of you. You most of all.", "There's a lot of heart in your people.", "Good to see a friendly human face." },
-        Dwarf = { "Strongest grip in Ironforge, I'd wager.", "Your people build things that last. So do you.", "A dwarf at my side. I feel safer already.", "Nobody keeps a promise like a dwarf.", "That beard's a fine one. Truly." },
-        Gnome = { "Cleverest person I know. Not even close.", "Your people never stop inventing. It's wonderful.", "Small and mighty. Don't let anyone tell you different.", "I'd trust your gadgets with my life.", "You light up a room. Sometimes literally." },
-        NightElf = { "Your people have such grace.", "You make the forest feel safe.", "Elune watches over you, I'm sure of it.", "I could listen to your stories for hours.", "Calm as the moon. I envy that." },
-        Orc = { "Strong and honourable. Good to have you near.", "Your people are tougher than any I know.", "Lok'tar, friend.", "I'd stand with an orc before anyone else.", "There's honour in you. It shows." },
-        Scourge = { "You've been through more than any of us. Respect.", "Death couldn't stop you. Nothing will.", "Glad you're on our side, friend.", "You're stronger than people give you credit for.", "Free will suits you." },
-        Tauren = { "Gentle and strong. Best kind of friend.", "The Earth Mother walks with you.", "I always feel calmer around you.", "Your people's wisdom is something else.", "Big heart. Bigger than you, even." },
-        Troll = { "Your people survive anything. I admire that.", "Good to see you, friend.", "You've got the best laugh in Azeroth.", "The spirits must like you. I do.", "Quick and clever. Hard to beat." },
-        Skyborne = { "You make flying look easy.", "Your people see the world like nobody else.", "Good to have you down here with us.", "There's something free about you. I like it.", "The sky's lucky to have you." },
+        Human = { "Stormwind's lucky to have folk like you.", "You humans never give up. I admire that.", "Brave, the lot of you. You most of all.", "There's a lot of heart in your people.", "Good to see a friendly human face.",
+            "Humans make the best friends. Don't tell the others.", "You never stop trying. I admire that.",
+            "Short lives, big hearts." },
+        Dwarf = { "Strongest grip in Ironforge, I'd wager.", "Your people build things that last. So do you.", "A dwarf at my side. I feel safer already.", "Nobody keeps a promise like a dwarf.", "That beard's a fine one. Truly.",
+            "Steady as the mountain.", "Loyal to the bone, dwarves.", "Your laugh shakes the rafters. I love it." },
+        Gnome = { "Cleverest person I know. Not even close.", "Your people never stop inventing. It's wonderful.", "Small and mighty. Don't let anyone tell you different.", "I'd trust your gadgets with my life.", "You light up a room. Sometimes literally.",
+            "Brilliant mind. Kind heart.", "You make the world more interesting.", "Small folk, huge ideas." },
+        NightElf = { "Your people have such grace.", "You make the forest feel safe.", "Elune watches over you, I'm sure of it.", "I could listen to your stories for hours.", "Calm as the moon. I envy that.",
+            "Patient as the old trees.", "Your people have seen everything. And still smile.",
+            "Wise, kind and quick with a glaive." },
+        Orc = { "Strong and honourable. Good to have you near.", "Your people are tougher than any I know.", "Lok'tar, friend.", "I'd stand with an orc before anyone else.", "There's honour in you. It shows.",
+            "Your strength is a comfort.", "Proud folk, orcs. Rightly.", "Honour suits you." },
+        Scourge = { "You've been through more than any of us. Respect.", "Death couldn't stop you. Nothing will.", "Glad you're on our side, friend.", "You're stronger than people give you credit for.", "Free will suits you.",
+            "You chose your own path. I respect that.", "Dead, but very much yourself.",
+            "There's a good heart under there. Somewhere." },
+        Tauren = { "Gentle and strong. Best kind of friend.", "The Earth Mother walks with you.", "I always feel calmer around you.", "Your people's wisdom is something else.", "Big heart. Bigger than you, even.",
+            "You make the world feel gentler.", "Strong arms, kind eyes.", "The plains raised you well." },
+        Troll = { "Your people survive anything. I admire that.", "Good to see you, friend.", "You've got the best laugh in Azeroth.", "The spirits must like you. I do.", "Quick and clever. Hard to beat.",
+            "You make every day lighter.", "Clever and kind. Rare mix.", "Good spirits follow you." },
+        Skyborne = { "You make flying look easy.", "Your people see the world like nobody else.", "Good to have you down here with us.", "There's something free about you. I like it.", "The sky's lucky to have you.",
+            "You bring the open sky with you.", "Free and kind. Lovely mix.", "Never lose that wind in you." },
     },
     Classes = {
-        WARRIOR = { "Glad you're up front. I feel safer.", "Strong arm, steady heart.", "Nobody holds a line like you.", "You take hits for all of us. Thank you." },
-        PALADIN = { "The Light shines a bit brighter around you.", "You make people feel safe. That's a gift.", "Steady as stone, you are.", "Thank you for always being there." },
-        HUNTER = { "Your aim's incredible.", "Your pet adores you. Good sign.", "Nothing gets past your eyes.", "I'd trust you to track me anywhere." },
-        ROGUE = { "Glad you're on our side.", "Quick hands, sharp mind.", "You see everything, don't you? Useful.", "Quiet, clever and loyal. Good mix." },
-        PRIEST = { "You've kept us all alive. Thank you.", "Your kindness shows.", "There's a calm about you I like.", "Bless you. Really." },
-        SHAMAN = { "The elements listen to you. Amazing.", "You always know what the land needs.", "Your totems saved me more than once.", "Wise beyond your years." },
-        MAGE = { "That was some spellwork back there.", "Your magic's a wonder.", "Thanks for the water. Always appreciated.", "Clever doesn't begin to cover it." },
-        WARLOCK = { "Glad that power's on our side.", "You handle dark magic with a steady hand.", "Your imp's oddly charming.", "Brave, dealing with what you deal with." },
-        DRUID = { "The wild listens to you. Beautiful.", "Bear, cat or tree, you're always good company.", "You bring the forest with you. I like that.", "Gentle and fierce at once. Rare." },
+        WARRIOR = { "Glad you're up front. I feel safer.", "Strong arm, steady heart.", "Nobody holds a line like you.", "You take hits for all of us. Thank you.",
+            "You don't flinch. Ever.", "I'd follow you into any fight.",
+            "That shield arm must ache. Thank you for it.", "You make the hard bits look easy." },
+        PALADIN = { "The Light shines a bit brighter around you.", "You make people feel safe. That's a gift.", "Steady as stone, you are.", "Thank you for always being there.",
+            "Your faith steadies the rest of us.", "Hammer and heart. A good mix.",
+            "You never leave anyone behind.", "Kind and strong. Rare pair." },
+        HUNTER = { "Your aim's incredible.", "Your pet adores you. Good sign.", "Nothing gets past your eyes.", "I'd trust you to track me anywhere.",
+            "Every shot lands. How?", "You read the wild like a book.",
+            "Your beast would follow you anywhere. Me too.", "Never a wasted arrow." },
+        ROGUE = { "Glad you're on our side.", "Quick hands, sharp mind.", "You see everything, don't you? Useful.", "Quiet, clever and loyal. Good mix.",
+            "You'd never let us walk into a trap.", "Clever and kind. Don't hide it.", "Sharp eyes. Sharper wit.",
+            "Nobody watches my back like you." },
+        PRIEST = { "You've kept us all alive. Thank you.", "Your kindness shows.", "There's a calm about you I like.", "Bless you. Really.",
+            "You always know when to step in.", "Gentle hands, strong heart.", "Quiet strength. I see it.",
+            "The Light's lucky to have you." },
+        SHAMAN = { "The elements listen to you. Amazing.", "You always know what the land needs.", "Your totems saved me more than once.", "Wise beyond your years.",
+            "The spirits chose well.", "Steady as a mountain, you.", "Storm and calm in one person.",
+            "You make the land feel friendly." },
+        MAGE = { "That was some spellwork back there.", "Your magic's a wonder.", "Thanks for the water. Always appreciated.", "Clever doesn't begin to cover it.",
+            "Your fire keeps us warm. And safe.", "You make the impossible look tidy.",
+            "Sharp mind, sharper spells.", "I'd love to see your spellbook one day." },
+        WARLOCK = { "Glad that power's on our side.", "You handle dark magic with a steady hand.", "Your imp's oddly charming.", "Brave, dealing with what you deal with.",
+            "You carry a heavy load. Gracefully.", "Brave magic, that.", "Dark arts, good heart. Who knew.",
+            "Your soul's your own. I can tell." },
+        DRUID = { "The wild listens to you. Beautiful.", "Bear, cat or tree, you're always good company.", "You bring the forest with you. I like that.", "Gentle and fierce at once. Rare.",
+            "The forest is proud of you.", "Whatever form you take, you're you.", "Balance suits you.",
+            "You heal like the earth itself." },
     },
 }
 

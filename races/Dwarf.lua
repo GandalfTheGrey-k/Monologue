@@ -135,12 +135,14 @@ MonologueEngine.Data.Races["Dwarf"] = {
     -- Fallback for players marked with /mono friend (a profile can add note- or race-keyed pools)
     FriendGreetings = {
         Ally = {
-            "{target}. Good. I'll take a shield wall wi' ye any day.",
+            "Good, {target}. I'll take a shield wall wi' ye any day.",
             "There's me comrade. Ready fer another scrap?",
             "Back to back again, eh?",
             "Ye stood fast last time. I've not forgotten.",
             "Sharpen that axe. We've work to do.",
             "Shoulder to shoulder again, {target}. Good.",
+            "Ha. There ye are. Grab an axe, {target}.",
+            "Thought I'd lost ye. Good to see ye.",
         },
         Default = {
             "{target}. Good. I was hopin' for decent company.",
@@ -269,6 +271,8 @@ MonologueEngine.Data.Races["Dwarf"] = {
             "Well met, {target}. Mind the ice.",
             "Hello, {target}. Mind the step.",
             "Ho, {target}. Keeping warm?",
+            "Good to see a friendly face, {target}.",
+            "Ho, {target}. Stoke the fire.",
         },
         Bow = {
             "Up, up. No bowing to me.",
@@ -277,6 +281,8 @@ MonologueEngine.Data.Races["Dwarf"] = {
             "Ha. Very proper, {target}.",
             "Don't kneel on the stone, {target}. It's cold.",
             "Enough of that. Shake my hand instead.",
+            "Get up, {target}. My knees ache watching you.",
+            "Bow to the mountain, {target}. Not me.",
         },
         Cheer = {
             "Aye, {target}!",
@@ -285,6 +291,8 @@ MonologueEngine.Data.Races["Dwarf"] = {
             "Good lungs on that one.",
             "That's the way, {target}.",
             "Ha! You'd fit right in at the Stonefire.",
+            "That's a proper roar, {target}.",
+            "Raise the rafters, {target}.",
         },
         Toast = {
             "To yer health, {target}.",
@@ -293,6 +301,8 @@ MonologueEngine.Data.Races["Dwarf"] = {
             "Drink up. There's plenty.",
             "To Ironforge, {target}.",
             "May your mug never run dry, {target}.",
+            "To the forge and the friends round it, {target}.",
+            "Ale for all, {target}.",
         },
         Hug = {
             "Mind the beard.",
@@ -301,6 +311,8 @@ MonologueEngine.Data.Races["Dwarf"] = {
             "That's enough now. People are lookin'.",
             "Steady now, {target}. You'll crack a rib.",
             "Ha! Come here, then.",
+            "Watch the axe, {target}.",
+            "Aye, good to see ye too, {target}.",
         },
         Rude = {
             "Say that again, {target}. Slowly.",
@@ -309,6 +321,8 @@ MonologueEngine.Data.Races["Dwarf"] = {
             "I've thrown better than you off the Thandol Span.",
             "I've a hammer for manners like that, {target}.",
             "Careful. I remember faces.",
+            "Into my book you go, {target}.",
+            "That's a grudge, {target}. A big one.",
         },
         Challenge = {
             "Name the place, {target}.",
@@ -317,6 +331,8 @@ MonologueEngine.Data.Races["Dwarf"] = {
             "Stone doesn't bend, {target}.",
             "You'll want a better axe for that, {target}.",
             "Fine. Loser buys the stout.",
+            "Hammer's ready when you are, {target}.",
+            "Ha. You'll be sore tomorrow, {target}.",
         },
     },
     -- Racial Temperament presets (My Voice tab): each may replace the oaths and the battle
@@ -414,6 +430,8 @@ MonologueEngine.Data.Races["Dwarf"] = {
             "Hail, {target}. Safe roads.",
             "Always good to see one of your folk, {target}.",
             "Pull up a stool, {target}. You've earned it.",
+            "Come in from the cold, {target}.",
+            "A friend o' Ironforge, ye are.",
         },
         ADMIRING = {
             "I've a lot o' respect for the {targetrace}, {target}. Earned, mind.",
@@ -422,6 +440,8 @@ MonologueEngine.Data.Races["Dwarf"] = {
             "Stout people, the {targetrace}. Stout people.",
             "Your people know a thing or two about stubborn, {target}. I like that.",
             "I'd share a mug with any of the {targetrace}.",
+            "There's iron in yer people, {target}.",
+            "Good, stubborn folk. I like ye.",
         },
         PLAYFUL = {
             "Ha. Still can't hold yer ale, I'll wager.",
@@ -430,14 +450,18 @@ MonologueEngine.Data.Races["Dwarf"] = {
             "Come to lose another arm-wrestle?",
             "You look like you need a proper meal, {target}.",
             "Fancy a drinking contest, {target}? I'll win.",
+            "Grow a beard and we'll talk, {target}.",
+            "Lost yer way to the tavern again?",
         },
         WARY = {
-            "{target}. I'll be watchin' ye.",
+            "I'll be watchin' ye, {target}.",
             "Trust's earned in Ironforge. Slowly.",
             "Keep yer hands where I can see them.",
             "We'll see what ye're made of.",
             "Hm. I'll keep my axe close, {target}.",
             "Let's see if you're worth trusting.",
+            "I've met yer sort before, {target}. Mostly.",
+            "Slow down. Let's see who ye are first.",
         },
         GRUFF = {
             "Move along.",
@@ -446,6 +470,8 @@ MonologueEngine.Data.Races["Dwarf"] = {
             "Bah. Go bother someone else.",
             "Hmph. What do you want?",
             "Keep walking, {target}. Nothing for you here.",
+            "Busy. Go away.",
+            "Not got all day, {target}.",
         },
         DISDAINFUL = {
             "Couldn't lift a hammer if yer life depended on it.",
@@ -454,6 +480,8 @@ MonologueEngine.Data.Races["Dwarf"] = {
             "I've met sturdier troggs.",
             "Mind you don't trip on my beard, {target}.",
             "Oh. One of the {targetrace}. Lovely.",
+            "Ye'd snap in a stiff breeze, {target}.",
+            "Hmph. Soft hands. Soft heads.",
         },
         NightElf = {
             WARM = {
@@ -461,12 +489,16 @@ MonologueEngine.Data.Races["Dwarf"] = {
                 "Ye keep yer forests like we keep our halls. Proud, and patient.",
                 "Ten thousand years and ye still stand tall. Stone respects that.",
                 "Sit by the forge a while. Tell me about the old days.",
+                "Darnassus has fine woodwork. I'll admit that.",
+                "Long life to ye, {target}. Not that ye need it.",
             },
             GRUFF = {
                 "Ye'll find no trees to hug in Ironforge, {target}.",
                 "Mind yer ears in the low tunnels.",
                 "Ten thousand years and ye still can't hold yer ale.",
                 "Keep yer moonlight. I'll take honest stone.",
+                "Too tall by half, the lot o' ye.",
+                "Mind ye don't step on me, {target}.",
             },
         },
         Gnome = {
@@ -475,12 +507,16 @@ MonologueEngine.Data.Races["Dwarf"] = {
                 "We'll take Gnomeregan back. I'll carry the hammer meself.",
                 "Ho, {target}. What've ye blown up this week?",
                 "Your gears, our forges. There's nothin' we can't build.",
+                "Gnomes and dwarves. Best neighbours under the mountain.",
+                "Ye've a clever head on ye, {target}.",
             },
             GRUFF = {
                 "If yer contraption sparks near me forge, it goes off the Thandol Span.",
                 "Last one o' yours singed me beard clean off.",
                 "Ironforge took yer folk in. Mind ye don't blow a hole in it.",
                 "Step light, {target}. The Great Forge has had enough improvements.",
+                "Keep yer sparks away from me beard, {target}.",
+                "Every gnome's a walking fire hazard.",
             },
         },
         Human = {
@@ -489,12 +525,16 @@ MonologueEngine.Data.Races["Dwarf"] = {
                 "Well met, {target}. Yer king's a good friend to Magni.",
                 "Good sturdy folk, humans. Mostly.",
                 "Ah, {target}. Keep that blade sharp.",
+                "Good to have Stormwind beside us, {target}.",
+                "Humans fight hard. I'll give ye that.",
             },
             GRUFF = {
                 "Short tempers and shorter beards, the lot o' ye.",
                 "Stormwind ale tastes like bathwater, {target}.",
                 "Ye talk too much.",
                 "Mind the road, {target}. I'll not carry ye.",
+                "Ye'd not last a day in the mines, {target}.",
+                "All talk, humans. Mostly.",
             },
         },
     },

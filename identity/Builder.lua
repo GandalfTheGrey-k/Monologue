@@ -55,6 +55,8 @@ Data.Upbringings = {
                 "Burn the body after. Always burn the body.",
                 "You were someone once. Sorry.",
                 "Not again. Never again.",
+                "I'll put you to rest. You deserve that much.",
+                "I've seen too many of you get back up.",
             },
         },
     },
@@ -78,10 +80,18 @@ Data.Upbringings = {
             Bloodsail = {
                 "Seen your lot in every dockside tavern. Never paid their tab.",
                 "Pirates. Drink like fish, fight like it too.",
+                "Last pirate I served ran off without paying.",
+                "Rum breath and a cutlass. Same as ever.",
+                "Sit down, sailor. You're cut off.",
+                "I know your songs. They're terrible.",
             },
             Ogre = {
                 "Bigger than the bouncer at the Pig and Whistle.",
                 "Seen ogres thrown out of better places than this.",
+                "Ogres never pay their tab either.",
+                "That one'd drink the cellar dry.",
+                "Seen smaller ogres break bigger tables.",
+                "Watch the swing. They always swing wide.",
             },
         },
     },
@@ -105,10 +115,18 @@ Data.Upbringings = {
             Mechanical = {
                 "Lovely work. Shame to scrap it.",
                 "Whoever riveted you was rushing.",
+                "Loose bolt. There.",
+                "Gears grind when they're cheap.",
+                "Somebody skipped the oiling.",
+                "Hit the joints. They always fail first.",
             },
             DarkIron = {
                 "Dark Iron forging. Grudgingly impressive.",
                 "Good metal, bad masters.",
+                "Their forges burn hotter than ours. Never say I said that.",
+                "Black iron. Brittle in the cold.",
+                "Shadowforge steel. Heavy stuff.",
+                "I'd study their work, if they'd stop swinging it.",
             },
         },
     },
@@ -132,10 +150,18 @@ Data.Upbringings = {
             Defias = {
                 "Defias. Westfall's in a state because of you.",
                 "Wanted posters had your face, I'd wager.",
+                "Red bandanas. I've arrested plenty.",
+                "You lot never learn.",
+                "Seen your faces on the board in Goldshire.",
+                "Masks off. You're under arrest. Sort of.",
             },
             Elite = {
                 "Big one. Spread out, hit from the sides.",
                 "Don't take it head on. Work it down.",
+                "Call it in. This one's trouble.",
+                "Keep it busy. Hit when it turns.",
+                "No heroics. Wear it down.",
+                "Watch its hands. Big swings.",
             },
         },
     },
@@ -159,10 +185,18 @@ Data.Upbringings = {
             Centaur = {
                 "Centaur raiders. Hit the caravans every season.",
                 "Know your tricks. Seen them all on the road.",
+                "They'd circle the wagons and pick at us.",
+                "Hooves on the ridge. Always a bad sign.",
+                "Centaur don't take prisoners. Neither do I.",
+                "Watch for the archers behind them.",
             },
             Gnoll = {
                 "Gnolls. Road pests.",
                 "Riverpaw tried this on our wagons once.",
+                "Gnolls go for the supply wagons first.",
+                "Their camps stink for a mile.",
+                "Gnolls run when the big one falls.",
+                "Same flails, same yelping.",
             },
         },
     },
@@ -186,10 +220,18 @@ Data.Upbringings = {
             Demon = {
                 "The Legion's stink. I can taste it.",
                 "Fel magic. Twisted and sour.",
+                "Ward your minds.",
+                "Twisted thing. Back to the Nether.",
+                "Fel burns twice. Mind it.",
+                "Somebody opened a door they shouldn't have.",
             },
             Elemental = {
                 "Raw magic, given form. Careful.",
                 "Bound spirit. Somebody summoned you badly.",
+                "Unbound and furious.",
+                "Break the binding, break the beast.",
+                "You don't belong in this form.",
+                "Old magic, poorly kept.",
             },
         },
     },
@@ -251,7 +293,7 @@ Data.Traits = {
             "{target}, if you die, I'm taking your boots.",
             "Try not to bleed on the loot, {target}.",
             "Healer! Or a shovel. Whichever's closer.",
-            "{target}'s looking a bit dead. Just saying.",
+            "Looking a bit dead there, {target}. Just saying.",
         },
         Victory = {
             "Well. Nobody died. Imagine that.",
@@ -312,8 +354,8 @@ Data.Traits = {
         blurb = "Fiery and loud. Takes it personally.",
         Rescue = {
             "Nobody touches {target}! Get away from them!",
-            "{target}! Who did that? Point me at them!",
-            "Get up, {target}! We're not done!",
+            "Who did that to {target}? Point me at them.",
+            "Get up, {target}. We're not done.",
             "That's MY friend you're hitting!",
         },
         Victory = {
@@ -339,6 +381,12 @@ Data.TraitDefault = {
         "Heal {target}, quickly!",
         "Don't you fall on me, {target}.",
         "On my way, {target}. Hold.",
+        "Hold on, {target}. I'm coming.",
+        "Back to me, {target}.",
+        "Stay up, {target}.",
+        "Somebody help {target}.",
+        "Get behind me, {target}.",
+        "I've got you, {target}.",
     },
     Victory = {
         "Good fight, everyone.",
@@ -347,6 +395,12 @@ Data.TraitDefault = {
         "Nice work, all.",
         "We did it. Catch your breath.",
         "Solid work, everyone.",
+        "That's the lot. Good work.",
+        "Everyone in one piece? Good.",
+        "We make a good team.",
+        "Nicely fought.",
+        "Well, that's done.",
+        "Catch your breath, all.",
     },
     Reply = {
         "Agreed, {target}.",
@@ -355,6 +409,12 @@ Data.TraitDefault = {
         "Couldn't have said it better, {target}.",
         "Fair enough, {target}.",
         "True.",
+        "Right you are, {target}.",
+        "Mm. Fair.",
+        "I'd say so.",
+        "Too true, {target}.",
+        "Hear, hear.",
+        "Just so, {target}.",
     },
 }
 
@@ -369,6 +429,7 @@ Data.Friction = {
         "Fel magic in our group. The Light weeps.",
         "Keep your shards to yourself, {target}.",
         "The Light sees what you summon, {target}.",
+        "Your demon looks at me funny, {target}.",
     } },
     { mine = { allegiance = "ScarletCrusade" }, theirs = { race = "Scourge" }, lines = {
         "Don't stand so close, {target}. You smell like a crypt.",
@@ -376,6 +437,7 @@ Data.Friction = {
         "One wrong move, {target}.",
         "Keep your hands where I can see them, corpse.",
         "I'll burn you if you twitch wrong, {target}.",
+        "Don't come near the holy water, {target}.",
     } },
     { mine = { allegiance = "ArgentDawn" }, theirs = { allegiance = "ScarletCrusade" }, lines = {
         "Easy with the zeal, {target}. Not everyone's a heretic.",
@@ -383,6 +445,7 @@ Data.Friction = {
         "We want the same thing, {target}. Mostly.",
         "Put the torch down, {target}. We're on the same side today.",
         "The Dawn doesn't burn its friends, {target}.",
+        "Not everything that moves needs burning, {target}.",
     } },
     { mine = { allegiance = "ScarletCrusade" }, theirs = { allegiance = "ArgentDawn" }, lines = {
         "The Dawn is soft, {target}. Too soft.",
@@ -390,6 +453,7 @@ Data.Friction = {
         "Your Dawn lets the plague live, {target}.",
         "Soft hearts get people killed, {target}.",
         "The Dawn talks. The Crusade acts.",
+        "Mercy's a luxury, {target}. We can't afford it.",
     } },
     { mine = { clan = "Bronzebeard" }, theirs = { clan = "DarkIron" }, lines = {
         "I'll be keepin' an eye on ye, {target}. Dark Iron.",
@@ -397,6 +461,7 @@ Data.Friction = {
         "Don't get any ideas about me beard, {target}.",
         "Mind your manners, {target}. Ironforge is watching.",
         "I'll grant you one thing, {target}. You hit hard.",
+        "Ironforge doesn't forget, {target}.",
     } },
     { mine = { clan = "DarkIron" }, theirs = { clan = "Bronzebeard" }, lines = {
         "Go on, {target}, say something about me clan.",
@@ -404,6 +469,7 @@ Data.Friction = {
         "I can feel ye glarin', {target}.",
         "Polish your beard elsewhere, {target}.",
         "I don't need Magni's blessing, {target}.",
+        "Wildhammer and Bronzebeard. Same mountain, different minds.",
     } },
     { mine = { clan = "Wildhammer" }, theirs = { clan = "Bronzebeard" }, lines = {
         "Ye'd fight better with some sky over ye, {target}.",
@@ -411,6 +477,7 @@ Data.Friction = {
         "Ye'd not last a day on a gryphon, {target}.",
         "Come fly with us sometime, {target}. If you dare.",
         "Too much stone in your head, {target}.",
+        "Stone walls make stone hearts, {target}.",
     } },
     { mine = { allegiance = "ThoriumBrotherhood" }, theirs = { clan = "DarkIron" }, lines = {
         "Left the Shadowforge too, {target}? Or still loyal?",
@@ -418,6 +485,7 @@ Data.Friction = {
         "We'll see where yer loyalty sits, {target}.",
         "The Brotherhood's open to the free, {target}.",
         "You left Thaurissan, {target}? Prove it.",
+        "Dark Iron blood runs thick, {target}. Mine runs free.",
     } },
     { mine = { allegiance = "Defias" }, theirs = { allegiance = "SI7" }, lines = {
         "Spy. I can smell it on you, {target}.",
@@ -425,6 +493,7 @@ Data.Friction = {
         "Watching my back, or watching me, {target}?",
         "I know your kind, {target}. You keep notes.",
         "Tell Shaw I said nothing, {target}.",
+        "Shadows have ears. Yours, {target}.",
     } },
     { mine = { allegiance = "SI7" }, theirs = { allegiance = "Defias" }, lines = {
         "Your face is familiar, {target}. From a poster, maybe.",
@@ -432,6 +501,7 @@ Data.Friction = {
         "Interesting company you keep, {target}.",
         "Westfall's still looking for its stonemasons, {target}.",
         "Keep your mask off, {target}. It suits you.",
+        "I'd keep that red bandana out of sight in Stormwind, {target}.",
     } },
     { mine = { allegiance = "Steamwheedle" }, theirs = { allegiance = "Bloodsail" }, lines = {
         "Keep your hands off my purse, {target}.",
@@ -439,6 +509,7 @@ Data.Friction = {
         "Pirates in my party. Bad for business.",
         "Revilgaz has your portrait, {target}.",
         "Pay your docking fees, {target}.",
+        "Pirates steal. Goblins charge. Pick one, {target}.",
     } },
     { mine = { allegiance = "Bloodsail" }, theirs = { allegiance = "Steamwheedle" }, lines = {
         "Goblin money, {target}. Always counting.",
@@ -446,6 +517,7 @@ Data.Friction = {
         "Your Baron owes my captain, {target}.",
         "Count your coins twice, {target}.",
         "Your Baron's ships sink like any other, {target}.",
+        "The Cartel never forgets a debt, {target}.",
     } },
     { mine = { upbringing = "Scourge" }, theirs = { race = "Scourge" }, lines = {
         "I've seen your kind rise before, {target}. Forgive the stare.",
@@ -453,6 +525,7 @@ Data.Friction = {
         "You remind me of things I'd rather forget, {target}.",
         "I know you're not one of them, {target}. Still.",
         "Sorry, {target}. Old habits.",
+        "The plague took a lot from me, {target}. Bear with me.",
     } },
     { mine = { upbringing = "Magic" }, theirs = { class = "WARLOCK" }, lines = {
         "Your magic feels wrong, {target}. Sour.",
@@ -460,6 +533,7 @@ Data.Friction = {
         "The ley-lines flinch around you, {target}.",
         "Your shadows leave a mark, {target}.",
         "I can feel the fel on you, {target}.",
+        "Whatever you're channelling, {target}, keep it away from me.",
     } },
 }
 
