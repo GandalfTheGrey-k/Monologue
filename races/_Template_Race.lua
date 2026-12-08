@@ -47,6 +47,9 @@
       RivalOpeners = { Vendetta, SwornFoe, Nemesis, Default = { lines } }
         Called out when you attack a known rival. {target}, {lastzone}.
 
+    Lines for the moment (time of day, place, land, homeland) live in
+    situations/ContextRaces.lua: add the new race there too, with its RaceHomeZones.
+
     OPTIONAL: CombatOpeners (10-12 lines)
       CombatOpeners = { "For Khaz Modan.", "Stone remembers. So do I.", ... }
         Racial pull lines: homeland, kin, pride and culture, never a specific spell. When a

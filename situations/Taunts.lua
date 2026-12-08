@@ -655,7 +655,7 @@ do
         },
         Dungeon = {
             "Stay out of the traps. Not that you ever do.",
-            "Keep your torch away from my beard.",
+            "Keep your torch out of my face.",
             "If you pull that room, I'm leaving you here.",
             "Try not to die before the first boss this time.",
             "Down here, nobody can hear you scream. Or complain.",

@@ -19,7 +19,8 @@
     Casts not listed there fall back to Tier2_Routine.
 
     Lines should suit any race of the class (Undead Paladins, Dwarf Shamans, Skyborne
-    Druids/Mages/Shamans) and respect the WoW Forever canon guardrail.
+    Druids/Mages/Shamans) and respect the WoW Forever canon guardrail. Lines for the
+    moment (time of day and place) live in situations/ContextClasses.lua.
 
     OPTIONAL pull lines (said in /s every few mob pulls, see Engine:ResolvePullPool):
       CombatOpeners = { 15+ lines }                       used when the pull spell has no pool

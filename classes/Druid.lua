@@ -146,7 +146,7 @@ MonologueEngine.Data.Classes["DRUID"] = {
             "Pale fire, from very far away.",
             "That sting? Moonlight.",
             "Starlight's cousin. Just as cold.",
-            "Moon's out early tonight!",
+            "Early moonrise. Just for you!",
         },
         ["Wrath"] = {
             "The grove is angry. So am I.",

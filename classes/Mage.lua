@@ -234,7 +234,7 @@ MonologueEngine.Data.Classes["MAGE"] = {
             "Give me a moment.",
             "Cold, quiet, safe.",
             "Pausing. Don't wait up.",
-            "I'll be in here.",
+            "I'll wait in the ice.",
             "Knock all you like.",
             "Time out.",
             "The ice holds. Think, think.",

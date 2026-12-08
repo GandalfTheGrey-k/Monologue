@@ -60,7 +60,7 @@ The key is the character's name as shown in game. Spaces, hyphens and capitals d
 | `Moments` | Everyday moments: `Mount`, `EatDrink`, `Rest`, `QuestDone`, `Fishing`... |
 | `CompanionLines` | Lines to your companion (set the Companion field on My Voice) |
 | `CompanionWords` | Other words for your companion, e.g. `{ "macaw", "parrot" }`. With `/mono companion learn`, lines with these (or its name) are kept back while it isn't summoned |
-| `DungeonLines` | Your own lines for a dungeon: `["The Deadmines"] = { Enter = {...}, Inside = {...}, Done = {...} }` |
+| `DungeonLines` | Your own lines for a dungeon: `["The Deadmines"] = { Enter = {...}, Inside = {...}, Done = {...}, Lore = {...} }`. `Lore` lines join the dungeon's own lore on the way in. |
 | `FoeLines` | Your own kill or taunt lines for a kind of foe: `Murloc = { Kill = {...} }`. `Context` holds taunts for the moment: `Protect` (it's hitting `{ally}`), `Casting`, `Finish`, `Hurt`, `Rare`, `Elite`, `Bigger`, `Tiny`, `Caster`, `Again` (`{count}`), `Unaware`, `Revenge`, and `Resisted` (your taunt didn't take, `{target}` = the friend it's still on) |
 | `EngineeringLines` | Lines for engineering gadgets: `Explosive`, `Sheep`, `Pet`, `Net`, `Gadget`, `Escape`, `Utility` |
 | `Stories` | Stories for the campfire: `Origin` tales can be told any time |
@@ -108,5 +108,7 @@ The name matches with or without spaces and capitals, and the first name alone w
 ## Writing good lines
 
 Plain English: your race's accent is added on top. Keep lines short and specific to your character, mostly calm, and never in the third person ("I", not "Thrain"). The [voice guide](VOICE_GUIDE.md) has the full style.
+
+Lines that name a time or place are only said when it fits: "Morning, {target}." only in the morning, "Evening." only in the evening or at night, "stars are out" only outdoors after dark, "in here" only indoors or at an inn, "out here" only out in the world, "by the fire" only at an inn or a campfire. The full list is `MomentWords` in `situations/Context.lua`. Give a pool a few lines that fit anywhere so it always has something to say.
 
 Check your sheet loaded with `/mono status` (it names the active profile), and `/mono debug` to see which layer each line came from.

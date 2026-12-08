@@ -1,4 +1,4 @@
-MONOLOGUE  -  version 0.1.6.4 (alpha)
+MONOLOGUE  -  version 0.1.6.5 (alpha)
 A roleplay voice addon for WoW Forever
 
 Your character talks on their own. They say a line when they pull with a big move (Charge,
@@ -29,6 +29,17 @@ UPDATING
        https://github.com/GandalfTheGrey-k/Monologue/releases/latest
 4. Extract it into AddOns as in INSTALLING, start the game, and type /mono version.
 
+
+NEW IN 0.1.6.5
+--------------
+- Lines fit where you are and when: the time of day, the wilds, a town, a city, an inn,
+  indoors, a dungeon, riding, and the land (forest, desert, snow...). Lines that don't
+  fit are held back. /mono context shows what Monologue sees.
+- Every race and class has its own lines for each moment, and each race for its homeland.
+- Dungeon lore: zoning into a Classic dungeon, your character may say a bit of its history.
+- Greetings remember when you last met someone.
+- Closing oaths ("And that's the truth of it.") go after the line, not before.
+- Fix: only one person in a group remarks on entering a dungeon.
 
 NEW IN 0.1.6.4
 --------------

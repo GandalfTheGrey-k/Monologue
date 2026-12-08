@@ -15,6 +15,7 @@
         Bosses   = { ["Boss Name"] = { pull lines..., Kill = { kill lines } } or true },
         lastBoss = "Boss Name" or { "Wing one's", "Wing two's" },
     }
+    Lore, LoreAlliance and LoreHorde (the history, said on the way in) are in dungeons/Lore.lua.
     A boss set to true has no lines of its own: it uses DungeonShared.Boss / BossKill with {boss}.
     A character sheet adds its own with Profiles["Name"].DungeonLines["The Deadmines"] =
     { Enter = {...}, Inside = {...}, Done = {...} }.

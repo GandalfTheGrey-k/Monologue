@@ -246,7 +246,13 @@ local function DrawOath()
     for _, list in ipairs({ oaths.Fight, #oaths > 0 and oaths or oaths.Any }) do
         if type(list) == "table" then
             for _, line in ipairs(list) do
-                if type(line) == "string" and line ~= "" then pool[#pool + 1] = line end
+                -- {opener} opens the line, so closing oaths ("And that's the truth of it.") stay out
+                local low = type(line) == "string" and line:lower() or ""
+                if low ~= "" and not (low:find("^and ") or low:find("^so ") or low:find("^that'?s ")
+                    or low:find("^that is ") or low:find("^or ") or low:find("^as i ") or low:find("^says ")
+                    or low:find("^i say")) then
+                    pool[#pool + 1] = line
+                end
             end
         end
     end
@@ -388,6 +394,13 @@ function Bridge:ProcessTokens(text, targetUnit)
 
     -- Dynamic Replacement: {daytime} ("tonight", "this morning", "today", "this evening")
     text = ReplaceToken(text, "{daytime}", function()
+        -- The same time of day as the rest of Monologue (Engine:TimeOfDay)
+        local engine = MonologueEngine
+        if engine and type(engine.TimeOfDay) == "function" then
+            local ok, period = pcall(engine.TimeOfDay, engine)
+            local words = { Night = "tonight", Morning = "this morning", Day = "today", Evening = "this evening" }
+            if ok and words[period] then return words[period] end
+        end
         local hour = Clean((GetGameTime()))
         if type(hour) ~= "number" then return "today" end
         if hour >= 21 or hour < 5 then return "tonight" end

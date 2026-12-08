@@ -302,7 +302,7 @@ end
 -- /mono bug report.
 ---------------------------------------------------------------------------
 
-Engine.VERSION = "0.1.6.4"
+Engine.VERSION = "0.1.6.5"
 Tune.DIAG_MAX = 20
 Tune.MAX_ERRORS = 3
 Engine.DiagnosticLog = {}
@@ -830,6 +830,9 @@ function Engine:GetShuffledLine(categoryKey, linesTable)
         self.ShuffledPools[categoryKey] = deck
     end
 
+    -- The moment-word check (LineFitsMoment) lets a few pools say what they like: stories
+    -- tell the past, and dungeon and zone lines were written for exactly where you are
+    self.State.DrawingDeck = categoryKey
     local line = table.remove(deck)
     -- Cross-party echo suppression: skip a line a party member just said (draw the next card;
     -- the skipped one goes to the bottom of the deck)
@@ -860,10 +863,12 @@ function Engine:GetShuffledLine(categoryKey, linesTable)
         end
         if not found then
             table.insert(deck, 1, line)
-            self:Debug("no line in " .. categoryKey .. " can be filled right now (missing details)")
+            self.State.DrawingDeck = nil
+            self:Debug("no line in " .. categoryKey .. " fits right now (missing details, or the wrong time or place)")
             return nil
         end
     end
+    self.State.DrawingDeck = nil
     local recent = self.LastDrawn[categoryKey]
     if type(recent) ~= "table" then
         recent = {}
@@ -2155,12 +2160,116 @@ end
 function Engine:PickIdentityPool(kind)
     local moodKey, moodPool = self:MoodPool(kind)
     if moodPool then return moodKey, moodPool, "mood" end
-    if kind == "Idle" and IsResting and Clean(IsResting()) then
-        -- At an inn or in a city: the inn lines take over half the time
-        local inn = self.Data.WorldMoments.Inn
-        if UsablePool(inn) and math.random() < 0.5 then return "World_Inn", inn, "resting at an inn" end
+    if kind == "Idle" and math.random() < Tune.IDLE_CONTEXT_SHARE then
+        -- Now and then the place or the time of day (an inn, a town, the wilds, the evening)
+        local deckKey, pool, label = self:ContextPool("Idle")
+        if pool then return deckKey, pool, label end
     end
     return self:PickLayeredPool(kind)
+end
+
+-- A line for where you are and when: the place (Data.PlaceLines, and an inn's own
+-- WorldMoments.Inn), the time of day (Data.TimeLines), mounted, and with withState swimming
+-- or drunk too. kind is "Idle" or "Greet". Weighted: state 3, place 2, time 1. For Idle, each
+-- time, place and land turn is shared with your race's and class's own lines (ContextVoices).
+-- Returns deckKey, pool, label or nil.
+Tune.IDLE_CONTEXT_SHARE = 0.2      -- idle chatter about the place or time instead of your voice
+Tune.CONTEXT_WEIGHTS = { state = 3, place = 2, time = 1 }
+function Engine:ContextPool(kind, withState)
+    local c = self:Context()
+    local data = self.Data
+    local options, total = {}, 0
+    local function option(weight, deckKey, pool, label)
+        if UsablePool(pool) and self:AnyLineAvailable(pool) then
+            options[#options + 1] = { w = weight, deck = deckKey, pool = pool, label = label }
+            total = total + weight
+        end
+    end
+    local W = Tune.CONTEXT_WEIGHTS
+    local places, times = data.PlaceLines or {}, data.TimeLines or {}
+    -- A time, place or land turn is shared with your race's and class's own lines for it
+    local function slice(weight, name, deckKey, pool, label)
+        local share = 0
+        if kind == "Idle" then
+            for _, v in ipairs(self:ContextVoices(name, c)) do
+                if UsablePool(v[2]) and self:AnyLineAvailable(v[2]) then
+                    option(weight * Tune.CONTEXT_VOICE_SHARE, v[1], v[2], v[3])
+                    share = share + Tune.CONTEXT_VOICE_SHARE
+                end
+            end
+        end
+        option(weight * (1 - share), deckKey, pool, label)
+    end
+    if withState then
+        if c.swimming then
+            local pool, deck = self:GetSituationPool("Swimming")
+            option(W.state, deck, pool, "swimming")
+        end
+        local recent = self:GetRecent()
+        if recent.drunkAt and GetTime() - recent.drunkAt <= Tune.SITUATION_DRUNK_WINDOW then
+            local pool, deck = self:GetSituationPool("Drunk")
+            option(W.state, deck, pool, "drunk")
+        end
+    end
+    if c.mounted and not c.indoors and type(places.Mounted) == "table" then
+        option(W.state, "Place_Mounted_" .. kind, places.Mounted[kind], "mounted")
+    end
+    local place = places[c.place]
+    -- Out in the wilds the land itself shares the place's turn (sand, snow, swamp...)
+    local land = c.place == "Wilds" and c.terrain and (data.TerrainLines or {})[c.terrain]
+    local landPool = type(land) == "table" and land[kind] or nil
+    local placeWeight = (UsablePool(landPool) and self:AnyLineAvailable(landPool)) and W.place / 2 or W.place
+    if type(place) == "table" then slice(placeWeight, c.place, "Place_" .. c.place .. "_" .. kind, place[kind], c.place:lower()) end
+    if placeWeight < W.place then slice(placeWeight, c.terrain, "Terrain_" .. c.terrain .. "_" .. kind, landPool, c.terrain:lower()) end
+    if c.place == "Inn" and kind == "Idle" then
+        option(W.place, "World_Inn", data.WorldMoments and data.WorldMoments.Inn, "inn")
+    end
+    local period = times[c.period]
+    if type(period) == "table" then slice(W.time, c.period, "Time_" .. c.period .. "_" .. kind, period[kind], c.period:lower()) end
+    if total <= 0 then return nil end
+    local roll = math.random() * total
+    for _, o in ipairs(options) do
+        roll = roll - o.w
+        if roll <= 0 then return o.deck, o.pool, o.label end
+    end
+    local last = options[#options]
+    return last.deck, last.pool, last.label
+end
+
+-- True when you're in your race's homeland (Data.RaceHomeZones: zone or subzone)
+function Engine:AtRaceHome(c)
+    local race = self.ActiveContext and self.ActiveContext.race
+    local homes = race and (self.Data.RaceHomeZones or {})[race]
+    if type(homes) ~= "table" then return false end
+    c = c or self:Context()
+    return (homes[c.zone or ""] or homes[c.subzone or ""]) and true or false
+end
+
+-- Your race's and class's own lines for one slice of the moment (a period, place or land
+-- name), as { deckKey, pool, label } (situations/ContextRaces.lua, ContextClasses.lua).
+-- Time lines are said outdoors only. In your homeland your race's Home lines stand in for
+-- its place lines, and its land lines are left out.
+Tune.CONTEXT_VOICE_SHARE = 0.25    -- of a slice's turn, for each of your race and class
+function Engine:ContextVoices(name, c)
+    local out = {}
+    if type(name) ~= "string" then return out end
+    local isTime = name == "Morning" or name == "Day" or name == "Evening" or name == "Night"
+    if isTime and c.indoors then return out end
+    local ctx = self.ActiveContext or {}
+    local race, class = ctx.race, ctx.class
+    local raceSlice = name
+    if race and not isTime and self:AtRaceHome(c) then
+        raceSlice = (name == c.place) and "Home" or nil
+    end
+    local racePools = race and (self.Data.RaceContext or {})[race]
+    if raceSlice and type(racePools) == "table" then
+        out[#out + 1] = { "RaceCtx_" .. race .. "_" .. raceSlice, racePools[raceSlice], race:lower() .. " " .. raceSlice:lower() }
+    end
+    local classPools = class and (self.Data.ClassContext or {})[class]
+    if type(classPools) == "table" then
+        out[#out + 1] = { "ClassCtx_" .. class .. "_" .. name, classPools[name], class:lower() .. " " .. name:lower() }
+    end
+    return out
 end
 
 -- Layer flavor (word swaps) for the translator: about 30% of lines take
@@ -5168,6 +5277,10 @@ function Engine:PickGreeting(unit)
     -- A buddy (your character sheet) gets their own hello
     local buddyKey, buddyPool = self:BuddyPool(Clean(UnitName(unit)), "Greet")
     if buddyPool then return buddyKey, buddyPool, FRIEND_GREET_CHANCE end
+    -- Mid-fight (the Greet button): a quick nod, nothing more
+    if UnitAffectingCombat("player") and UsablePool(self.Data.GreetFight) then
+        return "Greet_Fight", self.Data.GreetFight, FRIEND_GREET_CHANCE
+    end
 
     local friend = self:GetFriendForUnit(unit)
     if friend then
@@ -5194,6 +5307,16 @@ function Engine:PickGreeting(unit)
                 fallbackKey, fallbackPool = key, guildPool
             end
         end
+    end
+
+    -- How long it's been, where you are, the time of day: for a friend or guildmate now and
+    -- then the time apart; for anyone else a greeting about the moment
+    local personal = friend ~= nil or guildSpecific or fallbackPool ~= nil
+    local share = personal and Tune.GREET_MEMORY_SHARE or Tune.GREET_CONTEXT_SHARE
+    if not (categoryKey and categoryKey:find("^Friend_Note_")) and categoryKey ~= "Guild_MyVoice"
+        and math.random() < share then
+        local momentKey, momentPool = self:GreetContextPool(unit, personal)
+        if momentPool then return momentKey, momentPool, chance or RACE_GREET_CHANCE end
     end
 
     -- A dedicated friend note (Duo, TaraPage, ...) or a guildmate greeting wins; otherwise a
@@ -5801,6 +5924,7 @@ Engine.DetailTokens = {
 -- Every detail token in the line can be filled right now (other tokens always can)
 function Engine:LineDetailsAvailable(line, unit)
     if self:CompanionLineAway(line) then return false end
+    if not self:LineFitsMoment(line) then return false end
     if type(line) ~= "string" or not line:find("{", 1, true) then return true end
     unit = unit or "target"
     for name in line:gmatch("{(%w+)}") do
@@ -5818,6 +5942,162 @@ function Engine:AnyLineAvailable(pool)
         if self:LineDetailsAvailable(line) then return true end
     end
     return false
+end
+
+---------------------------------------------------------------------------
+-- Context: where you are and when, read once and shared by every picker, and the check
+-- that holds back a line whose words don't fit ("stars are out" indoors, "Morning" at dusk)
+---------------------------------------------------------------------------
+Tune.CONTEXT_CACHE_TIME = 2        -- seconds one reading of the moment is reused
+Tune.MOB_LINE_KILL_WINDOW = 15     -- a {mob} line still fits this long after a kill
+-- Pools the moment-word check leaves alone (deck key prefixes)
+Tune.MOMENT_EXEMPT_DECKS = { "Story", "Dungeon", "Boss_", "Zone_" }
+
+-- "Morning" 5-11, "Day" 11-17, "Evening" 17-21, "Night" 21-5 (server time, like the sky)
+function Engine:TimeOfDay()
+    local hour = type(GetGameTime) == "function" and Clean((GetGameTime())) or nil
+    if type(hour) ~= "number" then return "Day" end
+    if hour >= 21 or hour < 5 then return "Night" end
+    if hour < 11 then return "Morning" end
+    if hour < 17 then return "Day" end
+    return "Evening"
+end
+
+-- A capital's inn: a subzone named in Data.InnSubzones, or one with "Inn" or "Tavern" in it
+function Engine:IsInnSubzone(sub)
+    if type(sub) ~= "string" or sub == "" then return false end
+    if (self.Data.InnSubzones or {})[sub] then return true end
+    return sub:find("%f[%a]Inn%f[%A]") ~= nil or sub:find("%f[%a]Tavern%f[%A]") ~= nil
+end
+
+-- One reading of the moment: period, place ("Dungeon", "Instance", "Inn", "City", "Town",
+-- "Indoors", "Wilds"), indoors, mounted, swimming, a fire nearby. Cached for a moment.
+function Engine:Context(fresh)
+    local now = GetTime()
+    local c = self.State.ContextNow
+    if c and not fresh and now - (self.State.ContextAt or 0) < Tune.CONTEXT_CACHE_TIME then return c end
+    c = { period = self:TimeOfDay() }
+    local inInstance, instanceType = IsInInstance()
+    instanceType = Clean(instanceType)
+    if Clean(inInstance) and instanceType and instanceType ~= "none" then c.instance = instanceType end
+    c.dungeon = c.instance == "party"
+    local function Ask(fn, ...) return type(fn) == "function" and Clean(fn(...)) and true or false end
+    c.indoors = (c.instance and true) or Ask(IsIndoors)
+    c.resting = Ask(IsResting)
+    c.mounted = Ask(IsMounted)
+    c.taxi = Ask(UnitOnTaxi, "player")
+    c.swimming = Ask(IsSwimming)
+    local zone = type(GetRealZoneText) == "function" and Clean(GetRealZoneText()) or ""
+    local sub = type(GetSubZoneText) == "function" and Clean(GetSubZoneText()) or ""
+    c.zone, c.subzone = zone, sub
+    c.terrain = (self.Data.ZoneTerrain or {})[zone]
+    local towns, cities = self.Data.TownSubzones or {}, self.Data.CityZones or {}
+    if c.instance then
+        c.place = c.dungeon and "Dungeon" or "Instance"
+    elseif cities[zone] then
+        c.town = zone
+        c.place = (c.resting and self:IsInnSubzone(sub)) and "Inn" or "City"
+    elseif towns[sub] or towns[zone] then
+        c.town = towns[sub] and sub or zone
+        c.place = (c.resting and (c.indoors or self:IsInnSubzone(sub))) and "Inn" or "Town"
+    elseif c.resting then
+        c.place = "Inn"
+    elseif c.indoors then
+        c.place = "Indoors"
+    else
+        c.place = "Wilds"
+    end
+    c.fire = ((self.State.FireLitAt and now - self.State.FireLitAt <= (Tune.STORY_FIRE_TIME or 180))
+        or (self.HasFireBuff and self:HasFireBuff())) and true or false
+    self.State.ContextNow, self.State.ContextAt = c, now
+    return c
+end
+
+-- Which moment words a line uses (Data.MomentWords, situations/Context.lua). Cached per line.
+function Engine:MomentTags(line)
+    local cache = self.MomentTagCache
+    if not cache then cache = {}; self.MomentTagCache = cache end
+    local tags = cache[line]
+    if tags == nil then
+        tags = false
+        local low = line:lower()
+        for tag, patterns in pairs(self.Data.MomentWords or {}) do
+            for _, pattern in ipairs(patterns) do
+                if low:find(pattern) then
+                    tags = tags or {}
+                    tags[#tags + 1] = tag
+                    break
+                end
+            end
+        end
+        cache[line] = tags
+    end
+    return tags
+end
+
+-- Does the moment fit a word tag right now? Unknown tags always fit.
+function Engine:MomentTagFits(tag, c)
+    local late = c.period == "Evening" or c.period == "Night"
+    if tag == "night" or tag == "evening" or tag == "late" then return late end
+    if tag == "nightsky" then return late and not c.indoors end
+    if tag == "morning" then return c.period == "Morning" end
+    if tag == "sky" then return not c.indoors end
+    if tag == "outhere" then return c.place == "Wilds" or c.place == "Town" or c.place == "Indoors" end
+    if tag == "inhere" then return c.indoors or c.place == "Inn" end
+    if tag == "fire" then return c.place == "Inn" or c.fire end
+    if tag == "innhere" then return c.place == "Inn" end
+    if tag == "innaway" then return c.place ~= "Inn" end
+    return true
+end
+
+-- A creature to talk about: an attackable or freshly dead non-player target, a fight, or a kill
+-- a moment ago. Without one, a {mob} line has nobody to be about.
+function Engine:FoeAround()
+    if UnitExists("target") and not UnitIsPlayer("target")
+        and (UnitCanAttack("player", "target") or UnitIsDead("target")) then return true end
+    if UnitAffectingCombat("player") then return true end
+    local kill = self.State.LastKillCredit
+    return kill ~= nil and GetTime() - kill <= Tune.MOB_LINE_KILL_WINDOW
+end
+
+-- The line's words fit where you are and when (see MomentTagFits)
+function Engine:LineFitsMoment(line)
+    if type(line) ~= "string" then return true end
+    if line:find("{mob}", 1, true) and not self:FoeAround() then return false end
+    local deck = self.State.DrawingDeck
+    if type(deck) == "string" then
+        for _, prefix in ipairs(Tune.MOMENT_EXEMPT_DECKS) do
+            if deck:sub(1, #prefix) == prefix then return true end
+        end
+    end
+    local tags = self:MomentTags(line)
+    if not tags then return true end
+    local c = self:Context()
+    for _, tag in ipairs(tags) do
+        if not self:MomentTagFits(tag, c) then return false end
+    end
+    return true
+end
+
+-- /mono context: what Monologue thinks the moment is
+function Engine:DescribeContext()
+    local c = self:Context(true)
+    local parts = { c.period, c.place .. (c.town and (" (" .. c.town .. ")") or "") }
+    if c.terrain then parts[#parts + 1] = c.terrain:lower() .. " country" end
+    if self:AtRaceHome(c) then parts[#parts + 1] = "your homeland" end
+    if c.indoors then parts[#parts + 1] = "indoors" end
+    if c.resting then parts[#parts + 1] = "resting" end
+    if c.mounted then parts[#parts + 1] = "mounted" end
+    if c.taxi then parts[#parts + 1] = "flying" end
+    if c.swimming then parts[#parts + 1] = "swimming" end
+    if c.fire then parts[#parts + 1] = "by a fire" end
+    local text = table.concat(parts, ", ") .. " |cff888888(zone " .. (c.zone ~= "" and c.zone or "?")
+        .. ", subzone " .. (c.subzone ~= "" and c.subzone or "-") .. ")|r"
+    if UnitExists("target") and UnitIsPlayer("target") and UnitIsFriend("player", "target") then
+        local keys = self:FriendlyContexts("target")
+        text = text .. "\n  Talking to your target fits: " .. (#keys > 0 and table.concat(keys, ", ") or "nothing special")
+    end
+    return text
 end
 
 function Engine:DescribeDetailTokens()
@@ -6078,8 +6358,9 @@ function Engine:GetSituations(unit)
         add("DungeonBoss", W_RARE)
         tokens.boss = bossName
     end
-    local hour = Clean((GetGameTime()))
-    if type(hour) == "number" and (hour >= 21 or hour < 5) then add("Night", W_PLACE) end
+    -- Night is a sky thing: not in a dungeon, a cave or a building
+    local moment = self:Context()
+    if moment.period == "Night" and not moment.indoors then add("Night", W_PLACE) end
 
     -- Enemy players: their class, race and faction (the last two for allegiance foe lines)
     local classKey = VsClassKey(unit)
@@ -6398,6 +6679,7 @@ function Engine:DungeonLineKinds(key)
     end
     local function kindOf(field)
         if field == "Enter" or field == "Done" or field == "Leave" then return field end
+        if field:find("^Lore") then return "Enter" end
         if field == "Bosses" then return "Boss" end
         return "Inside"
     end
@@ -6471,10 +6753,10 @@ function Engine:NoteDungeonLine(hash)
 end
 
 -- True while someone in the group made a dungeon remark of this kind in the last minute
-function Engine:DungeonGroupQuiet(kind)
+function Engine:DungeonGroupQuiet(kind, key)
     if not (IsInGroup and IsInGroup()) then return false end
     local said = self.State.GroupDungeonAt
-    if type(said) ~= "table" or said.key ~= self:CurrentDungeon() then return false end
+    if type(said) ~= "table" or said.key ~= (key or self:CurrentDungeon()) then return false end
     local group = (kind == "Enter" or kind == "Done" or kind == "Leave" or kind == "Boss") and kind or "Inside"
     local at = said[group]
     return at ~= nil and GetTime() - at < Tune.DUNGEON_GROUP_GAP
@@ -6625,6 +6907,35 @@ function Engine:SayDungeonLine(deckKey, pool, chance, tokens, party, what, retri
     return spoke
 end
 
+-- Lore on the way in (dungeons/Lore.lua): the people and history behind the place. Lore
+-- for everyone, LoreAlliance / LoreHorde for your faction, and a character sheet's own
+-- DungeonLines[key].Lore. Said instead of the usual entry line, most often on your first
+-- runs (you're seeing it for the first time), now and then later.
+-- Returns deckKey, pool or nil.
+Tune.DUNGEON_LORE_CHANCE = { first = 0.5, early = 0.3, veteran = 0.15 }   -- runs 1-2, 3-9, 10+
+function Engine:DungeonLorePool(key, runs)
+    local data = self.Data.Dungeons and self.Data.Dungeons[key]
+    if type(data) ~= "table" then return nil end
+    local shares = Tune.DUNGEON_LORE_CHANCE
+    runs = tonumber(runs) or 1
+    local chance = runs <= 2 and shares.first or (runs >= 10 and shares.veteran or shares.early)
+    if math.random() >= chance then return nil end
+    local combined = {}
+    local function add(pool)
+        if UsablePool(pool) then
+            for _, line in ipairs(pool) do combined[#combined + 1] = line end
+        end
+    end
+    add(data.Lore)
+    local faction = Clean(UnitFactionGroup("player"))
+    if faction == "Alliance" or faction == "Horde" then add(data["Lore" .. faction]) end
+    local own = self.ActiveProfile.DungeonLines
+    own = type(own) == "table" and own[key] or nil
+    if type(own) == "table" then add(own.Lore) end
+    if #combined == 0 or not self:AnyLineAvailable(combined) then return nil end
+    return "Dungeon_" .. key .. "_Lore", combined
+end
+
 -- Zoning in: a new run gets a line (the dungeon's, or one about your runs); coming back in
 -- the same run (after a wipe) only remarks on what killed you
 function Engine:OnDungeonEnter(key, silent)
@@ -6648,20 +6959,33 @@ function Engine:OnDungeonEnter(key, silent)
     end
     rec.runs = (tonumber(rec.runs) or 0) + 1
     rec.killed, rec.cleared, rec.runDeaths = {}, nil, 0
-    local deckKey, pool = self:DungeonPool("Enter", key)
-    local memKey, memPool
-    if rec.diedTo and UsablePool(memory.DiedHere) then
-        memKey, memPool = "DungeonMemory_DiedHere", memory.DiedHere
-    elseif rec.runs == 1 then
-        memKey, memPool = "DungeonMemory_First", memory.First
-    elseif rec.runs >= 10 then
-        memKey, memPool = "DungeonMemory_Veteran", memory.Veteran
-    elseif rec.runs >= 3 then
-        memKey, memPool = "DungeonMemory_Again", memory.Again
+    -- The group zones in together: one entry remark is enough
+    if self:DungeonGroupQuiet("Enter", key) then
+        self:DungeonStat("entering", "someone in the group just made a remark like it")
+        return
     end
-    if UsablePool(memPool) and (not pool or math.random() < Tune.DUNGEON_MEMORY_SHARE) then
-        deckKey, pool = memKey, memPool
-        if memKey == "DungeonMemory_DiedHere" then rec.diedTo = nil end
+    local deckKey, pool = self:DungeonPool("Enter", key)
+    local diedHere = rec.diedTo and UsablePool(memory.DiedHere)
+    -- A bit of the place's history, most often on your first runs
+    local loreKey, lorePool
+    if not diedHere and pool then loreKey, lorePool = self:DungeonLorePool(key, rec.runs) end
+    if lorePool then
+        deckKey, pool = loreKey, lorePool
+    else
+        local memKey, memPool
+        if diedHere then
+            memKey, memPool = "DungeonMemory_DiedHere", memory.DiedHere
+        elseif rec.runs == 1 then
+            memKey, memPool = "DungeonMemory_First", memory.First
+        elseif rec.runs >= 10 then
+            memKey, memPool = "DungeonMemory_Veteran", memory.Veteran
+        elseif rec.runs >= 3 then
+            memKey, memPool = "DungeonMemory_Again", memory.Again
+        end
+        if UsablePool(memPool) and (not pool or math.random() < Tune.DUNGEON_MEMORY_SHARE) then
+            deckKey, pool = memKey, memPool
+            if memKey == "DungeonMemory_DiedHere" then rec.diedTo = nil end
+        end
     end
     if not pool then deckKey, pool = "World_DungeonEnter", self.Data.WorldMoments.DungeonEnter end
     self:SayDungeonLine(deckKey, pool, Tune.DUNGEON_ENTER_CHANCE, tokens, nil, "entering")
@@ -6772,8 +7096,12 @@ function Engine:DescribeDungeon()
     local rec = MonologueCharDB and type(MonologueCharDB.Dungeons) == "table" and MonologueCharDB.Dungeons[key] or {}
     local bosses = 0
     for _ in pairs(type(data.Bosses) == "table" and data.Bosses or {}) do bosses = bosses + 1 end
-    return string.format("In '%s' -> %s: %d entry, %d inside, %d done lines, %d named bosses. Runs: %d%s.",
-        name, key, type(data.Enter) == "table" and #data.Enter or 0, type(data.Inside) == "table" and #data.Inside or 0,
+    local lore = 0
+    for _, field in ipairs({ "Lore", "LoreAlliance", "LoreHorde" }) do
+        lore = lore + (type(data[field]) == "table" and #data[field] or 0)
+    end
+    return string.format("In '%s' -> %s: %d entry, %d lore, %d inside, %d done lines, %d named bosses. Runs: %d%s.",
+        name, key, type(data.Enter) == "table" and #data.Enter or 0, lore, type(data.Inside) == "table" and #data.Inside or 0,
         type(data.Done) == "table" and #data.Done or 0, bosses, tonumber(rec.runs) or 0, rec.cleared and " (cleared)" or "")
 end
 
@@ -7661,14 +7989,10 @@ function Engine:StorySpot()
     if inInstance then return nil end
     if self.State.FireLitAt and GetTime() - self.State.FireLitAt <= Tune.STORY_FIRE_TIME then return "fire" end
     if self:HasFireBuff() then return "fire" end
-    if Clean(IsResting()) then
-        local zone, sub = Clean(GetRealZoneText()), Clean(GetSubZoneText())
-        local cities = self.Data.CityZones or {}
-        if not (cities[zone] or cities[sub]) then
-            self.State.InnSince = self.State.InnSince or GetTime()
-            if GetTime() - self.State.InnSince >= Tune.STORY_INN_DELAY then return "inn" end
-            return nil
-        end
+    if self:Context().place == "Inn" then
+        self.State.InnSince = self.State.InnSince or GetTime()
+        if GetTime() - self.State.InnSince >= Tune.STORY_INN_DELAY then return "inn" end
+        return nil
     end
     self.State.InnSince = nil
     return nil
@@ -7857,14 +8181,12 @@ function Engine:FriendlyContexts(unit)
     if UnitIsAFK and Clean(UnitIsAFK(unit)) then add("AFK") end
     local recent = self:GetRecent()
     if recent.drunkAt and GetTime() - recent.drunkAt <= Tune.SITUATION_DRUNK_WINDOW then add("Drunk") end
-    local _, instanceType = IsInInstance()
-    if Clean(instanceType) == "party" then add("Dungeon")
-    elseif Clean(IsResting()) then
-        local zone = Clean(GetRealZoneText())
-        if (self.Data.CityZones or {})[zone] then add("City") else add("Inn") end
-    end
-    local hour = Clean((GetGameTime()))
-    if type(hour) == "number" and (hour >= 21 or hour < 5) then add("Night") end
+    -- Where and when (Engine:Context): the place, the time of day, mounted
+    local c = self:Context()
+    if c.place == "Dungeon" or c.place == "Inn" or c.place == "City" or c.place == "Town"
+        or c.place == "Wilds" or c.place == "Indoors" then add(c.place) end
+    if c.period == "Night" or c.period == "Morning" or c.period == "Evening" then add(c.period) end
+    if c.mounted then add("Mounted") end
     if self:CompanionOut() then add("Companion") end
     return keys, myRace, theirRace, theirClass
 end
@@ -9374,6 +9696,99 @@ function Engine:NoteGreeted(name)
     if type(name) ~= "string" then return end
     self.State.GroupGreeted = self.State.GroupGreeted or {}
     self.State.GroupGreeted[NormalizeNameKey(name)] = GetTime()
+    self:NoteGreetSeen(name)
+end
+
+-- Greeting memory: when you last greeted (or were greeted by) each player, kept between
+-- sessions so a hello can be "Back again?" or "It's been an age." Old names are let go.
+Tune.GREET_SEEN_MAX = 400          -- names remembered
+Tune.GREET_SEEN_DAYS = 90          -- forgotten after this many days
+Tune.GREET_AGAIN_HOURS = 3         -- "Back again?" within this many hours
+Tune.GREET_AGAIN_MIN_MINUTES = 20  -- ...but not sooner than this (a /reload isn't a parting)
+Tune.GREET_DAYS_MIN = 3            -- "Been a few days" from this many days
+Tune.GREET_AGES_DAYS = 30          -- "It's been an age" from this many days
+Tune.GREET_FIRST_AFTER_DAYS = 14   -- "Don't think we've met" once names have been kept this long
+function Engine:NoteGreetSeen(name)
+    if not MonologueCharDB or type(name) ~= "string" or type(GetServerTime) ~= "function" then return end
+    local seen = MonologueCharDB.GreetSeen
+    if type(seen) ~= "table" then seen = {}; MonologueCharDB.GreetSeen = seen end
+    local key, now = NormalizeNameKey(name), GetServerTime()
+    MonologueCharDB.GreetSeenSince = MonologueCharDB.GreetSeenSince or now
+    if not seen[key] then
+        self.State.GreetSeenCount = (self.State.GreetSeenCount or 0) + 1
+    end
+    seen[key] = now
+    local count = self.State.GreetSeenCount
+    if not self.State.GreetSeenCounted or count > Tune.GREET_SEEN_MAX then
+        -- Count properly (first time this session, or over the cap) and let old names go
+        local cutoff = now - Tune.GREET_SEEN_DAYS * 86400
+        local list = {}
+        for k, at in pairs(seen) do
+            if type(at) ~= "number" or at < cutoff then seen[k] = nil else list[#list + 1] = { k = k, at = at } end
+        end
+        if #list > Tune.GREET_SEEN_MAX then
+            table.sort(list, function(a, b) return a.at > b.at end)
+            for i = Tune.GREET_SEEN_MAX + 1, #list do seen[list[i].k] = nil end
+        end
+        self.State.GreetSeenCount = math.min(#list, Tune.GREET_SEEN_MAX)
+        self.State.GreetSeenCounted = true
+    end
+end
+
+-- "First" (never greeted), "Again" (a few hours ago), "Days" or "Ages" apart, or nil
+-- (recently enough that nothing needs saying)
+function Engine:GreetMemoryKey(unit)
+    if not MonologueCharDB or type(GetServerTime) ~= "function" then return nil end
+    local name = ShortName(Clean(UnitName(unit)))
+    if not name then return nil end
+    local seen = MonologueCharDB.GreetSeen
+    local at = type(seen) == "table" and seen[NormalizeNameKey(name)] or nil
+    if type(at) ~= "number" then
+        -- Only once the memory has been running a while: before that, "never greeted" may
+        -- just mean "greeted before Monologue started remembering"
+        local since = MonologueCharDB.GreetSeenSince
+        if type(since) == "number" and GetServerTime() - since >= Tune.GREET_FIRST_AFTER_DAYS * 86400 then return "First" end
+        return nil
+    end
+    local gap = GetServerTime() - at
+    if gap >= Tune.GREET_AGES_DAYS * 86400 then return "Ages" end
+    if gap >= Tune.GREET_DAYS_MIN * 86400 then return "Days" end
+    if gap <= Tune.GREET_AGAIN_HOURS * 3600 and gap >= Tune.GREET_AGAIN_MIN_MINUTES * 60 then return "Again" end
+    return nil
+end
+
+-- A greeting about the moment: how long since you met (Data.GreetMemory), the place and the
+-- time of day (Data.PlaceLines / TimeLines .Greet). personal: a friend or guildmate, who never
+-- gets a "Don't think we've met". Returns deckKey, pool or nil.
+Tune.GREET_CONTEXT_SHARE = 0.35    -- a greeting about the moment instead of the usual one
+Tune.GREET_MEMORY_SHARE = 0.3      -- a friend or guildmate's greeting is about the time apart
+Tune.GREET_WEIGHTS = { memory = 3, place = 2, time = 1 }
+function Engine:GreetContextPool(unit, personal)
+    local memory = self.Data.GreetMemory or {}
+    local key = self:GreetMemoryKey(unit)
+    if key == "First" and personal then key = nil end
+    local options, total = {}, 0
+    local function option(weight, deckKey, pool)
+        if UsablePool(pool) and self:AnyLineAvailable(pool) then
+            options[#options + 1] = { w = weight, deck = deckKey, pool = pool }
+            total = total + weight
+        end
+    end
+    if key then option(Tune.GREET_WEIGHTS.memory, "Greet_Memory_" .. key, memory[key]) end
+    if not personal then
+        local c = self:Context()
+        local place = (self.Data.PlaceLines or {})[c.place]
+        if type(place) == "table" then option(Tune.GREET_WEIGHTS.place, "Place_" .. c.place .. "_Greet", place.Greet) end
+        local period = (self.Data.TimeLines or {})[c.period]
+        if type(period) == "table" then option(Tune.GREET_WEIGHTS.time, "Time_" .. c.period .. "_Greet", period.Greet) end
+    end
+    if total <= 0 then return nil end
+    local roll = math.random() * total
+    for _, o in ipairs(options) do
+        roll = roll - o.w
+        if roll <= 0 then return o.deck, o.pool end
+    end
+    return options[#options].deck, options[#options].pool
 end
 
 -- When each group member joined (or when you joined them): only then is a hello natural.
@@ -9437,6 +9852,7 @@ function Engine:HandleGreetedBy(sender)
     self.State.GroupGreeted = met
     local greetedFirst = met[key] and now - met[key] < Tune.GREET_REPLY_COOLDOWN
     met[key] = now
+    self:NoteGreetSeen(sender)
     if greetedFirst then return end
     self.State.GreetReplyAt = self.State.GreetReplyAt or {}
     if now - (self.State.GreetReplyAt[key] or -math.huge) < Tune.GREET_REPLY_COOLDOWN then return end
@@ -9752,7 +10168,7 @@ end
 ---------------------------------------------------------------------------
 Tune.SAY_SOMETHING_HURT = 0.35
 Tune.SAY_SOMETHING_FOE_SHARE = 0.6   -- in a fight with something we recognise: a line about it
-Tune.SAY_SOMETHING_MOMENT_SHARE = 0.4 -- swimming, drunk, night: a line about it instead of idle
+Tune.SAY_SOMETHING_MOMENT_SHARE = 0.25 -- the place, the time, swimming, drunk: a line about it instead of idle
 
 -- What fits right now. Returns deckKey, pool, tokens, what (for the debug log), or a
 -- function to call instead (greetings and taunts have their own rules), or nil.
@@ -9818,17 +10234,10 @@ function Engine:PickSomething()
     -- 6. The dungeon you're in
     local dungeonDeck, dungeonPool = self:DungeonPool("Inside")
     if dungeonPool and math.random() < 0.6 then return dungeonDeck, dungeonPool, { dungeon = (self:CurrentDungeon()) }, "dungeon" end
-    -- 7. The moment: swimming, drunk, night
-    local moments = {}
-    if IsSwimming and Clean(IsSwimming()) then moments[#moments + 1] = "Swimming" end
-    local recent = self:GetRecent()
-    if recent.drunkAt and GetTime() - recent.drunkAt <= Tune.SITUATION_DRUNK_WINDOW then moments[#moments + 1] = "Drunk" end
-    local hour = Clean((GetGameTime()))
-    if type(hour) == "number" and (hour >= 21 or hour < 5) then moments[#moments + 1] = "Night" end
-    if #moments > 0 and math.random() < Tune.SAY_SOMETHING_MOMENT_SHARE then
-        local key = moments[math.random(#moments)]
-        local pool, deck = self:GetSituationPool(key)
-        if pool then return deck, pool, nil, "moment: " .. key end
+    -- 7. The moment: swimming, drunk, mounted, the place, the time of day
+    if math.random() < Tune.SAY_SOMETHING_MOMENT_SHARE then
+        local momentDeck, momentPool, label = self:ContextPool("Idle", true)
+        if momentPool then return momentDeck, momentPool, nil, "moment: " .. label end
     end
     -- 8. Your own voice (an inn or city takes over now and then)
     local deckKey, pool = self:PickIdentityPool("Idle")
@@ -10349,6 +10758,8 @@ function Engine:HandleRestingChanged()
     self.State.WasResting = resting
     if was == nil or not resting or was then return end
     if UnitAffectingCombat("player") or UnitIsDeadOrGhost("player") then return end
+    -- An inn only: walking onto a city's streets is not sitting down by the fire
+    if self:Context(true).place ~= "Inn" then return end
     self:SayMoment("Rest", nil)
 end
 
@@ -11345,6 +11756,7 @@ local function PrintHelp()
     DEFAULT_CHAT_FRAME:AddMessage("  /mono button - show or hide the Battle Cry button")
     DEFAULT_CHAT_FRAME:AddMessage("  /mono probe - test once whether /s can be sent from an ability press on this client")
     DEFAULT_CHAT_FRAME:AddMessage("  /mono situations - list what your lines could react to right now (target, your state, memory)")
+    DEFAULT_CHAT_FRAME:AddMessage("  /mono context - where and when Monologue thinks you are (time of day, inn, town, wilds, indoors)")
     DEFAULT_CHAT_FRAME:AddMessage("  /mono tokens - show the live details lines can use ({weapon}, {spell}, {party}, ...)")
     DEFAULT_CHAT_FRAME:AddMessage("  /mono identity - show your clan, hometown, allegiance and profession (set them on the My Voice tab)")
     DEFAULT_CHAT_FRAME:AddMessage("  /mono party - list party members who run Monologue (party banter)")
@@ -11622,6 +12034,9 @@ SlashCmdList["MONOLOGUE"] = function(msg)
     elseif cmd == "tokens" then
         Print("Live details right now (lines that need an unavailable one are skipped):")
         Print(Engine:DescribeDetailTokens())
+
+    elseif cmd == "context" or cmd == "where" then
+        Print("Right now: " .. Engine:DescribeContext())
 
     elseif cmd == "situations" or cmd == "sit" then
         local unit = UnitExists("target") and "target" or nil

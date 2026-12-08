@@ -128,7 +128,7 @@ MonologueEngine.Data.SpellContextLines = {
         "Stay sharp. That {mob} is no pushover.",
         "Steady now. This one's a brute.",
         "{spell} won't be enough alone. Keep at it.",
-        "That {mob}'s no ordinary beast.",
+        "That {mob}'s no ordinary foe.",
         "All together on the big one.",
     },
     Hurt = {

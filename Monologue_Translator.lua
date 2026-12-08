@@ -449,9 +449,33 @@ local function ApplyOath(text, compiled, moment, intensity)
     end
     if text:find("^%s*" .. MARK_OPEN) or text:find("^%s*[%a']+[!%?]") then return text end
 
+    -- Closing oaths ("And that's the truth of it.", "So I say.") go after the line, and never
+    -- on a greeting: they wrap up a point, they don't open one
+    local function IsCloser(o)
+        local low = o:gsub("^%s+", ""):lower()
+        for _, start in ipairs({ "and ", "so ", "that's ", "thats ", "that is ", "or ", "as i ", "says ", "i say", "or so" }) do
+            if low:sub(1, #start) == start then return true end
+        end
+        return false
+    end
+    if moment == "Greet" then
+        local openers = {}
+        for _, o in ipairs(pool) do if not IsCloser(o) then openers[#openers + 1] = o end end
+        if #openers == 0 then return text end
+        pool = openers
+    end
     local oath = PickAvoiding("oath", pool, FRAGMENT_HISTORY_AVOID)
     if not oath then return text end
     oath = oath:gsub("^%s+", ""):gsub("%s+$", "")
+    if IsCloser(oath) then
+        if not oath:find("[%.!%?]$") then oath = oath .. "." end
+        local core = oath:gsub("[%.!%?]+$", ""):lower()
+        local body = text:gsub("%s+$", "")
+        if body:lower():find(core, 1, true) or body:find("%?$") or not body:find("[%.!]$") then return text end
+        local plain = body:gsub(MARK_OPEN .. "%d+" .. MARK_CLOSE, "")
+        if plain:find("%u%u") and not plain:find("%l") then oath = oath:upper() end
+        return body .. " " .. oath
+    end
     if not oath:find("[%.!%?]$") then oath = oath .. "!" end
     -- Don't say the same thing twice ("By Magni's beard! By Magni's beard, ...")
     local core = oath:gsub("[%.!%?]+$", ""):lower()

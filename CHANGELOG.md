@@ -2,7 +2,18 @@
 
 Every release of Monologue, newest first. Downloads are on the [Releases page](https://github.com/GandalfTheGrey-k/Monologue/releases).
 
-## [Unreleased]
+## [0.1.6.5] - 2026-12-07
+
+- **Lines fit where you are and when.** Monologue reads the time of day (morning, day, evening, night, by the server clock) and the place: the wilds, a cave or building, a town, a capital's streets, an inn, a dungeon. It also notices when you're mounted. `/mono context` shows what it sees.
+  - **New lines for the moment:** about 570, for each time of day and each place, for the land you're in (forest, desert, snow, swamp, jungle, plains, mountains, scorched or blighted country), for riding, and for friendly ribbing and small talk in the morning, the evening, a town, the wilds, indoors and on a mount. Say Something and idle chatter sometimes use them.
+  - **In your own voice:** about 860 more for every race and class. Each race has its own lines for each time of day, each place and each land, and for its homeland (a Dwarf in Ironforge is home; a Dwarf in Tanaris grumbles that you can't mine sand). Each class has its own for each time of day and place. They mix, so a Troll Warlock in the Barrens at dusk hears Troll lines about the open grass, Warlock lines about the wilds and the shared ones.
+  - **Lines that don't fit are held back:** no "stars are out" in a dungeon or a cave, no "Morning" at dusk, no inn talk on city streets, no "Sit by the fire" with no fire about, no "{mob}" line with no creature around. This covers character sheets too.
+  - **Towns and inns:** Booty Bay, Gadgetzan, Ratchet, Everlook, Goldshire and other towns count as towns, not inns. A capital's streets are the city; its inn is an inn. Walking into a city no longer says an inn line, and stories at an inn don't start on city streets.
+  - **Night:** fight lines about the night stay outdoors.
+- **Greetings remember.** Monologue keeps when you last greeted each player (90 days, 400 names). A hello can be about the time apart ("Back so soon?", "Haven't seen you in days", "It's been an age"), the place or the time of day, and a stranger may hear "Don't think we've met". Pressing Greet mid-fight gives a quick nod.
+- **Dungeon lore on the way in.** Zoning into a Classic dungeon can bring a bit of its history: "So this is where VanCleef's been hiding.", "Arugal summoned the worgen to fight the Scourge. It didn't go to plan.", "The Barovs gave Caer Darrow to the Scourge." About half your entry lines on your first two runs, then less often. Alliance and Horde each know some of it their own way (Gryan Stoutmantle wants proof VanCleef's dead; a Horde player couldn't care less). 165 lines across all 19 Classic dungeons. `/mono dungeon` counts them.
+- **One entry line per group.** When the group zones in together, only one person remarks on it, as intended. Before, everyone's entry line could go off at once.
+- **Closing oaths go at the end.** A My Voice oath that wraps up a point ("And that's the truth of it.", "So I say.") is now said after the line, not before it. It's never added to a greeting or a question.
 
 ## [0.1.6.4] - 2026-12-04
 

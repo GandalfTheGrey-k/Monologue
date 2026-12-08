@@ -500,9 +500,9 @@ S.Swimming = {
     "Mind the current.",
     "Not how I wanted to take a bath.",
     "Fine. We'll do this in the water.",
-    "Plate armor and deep water. Brilliant combination.",
-    "My robes weigh a ton when they're soaked.",
-    "Powder's wet. Of course it is.",
+    "Armour and deep water. Brilliant combination.",
+    "Everything I own weighs a ton when it's soaked.",
+    "Boots full of water. Of course they are.",
 }
 
 ---------------------------------------------------------------------------
