@@ -440,7 +440,7 @@ More(Clan("Troll", "Zandalari"), {
         "Old blood win again.",
         "Bow before da Zandalari. Too late.",
         "Dat one for da priests.",
-        "Gone ta Bwonsamdi.",
+        "Gone ta da spirits.",
         "Da old ways still work.",
     },
     Loot = {
@@ -463,7 +463,7 @@ More(Clan("Troll", "Zandalari"), {
         "Ya show respect, {target}. Good.",
     },
     Idle = {
-        "Zuldazar far away, but never forgotten.",
+        "Zandalar far away, but never forgotten.",
         "Gurubashi fools wake Hakkar. Fools.",
         "Da old temples still whisper.",
     },

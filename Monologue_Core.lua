@@ -302,7 +302,7 @@ end
 -- /mono bug report.
 ---------------------------------------------------------------------------
 
-Engine.VERSION = "0.1.6.5"
+Engine.VERSION = "0.1.6.6"
 Tune.DIAG_MAX = 20
 Tune.MAX_ERRORS = 3
 Engine.DiagnosticLog = {}
@@ -864,6 +864,15 @@ function Engine:GetShuffledLine(categoryKey, linesTable)
         if not found then
             table.insert(deck, 1, line)
             self.State.DrawingDeck = nil
+            -- Only cards that don't fit are left (the rest were drawn): deal a fresh deck once,
+            -- or a pool could stall on a tank's line forever
+            if #deck < #linesTable and not self.State.Redealing then
+                self.State.Redealing = true
+                self.ShuffledPools[categoryKey] = nil
+                local again = self:GetShuffledLine(categoryKey, linesTable)
+                self.State.Redealing = nil
+                return again
+            end
             self:Debug("no line in " .. categoryKey .. " fits right now (missing details, or the wrong time or place)")
             return nil
         end
@@ -1072,11 +1081,15 @@ end
 -- Azeroth Identity fields (My Voice tab): clan key, custom clan name, hometown, allegiance key,
 -- profession key (nil = auto-detect)
 local CV_IDENTITY_FIELDS = { "clan", "clanName", "hometown", "allegiance", "profession",
-    "upbringing", "trait", "trait2", "dialectStrength", "oath", "nemesis", "catchphrase", "companion", "taunts", "nicknames" }
+    "upbringing", "trait", "trait2", "dialectStrength", "oath", "nemesis", "catchphrase", "companion", "taunts", "nicknames", "role", "tongue" }
 -- Enemy Faction (My Voice): how mean taunts are (nil = Off), and race nicknames in your chat
 -- (nil = Off; ENEMY = the other faction's races, ALL = every race). Lines: situations/Taunts.lua
 Tune.TAUNT_LEVELS = { CIVIL = "Civil", ROUGH = "Rough", SAVAGE = "Savage" }
 Tune.NICKNAME_MODES = { ENEMY = true, ALL = true }
+-- Role in a group (My Voice, /mono role): nil = worked out for you (Engine:PlayerRole)
+Tune.ROLE_MODES = { TANK = "Tank", HEALER = "Healer", DAMAGE = "Damage" }
+-- Your race's own tongue (My Voice, /mono tongue): nil = KIN (with your own race only)
+Tune.TONGUE_MODES = { OFF = "Off", KIN = "Kin only", SOMETIMES = "Sometimes" }
 Tune.TAUNT_SHARE = 0.5     -- a target-change line at an enemy player that is a taunt, when one fits
 Tune.TAUNT_BUTTON_GAP = 6  -- seconds between taunts from the button, keybind or /mono taunt
 -- Taunt on charge (My Voice > Enemy Faction, per character: MonologueCharDB.tauntOnCharge):
@@ -1236,6 +1249,8 @@ function Engine:GetCustomVoice()
     if cv.dialectStrength and not CV_DIALECT_STRENGTHS[cv.dialectStrength] then cv.dialectStrength = nil end
     if cv.taunts and not Tune.TAUNT_LEVELS[cv.taunts] then cv.taunts = nil end
     if cv.nicknames and not Tune.NICKNAME_MODES[cv.nicknames] then cv.nicknames = nil end
+    if cv.role and not Tune.ROLE_MODES[cv.role] then cv.role = nil end
+    if cv.tongue and (cv.tongue == "KIN" or not Tune.TONGUE_MODES[cv.tongue]) then cv.tongue = nil end
     return cv
 end
 
@@ -1642,6 +1657,16 @@ function Engine:CustomVoiceSetIdentity(field, value)
         if value == "FULL" then value = nil end
         if value ~= nil and not CV_DIALECT_STRENGTHS[value] then return false, "Unknown dialect strength." end
         cv.dialectStrength = value
+    elseif field == "role" then
+        if value == "AUTO" then value = nil end
+        if value == "DPS" or value == "DAMAGER" then value = "DAMAGE" end
+        if value ~= nil and not Tune.ROLE_MODES[value] then return false, "Unknown role." end
+        cv.role = value
+        self.State.RoleAt = nil
+    elseif field == "tongue" then
+        if value == "KIN" then value = nil end
+        if value ~= nil and not Tune.TONGUE_MODES[value] then return false, "Unknown choice." end
+        cv.tongue = value
     elseif field == "taunts" or field == "nicknames" then
         if value == "OFF" then value = nil end
         local known = field == "taunts" and Tune.TAUNT_LEVELS or Tune.NICKNAME_MODES
@@ -1716,11 +1741,11 @@ function Engine:ExportCustomVoice()
         end
     end
     -- Identity: l clan, n clan name, t hometown, a allegiance, f profession, u upbringing,
-    -- x trait, d dialect strength
+    -- x trait, d dialect strength, R role, T tongue (capitals: every small letter is taken)
     for _, pair in ipairs({ { "l", "clan" }, { "n", "clanName" }, { "t", "hometown" }, { "a", "allegiance" },
         { "f", "profession" }, { "u", "upbringing" }, { "x", "trait" }, { "d", "dialectStrength" },
         { "y", "trait2" }, { "k", "oath" }, { "m", "nemesis" }, { "q", "catchphrase" },
-        { "j", "taunts" }, { "z", "nicknames" }, { "i", "companion" } }) do
+        { "j", "taunts" }, { "z", "nicknames" }, { "i", "companion" }, { "R", "role" }, { "T", "tongue" } }) do
         if cv[pair[2]] then records[#records + 1] = pair[1] .. ":" .. CVEncode(cv[pair[2]]) end
     end
     return CV_HEADER .. table.concat(records, ";")
@@ -1728,7 +1753,7 @@ end
 
 local CV_IDENTITY_TAGS = { l = "clan", n = "clanName", t = "hometown", a = "allegiance", f = "profession",
     u = "upbringing", x = "trait", d = "dialectStrength", y = "trait2", k = "oath", m = "nemesis", q = "catchphrase",
-    j = "taunts", z = "nicknames", i = "companion" }
+    j = "taunts", z = "nicknames", i = "companion", R = "role", T = "tongue" }
 
 -- Parses a share string into a fresh table; returns nil, reason when it is not valid
 local function CVParseString(str)
@@ -1860,7 +1885,7 @@ function Engine:ImportCustomVoice(str)
     for _, check in ipairs({ { "upbringing", self.Data.Upbringings }, { "trait", self.Data.Traits },
         { "trait2", self.Data.Traits },
         { "dialectStrength", CV_DIALECT_STRENGTHS }, { "taunts", Tune.TAUNT_LEVELS },
-        { "nicknames", Tune.NICKNAME_MODES } }) do
+        { "nicknames", Tune.NICKNAME_MODES }, { "role", Tune.ROLE_MODES }, { "tongue", Tune.TONGUE_MODES } }) do
         local field, known = check[1], check[2]
         if parsed[field] and not known[parsed[field]] then
             notes[#notes + 1] = field .. " '" .. parsed[field] .. "' (unknown)"
@@ -2021,6 +2046,7 @@ local LAYER_WEIGHTS = {
     profile = 45,     -- a character sheet's own lines (profiles/<Name>: ProfileLines[kind]); they lead
     class = 25,       -- the spell's or class pool passed in by the caller
     trait = 20,       -- defining traits (1-2)
+    role = 20,        -- your role in a group (situations/Roles.lua), only while grouped
     lineage = 20,     -- clan + upbringing
     companion = 10,   -- your companion (My Voice), only when one is set
     allegiance = 15,  -- allegiance / order
@@ -2055,7 +2081,23 @@ function Engine:PickLayeredPool(kind, classDeck, classPool, classLabel, raceDeck
     local cv = self:GetCustomVoice() or {}
     local raceFile = self.ActiveContext and self.ActiveContext.race
 
-    layer("class", { { classDeck, classPool, classLabel } })
+    -- Your race and class together (situations/Callings.lua) share the class layer
+    local callingPool = self:CallingPool(kind)
+    if callingPool then
+        local deck = "Calling_" .. tostring(classDeck or "none") .. "_" .. kind
+        layer("class", { { classDeck, classPool, classLabel }, { "Calling_" .. kind, callingPool, "calling" } }, deck)
+    else
+        layer("class", { { classDeck, classPool, classLabel } })
+    end
+
+    -- In a group, your role's own lines (a tank's "On me.", a healer's "Keep it off me.")
+    if IsInGroup and IsInGroup() and type(self.Data.RoleLines) == "table" then
+        local role = self:PlayerRole()
+        local mine = self.Data.RoleLines[role]
+        if type(mine) == "table" then
+            layer("role", { { "Role_" .. role .. "_" .. kind, mine[kind], "role " .. role:lower() } })
+        end
+    end
 
     -- A character sheet's own lines for this moment (Kill, Idle, Loot, LowHP, Combat, Greet):
     -- the heaviest layer, so a character with a profile sounds like themselves first
@@ -2269,7 +2311,29 @@ function Engine:ContextVoices(name, c)
     if type(classPools) == "table" then
         out[#out + 1] = { "ClassCtx_" .. class .. "_" .. name, classPools[name], class:lower() .. " " .. name:lower() }
     end
+    -- Your race and class together: Home only in the homeland, the rest anywhere
+    local callingSlice = raceSlice or (name ~= "Home" and name) or nil
+    local callingPool = callingSlice and self:CallingPool(callingSlice)
+    if callingPool then
+        out[#out + 1] = { "CallingCtx_" .. tostring(race) .. "_" .. tostring(class) .. "_" .. callingSlice, callingPool, "calling " .. callingSlice:lower() }
+    end
     return out
+end
+
+-- Your race and class together (situations/Callings.lua): Callings[raceFile][CLASS][kind],
+-- with an optional Alliance/Horde subtable for faction-choice races (Skyborne).
+-- Returns the pool or nil.
+Tune.CALLING_CRY_SHARE = 0.33      -- of manual battle cries, when your race and class have their own
+function Engine:CallingPool(kind)
+    local ctx = self.ActiveContext or {}
+    local byRace = ctx.race and type(self.Data.Callings) == "table" and self.Data.Callings[ctx.race]
+    local entry = type(byRace) == "table" and ctx.class and byRace[ctx.class]
+    if type(entry) ~= "table" or type(kind) ~= "string" then return nil end
+    local faction = UnitFactionGroup and UnitFactionGroup("player")
+    local sub = faction and type(entry[faction]) == "table" and entry[faction] or nil
+    local pool = (sub and sub[kind]) or entry[kind]
+    if UsablePool(pool) then return pool end
+    return nil
 end
 
 -- Layer flavor (word swaps) for the translator: about 30% of lines take
@@ -2347,10 +2411,16 @@ function Engine:TryIdleLine(hardware)
     local chance = Tune.IDLE_CHANCE * (MonologueDB.chattiness or 1)
     if math.random() >= chance then return false end
     local deckKey, pool, label = self:PickIdentityPool("Idle")
+    -- Now and then an aside in your own tongue, meant for your own race's ears
+    local asideKey, asidePool, tongue = self:TongueAside()
+    if asidePool then deckKey, pool, label = asideKey, asidePool, "your tongue (" .. tongue.name .. ")" end
     if not pool then return false end
     self:Debug("idle line from " .. label)
-    self.State.BanterTopic = "Idle"
-    local ok = self:SpeakIdentityLine(deckKey, pool, Tune.IDLE_COOLDOWN, hardware)
+    self.State.BanterTopic = not tongue and "Idle" or nil
+    self.State.SpeakTongue = tongue
+    local okIdle, spoke = pcall(self.SpeakIdentityLine, self, deckKey, pool, Tune.IDLE_COOLDOWN, hardware)
+    self.State.SpeakTongue = nil
+    local ok = okIdle and spoke
     self.State.BanterTopic = nil
     if ok then self.State.LastIdleAt = now end
     return ok
@@ -2845,6 +2915,13 @@ function Engine:HandleAllyLowHealth(name)
     local now = GetTime()
     if now - (self.State.RescueAt or -math.huge) < Tune.RESCUE_COOLDOWN then return end
     local pool, deckKey = self:GetTraitPool("Rescue")
+    -- Usually what your role would say: a tank pulls it off them, a healer heals them
+    local role = self:PlayerRole()
+    local mine = type(self.Data.RoleLines) == "table" and self.Data.RoleLines[role]
+    mine = type(mine) == "table" and mine.Rescue or nil
+    if UsablePool(mine) and self:AnyLineAvailable(mine) and (not pool or math.random() < Tune.ROLE_RESCUE_SHARE) then
+        pool, deckKey = mine, "Role_" .. role .. "_Rescue"
+    end
     self:Debug("party: " .. name .. " is below 25% health")
     if self:SayPartyLine(deckKey, pool, Tune.RESCUE_CHANCE, name) then self.State.RescueAt = now end
 end
@@ -3161,6 +3238,10 @@ function Engine:BuildBugReport(note)
         str(db.fixTypos == true), str(db.abilityAuto ~= false), str(db.dungeonQuiet == true), str(db.outOfCharacter == true),
         str(self:GetMood() or "normal"), Count(char.SeenSpells), Count(char.AbilityMap), Count(char.AbilityEvery),
         Count(cv.extraLines)))
+    local okRole, role, roleWhy = pcall(self.PlayerRole, self)
+    add("Role: " .. str(okRole and role or "?") .. " (" .. str(okRole and roleWhy or "error") .. ")")
+    local okTongue, tongue = pcall(self.MyTongue, self)
+    add("Tongue: " .. str(self:TongueMode()) .. ", " .. str(okTongue and tongue and (tongue.name .. " #" .. str(tongue.id)) or "none"))
     add(string.format("Chat: taunts=%s nicknames=%s translateKey=%s preview=%s tauntButton=%s quirks=%d companion=%s",
         str(cv.taunts or "off"), str(cv.nicknames or "off"), str(db.translateKey or "ENTER"), str(db.chatPreview ~= false),
         str(db.tauntButtonShown == true), #(cv.quirks or {}), str(cv.companion ~= nil)))
@@ -3735,8 +3816,10 @@ end
 local ALLOWED_SEND_CHANNELS = { SAY = true, YELL = true, EMOTE = true, PARTY = true, RAID = true, GUILD = true }
 local RATE_LIMITED_CHANNELS = { SAY = true, YELL = true, EMOTE = true }
 
-function Engine:TrySend(text, chatType, isHardwareEvent)
+-- tongue (optional): { name, id } from Engine:MyTongue, for /s, /y and group channels only
+function Engine:TrySend(text, chatType, isHardwareEvent, tongue)
     local state = self.State
+    if chatType == "EMOTE" then tongue = nil end
     -- Strict: only a real key press or click (an ability press, a /mono command, a button,
     -- a keybind) may send. Anything else is background speech and never reaches here.
     if isHardwareEvent ~= true then
@@ -3750,7 +3833,7 @@ function Engine:TrySend(text, chatType, isHardwareEvent)
     if not (C_ChatInfo and C_ChatInfo.SendChatMessage) then return false, "no chat API" end
     if RATE_LIMITED_CHANNELS[chatType] and GetTime() - (state.LastPublicSendAt or -math.huge) < Tune.SEND_MIN_GAP then
         self:Debug("send rate-limited (" .. chatType .. ", one line per " .. Tune.SEND_MIN_GAP .. "s): shown in your chat only")
-        self:PrintLocalSpeech(text, chatType)
+        self:PrintLocalSpeech(text, chatType, tongue)
         return true, "ratelimited"
     end
 
@@ -3758,7 +3841,15 @@ function Engine:TrySend(text, chatType, isHardwareEvent)
     -- An ability-press line records which kind of place it was said in ("press:raid", ...)
     state.LastSendSource, state.LastSendAt = state.PressSource or isHardwareEvent, GetTime()
     state.Sending = true
-    local ok, err = pcall(C_ChatInfo.SendChatMessage, text, chatType)
+    local ok, err
+    if tongue and tongue.id then
+        ok, err = pcall(C_ChatInfo.SendChatMessage, text, chatType, tongue.id)
+        if not ok then
+            -- The client wouldn't take the language: say it in your usual one
+            self:Debug("send in " .. tostring(tongue.name) .. " refused (" .. tostring(err) .. "): trying without")
+        end
+    end
+    if not ok then ok, err = pcall(C_ChatInfo.SendChatMessage, text, chatType) end
     state.Sending = false
     if not ok then
         self:Debug("send failed (" .. chatType .. "): " .. tostring(err))
@@ -3779,13 +3870,16 @@ local function PairEmote(targetUnit, emoteToken)
 end
 
 -- Prints a line in your own chat frame, in a subtle RP style. Nothing is sent to the server.
-function Engine:PrintLocalSpeech(text, chatType)
+-- tongue (optional, else the line being spoken): "Carl says in Dwarvish: ..."
+function Engine:PrintLocalSpeech(text, chatType, tongue)
     local name = GetFullPlayerName("player") or "You"
+    tongue = tongue or self.State.SpeakTongue
     local spoken
     if chatType == "EMOTE" then
         spoken = name .. " " .. text
     else
-        spoken = name .. (chatType == "YELL" and " yells" or " says") .. ': "' .. text .. '"'
+        spoken = name .. (chatType == "YELL" and " yells" or " says")
+            .. (type(tongue) == "table" and tongue.name and (" in " .. tongue.name) or "") .. ': "' .. text .. '"'
     end
     DEFAULT_CHAT_FRAME:AddMessage("|cff6f8f7f[RP]|r |cffa9bfa9" .. spoken .. "|r")
 end
@@ -3809,7 +3903,7 @@ function Engine:QueueSpeech(text, chatType, targetUnit, emoteToken, reason, sayT
         maxAge = (kind == "greeting" and GREETING_MAX_AGE) or (kind == "party" and PARTY_MAX_AGE)
             or (kind == "reply" and REPLY_MAX_AGE) or PENDING_MAX_AGE,
         queuedAt = GetTime(), attempts = 0, topic = self.State.DungeonTalkTopic or self.State.BanterTopic,
-        comm = self.State.CommOnSay, tag = self.State.PendingTag,
+        comm = self.State.CommOnSay, tag = self.State.PendingTag, tongue = self.State.SpeakTongue,
         -- The moment it belongs to: a line is dropped once you've changed zone or gone into or
         -- out of combat, so it never comes out somewhere it doesn't fit
         zone = Clean(GetRealZoneText()), inCombat = UnitAffectingCombat("player") and true or false,
@@ -3885,7 +3979,8 @@ function Engine:FlushPendingSpeech(source)
     if MonologueDB.strictSafeMode and self.State.PressSource then
         self.State.Pending = nil
         self:Debug("speech route: Strict Safe-Mode -> held line shown locally")
-        self:PrintLocalSpeech(pending.sayText or pending.text, pending.sayText and (pending.sayType or "SAY") or pending.chatType)
+        self:PrintLocalSpeech(pending.sayText or pending.text, pending.sayText and (pending.sayType or "SAY") or pending.chatType,
+            pending.tongue)
         return true
     end
 
@@ -3906,7 +4001,7 @@ function Engine:FlushPendingSpeech(source)
     if hardware == true and pending.sayText then
         text, chatType = pending.sayText, pending.sayType or "SAY"
     end
-    local sent, problem = self:TrySend(text, chatType, hardware)
+    local sent, problem = self:TrySend(text, chatType, hardware, pending.tongue)
     local clientBlocked = type(problem) == "string" and problem:find("^client blocked") ~= nil
     if not sent and chatType ~= pending.chatType and not clientBlocked then
         -- /s refused (but not blocked by the client): fall back to the emote form
@@ -3960,6 +4055,11 @@ end
 function Engine:Speak(text, chatType, targetUnit, categoryCooldown, emoteToken, isHardwareEvent)
     if type(text) ~= "string" or text == "" then return false, "empty" end
     chatType = chatType or "SAY"
+    -- Never talk to yourself by name ("Stay with me, Fanci." with yourself targeted)
+    if self:LineNamesMe(text, targetUnit) then
+        self:Debug("speech skipped: the line would name you")
+        return false, "names you"
+    end
 
     local catKey = categoryCooldown and (categoryCooldown.key or "default") or nil
     local allowed, reason = self:CanSpeak(catKey)
@@ -3991,7 +4091,9 @@ function Engine:Speak(text, chatType, targetUnit, categoryCooldown, emoteToken, 
     -- Runs BEFORE token replacement: the translator masks {tokens}, so zone and
     -- player names substituted afterwards are never run through accent rules
     -- (a Troll's th->d rule must not turn "Thrall" into "Drall").
-    if MonologueTranslator and MonologueTranslator.Translate and chatType ~= "EMOTE" then
+    -- In your own tongue there's no accent to put on: the accent is how you sound in Common
+    local tongue = chatType ~= "EMOTE" and self.State.SpeakTongue or nil
+    if MonologueTranslator and MonologueTranslator.Translate and chatType ~= "EMOTE" and not tongue then
         -- Channel rules, the temperament shift and My Voice Dialect Strength all apply
         local intensity
         if MonologueTranslator.GetChannelIntensity then
@@ -4070,7 +4172,7 @@ function Engine:Speak(text, chatType, targetUnit, categoryCooldown, emoteToken, 
         return true, "queued"
     end
 
-    local sent, problem = self:TrySend(outText, outType, isHardwareEvent)
+    local sent, problem = self:TrySend(outText, outType, isHardwareEvent, tongue)
     if not sent and isHardwareEvent == "cast" and MonologueDB.castSendBlocked then
         -- The client just refused a cast-time send: no retry (it would be blocked again)
         return self:HandleBackgroundSpeech(text, chatType, targetUnit, emoteToken)
@@ -5254,11 +5356,18 @@ function Engine:HandleFriendlyTarget()
     local categoryKey, pool, chance = self:PickGreeting("target")
     if not pool then return end
 
+    local tongue = self:TongueFor("greet", "target")
+    if tongue and math.random() < Tune.TONGUE_GREET_OWN then
+        local kinPool, kinKey = self:TonguePool("Greet")
+        if kinPool then categoryKey, pool = kinKey, kinPool end
+    end
     local targetName = ShortName(UnitName("target"))
     self.State.SpeakKind = "greeting"
     self.State.OathMoment = "Greet"
     self.State.CommOnSay = self:CommFor("G", targetName, "target")
+    self.State.SpeakTongue = tongue
     local okTrigger, spoke = pcall(self.ProcessTrigger, self, 5, categoryKey, pool, chance, "target")
+    self.State.SpeakTongue = nil
     self.State.SpeakKind = nil
     self.State.OathMoment = nil
     self.State.CommOnSay = nil
@@ -5445,6 +5554,12 @@ function Engine:GreetNow()
         Print("No greeting lines fit " .. name .. " (add a friend note, a stance or race greetings).")
         return false
     end
+    -- Your own race: often in your tongue, now and then a kin greeting
+    local tongue = self:TongueFor("greet", "target")
+    if tongue and math.random() < Tune.TONGUE_GREET_OWN then
+        local kinPool, kinKey = self:TonguePool("Greet")
+        if kinPool then categoryKey, pool = kinKey, kinPool end
+    end
     local line = self:GetShuffledLine(categoryKey, pool)
     if not line then return false end
     -- A deliberate greeting: don't make the player wait out the automatic breath lock
@@ -5453,7 +5568,9 @@ function Engine:GreetNow()
     self.State.ExplicitLine = true
     local targetName = ShortName(UnitName("target"))
     self.State.CommOnSay = self:CommFor("G", targetName, "target")
+    self.State.SpeakTongue = tongue
     local okSpeak, ok = pcall(self.Speak, self, line, "SAY", "target", { key = "Greet_Manual", duration = 2 }, nil, true)
+    self.State.SpeakTongue = nil
     self.State.CommOnSay = nil
     self.State.OathMoment = nil
     self.State.ExplicitLine = nil
@@ -5569,6 +5686,11 @@ function Engine:BattleCry(channelOverride)
         local reactions = type(profile.SpellReactions) == "table" and profile.SpellReactions or nil
         poolKey, pool = "BattleCry_Tier1", reactions and reactions.Tier1_MajorCD
     end
+    -- Now and then a cry from your race and class together, unless a character sheet speaks
+    local callingCry = not profile.ProfileLines and self:CallingPool("BattleCry")
+    if callingCry and (not UsablePool(pool) or math.random() < Tune.CALLING_CRY_SHARE) then
+        poolKey, pool = "BattleCry_Calling", callingCry
+    end
     if not UsablePool(pool) then
         Print("No battle cry lines available: add a BattleCry pool or Tier1_MajorCD lines.")
         return false, "no lines"
@@ -5579,8 +5701,9 @@ function Engine:BattleCry(channelOverride)
 
     local text = self:GetShuffledLine(poolKey, pool)
     if not text then return false, "no lines" end
+    local tongue = self:TongueFor("cry")
 
-    if MonologueTranslator and MonologueTranslator.Translate then
+    if MonologueTranslator and MonologueTranslator.Translate and not tongue then
         local intensity = MonologueTranslator.GetChannelIntensity
             and MonologueTranslator:GetChannelIntensity(chatType) or (MonologueDB.translationIntensity or 0)
         self.State.OathMoment = "Cry"
@@ -5608,7 +5731,7 @@ function Engine:BattleCry(channelOverride)
     end
 
     -- Manual cries are hardware events, so they are attempted even during a chat lockdown
-    local sent, problem = self:TrySend(TruncateChat(text), chatType, true)
+    local sent, problem = self:TrySend(TruncateChat(text), chatType, true, tongue)
     if not sent then
         Print("The client refused the battle cry (" .. tostring(problem) .. ").")
         return false, "send failed"
@@ -5922,11 +6045,39 @@ Engine.DetailTokens = {
 }
 
 -- Every detail token in the line can be filled right now (other tokens always can)
+-- Would this line's {target} be you? (you've targeted yourself, say to heal, or the name it's
+-- about is your own). A line said to someone must never name the speaker.
+function Engine:TokenNamesMe(unit)
+    local override = self.State.TokenTargetName
+    if type(override) == "string" and override ~= "" then return self:IsMyName(override) end
+    return type(unit) == "string" and UnitExists(unit) and UnitIsUnit(unit, "player") and true or false
+end
+
+-- Name tokens a situation or story fills with a person: none may be you
+Tune.SELF_NAME_TOKENS = { "ally", "rescuer", "rescuee", "rezzer" }
+function Engine:LineNamesMe(line, unit)
+    if type(line) ~= "string" or not line:find("{", 1, true) then return false end
+    if (line:find("{target}", 1, true) or line:find("{targetrace}", 1, true)) and self:TokenNamesMe(unit) then
+        return true
+    end
+    local sit = self.State.SituationTokens
+    if type(sit) == "table" then
+        for _, key in ipairs(Tune.SELF_NAME_TOKENS) do
+            if type(sit[key]) == "string" and line:find("{" .. key .. "}", 1, true) and self:IsMyName(sit[key]) then
+                return true
+            end
+        end
+    end
+    return false
+end
+
 function Engine:LineDetailsAvailable(line, unit)
     if self:CompanionLineAway(line) then return false end
     if not self:LineFitsMoment(line) then return false end
+    if not self:LineFitsRole(line) then return false end
     if type(line) ~= "string" or not line:find("{", 1, true) then return true end
     unit = unit or "target"
+    if self:LineNamesMe(line, unit) then return false end
     for name in line:gmatch("{(%w+)}") do
         local resolver = self.DetailTokens[name]
         if resolver then
@@ -6041,6 +6192,7 @@ function Engine:MomentTagFits(tag, c)
     if tag == "night" or tag == "evening" or tag == "late" then return late end
     if tag == "nightsky" then return late and not c.indoors end
     if tag == "morning" then return c.period == "Morning" end
+    if tag == "daytime" then return c.period == "Morning" or c.period == "Day" end
     if tag == "sky" then return not c.indoors end
     if tag == "outhere" then return c.place == "Wilds" or c.place == "Town" or c.place == "Indoors" end
     if tag == "inhere" then return c.indoors or c.place == "Inn" end
@@ -6048,6 +6200,331 @@ function Engine:MomentTagFits(tag, c)
     if tag == "innhere" then return c.place == "Inn" end
     if tag == "innaway" then return c.place ~= "Inn" end
     return true
+end
+
+-- A dialect variant or an oath fits the moment by its words alone ("Good day!" not at night)
+function Engine:TextFitsMoment(text)
+    local tags = type(text) == "string" and self:MomentTags(text)
+    if not tags then return true end
+    local c = self:Context()
+    for _, tag in ipairs(tags) do
+        if not self:MomentTagFits(tag, c) then return false end
+    end
+    return true
+end
+
+---------------------------------------------------------------------------
+-- Your role: tank, healer or damage (situations/Roles.lua). Lines that belong to another
+-- role are held back ("Get behind me" from a healer), and in a group your role has its own.
+---------------------------------------------------------------------------
+Tune.ROLE_TANK_FORMS = { "Defensive Stance", "Bear Form", "Dire Bear Form", "Righteous Fury" }
+Tune.ROLE_TREES = {
+    PRIEST = { Discipline = "HEALER", Holy = "HEALER", Shadow = "DAMAGE" },
+    PALADIN = { Holy = "HEALER", Protection = "TANK", Retribution = "DAMAGE" },
+    SHAMAN = { Restoration = "HEALER", Elemental = "DAMAGE", Enhancement = "DAMAGE" },
+    DRUID = { Restoration = "HEALER", Balance = "DAMAGE", ["Feral Combat"] = "DAMAGE", Feral = "DAMAGE" },
+    WARRIOR = { Protection = "TANK", Arms = "DAMAGE", Fury = "DAMAGE" },
+}
+Tune.ROLE_CLASS_DEFAULT = { PRIEST = "HEALER" }
+Tune.ROLE_CACHE_TIME = 2
+Tune.ROLE_RESCUE_SHARE = 0.7    -- someone drops low: your role's line instead of your trait's
+
+-- In a tank stance or form right now (Defensive Stance, Bear Form, Righteous Fury)
+function Engine:InTankForm()
+    if self:HasBuffNamed("player", Tune.ROLE_TANK_FORMS) then return true end
+    if type(GetShapeshiftForm) ~= "function" or type(GetShapeshiftFormInfo) ~= "function" then return false end
+    local ok, index = pcall(GetShapeshiftForm)
+    if not ok or type(index) ~= "number" or index <= 0 then return false end
+    local info = { pcall(GetShapeshiftFormInfo, index) }
+    if not info[1] then return false end
+    -- Older clients: icon, name, active, castable; newer: icon, active, castable, spellID
+    local name = type(info[3]) == "string" and info[3] or nil
+    if not name and type(info[5]) == "number" then
+        local getName = (C_Spell and C_Spell.GetSpellName) or GetSpellInfo
+        if type(getName) == "function" then
+            local okName, spellName = pcall(getName, info[5])
+            name = okName and Clean(spellName) or nil
+        end
+    end
+    for _, form in ipairs(Tune.ROLE_TANK_FORMS) do
+        if name == form then return true end
+    end
+    return false
+end
+
+-- The role your talents point to (the tree with the most points), or nil
+function Engine:TalentRole(class)
+    local trees = Tune.ROLE_TREES[class or ""]
+    if not trees or type(GetTalentTabInfo) ~= "function" then return nil end
+    local best, bestPoints = nil, 0
+    for tab = 1, 3 do
+        local info = { pcall(GetTalentTabInfo, tab) }
+        if info[1] then
+            -- Clients differ in what comes back: find the tree's name, then its points
+            local role, points
+            for i = 2, 12 do
+                local value = info[i]
+                if not role and type(value) == "string" and trees[value] then
+                    role = trees[value]
+                elseif role and type(value) == "number" and value >= 0 and value <= 71 then
+                    points = value
+                    break
+                end
+            end
+            if role and points and points > bestPoints then best, bestPoints = role, points end
+        end
+    end
+    return best
+end
+
+-- Your role and why: "TANK", "HEALER" or "DAMAGE", and where it came from
+function Engine:ReadRole()
+    local cv = self:GetCustomVoice() or {}
+    if cv.role and Tune.ROLE_MODES[cv.role] then return cv.role, "set on My Voice" end
+    if self:InTankForm() then return "TANK", "tank stance or form" end
+    if type(UnitGroupRolesAssigned) == "function" then
+        local ok, given = pcall(UnitGroupRolesAssigned, "player")
+        given = ok and Clean(given) or nil
+        if given == "TANK" or given == "HEALER" then return given, "your group role" end
+        if given == "DAMAGER" then return "DAMAGE", "your group role" end
+    end
+    local sheet = self.ActiveProfile and self.ActiveProfile.Role
+    sheet = type(sheet) == "string" and sheet:upper() or nil
+    if sheet == "DPS" then sheet = "DAMAGE" end
+    if sheet and Tune.ROLE_MODES[sheet] then return sheet, "character sheet" end
+    local _, class = UnitClass("player")
+    class = Clean(class)
+    local talents = self:TalentRole(class)
+    if talents then return talents, "talents" end
+    return Tune.ROLE_CLASS_DEFAULT[class or ""] or "DAMAGE", "class"
+end
+
+function Engine:PlayerRole()
+    local state = self.State
+    local now = GetTime()
+    if state.RoleNow and state.RoleAt and now - state.RoleAt < Tune.ROLE_CACHE_TIME then
+        return state.RoleNow, state.RoleWhy
+    end
+    local role, why = self:ReadRole()
+    state.RoleNow, state.RoleWhy, state.RoleAt = role, why, now
+    return role, why
+end
+
+function Engine:RoleTags(line)
+    local cache = self.RoleTagCache
+    if not cache then cache = {}; self.RoleTagCache = cache end
+    local tags = cache[line]
+    if tags == nil then
+        tags = false
+        local low = line:lower()
+        for tag, patterns in pairs(self.Data.RoleWords or {}) do
+            for _, pattern in ipairs(patterns) do
+                if low:find(pattern) then
+                    tags = tags or {}
+                    tags[#tags + 1] = tag
+                    break
+                end
+            end
+        end
+        cache[line] = tags
+    end
+    return tags
+end
+
+-- The line's words fit your role: tank talk from a tank, healer promises from a healer, and
+-- no healer calling for a healer. Stories are left alone.
+function Engine:LineFitsRole(line)
+    if type(line) ~= "string" then return true end
+    local tags = self:RoleTags(line)
+    if not tags then return true end
+    local deck = self.State.DrawingDeck
+    if type(deck) == "string" and deck:sub(1, 5) == "Story" then return true end
+    local role = self:PlayerRole()
+    for _, tag in ipairs(tags) do
+        if tag == "tank" and role ~= "TANK" then return false end
+        if tag == "healer" and role ~= "HEALER" then return false end
+        if tag == "callheal" and role == "HEALER" then return false end
+    end
+    return true
+end
+
+---------------------------------------------------------------------------
+-- Your race's own tongue (situations/Tongues.lua). Dwarves know Dwarvish, Tauren Taurahe...
+-- Lines go out in it only to your own race (so nobody else sees garble meant for them),
+-- plus a few asides and, with SOMETIMES, the odd battle cry. Hearing a tongue you don't know
+-- may bring a remark; a stranger speaking yours may get an answer in it. Humans and Orcs
+-- only know their faction's language, so for them only the remarks happen.
+---------------------------------------------------------------------------
+Tune.TONGUE_SHARED = { Common = true, Orcish = true }   -- faction languages: never "your tongue"
+Tune.TONGUE_CACHE_TIME = 30
+Tune.TONGUE_KIN_GREET = 0.5       -- greeting your own race: in your tongue this often
+Tune.TONGUE_GREET_OWN = 0.35      -- ... and then a kin greeting (Tongues[race].Greet) this often
+Tune.TONGUE_ASIDE_SHARE = 0.15    -- idle chatter with kin about: an aside in your tongue
+Tune.TONGUE_ASIDE_PUBLIC = 0.05   -- SOMETIMES: an aside with nobody of your race about
+Tune.TONGUE_CRY_SHARE = 0.2       -- SOMETIMES: a battle cry in your tongue
+Tune.TONGUE_HEARD_CHANCE = 0.3    -- a tongue you don't know, heard nearby: a remark
+Tune.TONGUE_HEARD_LANG_GAP = 900  -- not about the same tongue again for this long
+Tune.TONGUE_HEARD_GAP = 180       -- nor any remark this soon after the last
+Tune.TONGUE_REPLY_CHANCE = 0.35   -- a stranger speaks your tongue: an answer in it
+Tune.TONGUE_REPLY_GAP = 1800      -- per person
+Tune.TONGUE_ALIASES = { Zandali = "Troll" }
+
+function Engine:TongueMode()
+    local cv = self:GetCustomVoice()
+    local mode = type(cv) == "table" and cv.tongue or nil
+    return Tune.TONGUE_MODES[mode or ""] and mode or "KIN"
+end
+
+-- Reads the languages you know: your own tongue ({ name, id }, or nil) and a set of every
+-- language you know (lower case)
+function Engine:ReadTongues()
+    local mine, known = nil, {}
+    local default = type(GetDefaultLanguage) == "function" and Clean(GetDefaultLanguage("player")) or nil
+    if type(default) == "string" then known[default:lower()] = true end
+    if type(GetNumLanguages) == "function" and type(GetLanguageByIndex) == "function" then
+        local okCount, count = pcall(GetNumLanguages)
+        count = okCount and tonumber(Clean(count)) or 0
+        for i = 1, math.min(count, 20) do
+            local ok, name, id = pcall(GetLanguageByIndex, i)
+            name, id = ok and Clean(name) or nil, ok and Clean(id) or nil
+            if type(name) == "string" and name ~= "" then
+                known[name:lower()] = true
+                if not mine and name ~= default and not Tune.TONGUE_SHARED[name] then
+                    mine = { name = name, id = tonumber(id) }
+                end
+            end
+        end
+    end
+    return mine, known
+end
+
+-- Your own tongue ({ name, id } or nil), and the set of languages you know
+function Engine:MyTongue()
+    local state = self.State
+    if not state.TongueAt or GetTime() - state.TongueAt > Tune.TONGUE_CACHE_TIME then
+        state.TongueMine, state.TongueKnown = self:ReadTongues()
+        state.TongueAt = GetTime()
+    end
+    return state.TongueMine, state.TongueKnown or {}
+end
+
+function Engine:KnowsLanguage(name)
+    if type(name) ~= "string" then return false end
+    local _, known = self:MyTongue()
+    return known[name:lower()] == true
+end
+
+-- Another player of your race
+function Engine:IsKin(unit)
+    if type(unit) ~= "string" or not UnitExists(unit) or not UnitIsPlayer(unit) or UnitIsUnit(unit, "player") then return false end
+    local _, theirs = UnitRace(unit)
+    local _, mine = UnitRace("player")
+    theirs, mine = Clean(theirs), Clean(mine)
+    return type(mine) == "string" and theirs == mine
+end
+
+-- Someone of your race about: your target, or a groupmate in sight
+function Engine:KinNearby()
+    if self:IsKin("target") and UnitIsFriend("player", "target") then return true end
+    if not (IsInGroup and IsInGroup()) then return false end
+    local prefix, count = "party", 4
+    if IsInRaid and IsInRaid() then prefix, count = "raid", 40 end
+    for i = 1, count do
+        local unit = prefix .. i
+        if self:IsKin(unit) then
+            local ok, visible = pcall(UnitIsVisible, unit)
+            if ok and Clean(visible) then return true end
+        end
+    end
+    return false
+end
+
+-- Lines in your tongue: Tongues[your race][kind], else Tongues.Any[kind]. Returns pool, deckKey
+function Engine:TonguePool(kind)
+    local data = self.Data.Tongues
+    if type(data) ~= "table" then return nil end
+    local _, race = UnitRace("player")
+    race = Clean(race)
+    local own = type(race) == "string" and data[race]
+    if type(own) == "table" and UsablePool(own[kind]) then return own[kind], "Tongue_" .. race .. "_" .. kind end
+    if type(data.Any) == "table" and UsablePool(data.Any[kind]) then return data.Any[kind], "Tongue_Any_" .. kind end
+    return nil
+end
+
+-- Should this line go out in your tongue? situation: "greet" (unit = who), "aside", "reply",
+-- "cry". Returns the language ({ name, id }) or nil.
+function Engine:TongueFor(situation, unit)
+    local mode = self:TongueMode()
+    if mode == "OFF" then return nil end
+    local tongue = self:MyTongue()
+    if not tongue then return nil end
+    if situation == "greet" then
+        if self:IsKin(unit) and math.random() < Tune.TONGUE_KIN_GREET then return tongue end
+        return nil
+    elseif situation == "aside" or situation == "reply" then
+        return tongue
+    elseif situation == "cry" then
+        if mode == "SOMETIMES" and math.random() < Tune.TONGUE_CRY_SHARE then return tongue end
+    end
+    return nil
+end
+
+-- Idle chatter: now and then an aside in your tongue. Returns deckKey, pool, tongue or nil.
+function Engine:TongueAside()
+    local mode = self:TongueMode()
+    if mode == "OFF" then return nil end
+    local tongue = self:MyTongue()
+    if not tongue then return nil end
+    local share = (self:KinNearby() and Tune.TONGUE_ASIDE_SHARE)
+        or (mode == "SOMETIMES" and Tune.TONGUE_ASIDE_PUBLIC) or 0
+    if math.random() >= share then return nil end
+    local pool, deckKey = self:TonguePool("Aside")
+    if not pool then return nil end
+    return deckKey, pool, tongue
+end
+
+-- CHAT_MSG_SAY / _YELL with its language: a tongue you don't know brings a remark now and
+-- then; a stranger speaking yours may get an answer in it (on your next key press)
+function Engine:HandleHeardTongue(text, sender, language)
+    language = Clean(language)
+    if type(language) ~= "string" or language == "" then return end
+    local name = ShortName(Clean(sender))
+    if not name or self:IsMyName(name) then return end
+    if self:TongueMode() == "OFF" then return end
+    if UnitAffectingCombat("player") or UnitIsDeadOrGhost("player") then return end
+    local state, now = self.State, GetTime()
+    local mine = self:MyTongue()
+    if mine and language:lower() == mine.name:lower() then
+        if UnitInParty(name) or UnitInRaid(name) then return end
+        state.TongueReplyAt = state.TongueReplyAt or {}
+        local key = NormalizeNameKey(name)
+        if now - (state.TongueReplyAt[key] or -math.huge) < Tune.TONGUE_REPLY_GAP then return end
+        if math.random() >= Tune.TONGUE_REPLY_CHANCE then return end
+        local pool, deckKey = self:TonguePool("Reply")
+        if not pool then return end
+        state.TongueReplyAt[key] = now
+        state.SpeakTongue = mine
+        local ok, spoke = pcall(self.SayPartyLine, self, deckKey, pool, 1, name, "reply")
+        state.SpeakTongue = nil
+        return ok and spoke
+    end
+    if self:KnowsLanguage(language) then return end
+    state.TongueHeardAt = state.TongueHeardAt or {}
+    if now - (state.TongueHeardLast or -math.huge) < Tune.TONGUE_HEARD_GAP then return end
+    if now - (state.TongueHeardAt[language] or -math.huge) < Tune.TONGUE_HEARD_LANG_GAP then return end
+    if math.random() >= Tune.TONGUE_HEARD_CHANCE then return end
+    local heard = self.Data.TongueHeard
+    if type(heard) ~= "table" then return end
+    local poolKey = Tune.TONGUE_ALIASES[language] or language
+    local pool = UsablePool(heard[poolKey]) and heard[poolKey] or nil
+    local deckKey = "TongueHeard_" .. poolKey
+    if not pool then pool, deckKey = heard.Any, "TongueHeard_Any" end
+    if not UsablePool(pool) then return end
+    state.TongueHeardAt[language], state.TongueHeardLast = now, now
+    state.SituationTokens = { language = language }
+    local ok, spoke = pcall(self.SayIdentityMoment, self, deckKey, pool, 1)
+    state.SituationTokens = nil
+    return ok and spoke
 end
 
 -- A creature to talk about: an attackable or freshly dead non-player target, a fight, or a kill
@@ -9866,7 +10343,9 @@ function Engine:HandleGreetedBy(sender)
     self:TalkLog(sender .. " greeted you: greeting back")
     C_Timer.After(1.5 + math.random() * 1.5, function()
         local deckKey, pool = Engine:GreetReplyPool(sender, unit)
-        Engine:SayPartyLine(deckKey, pool, 1, sender, "reply")
+        Engine.State.SpeakTongue = Engine:TongueFor("greet", unit)
+        pcall(Engine.SayPartyLine, Engine, deckKey, pool, 1, sender, "reply")
+        Engine.State.SpeakTongue = nil
     end)
 end
 
@@ -11170,6 +11649,7 @@ SafeRegisterEvent(frame, "UPDATE_INVENTORY_DURABILITY")
 SafeRegisterEvent(frame, "GROUP_ROSTER_UPDATE")
 SafeRegisterEvent(frame, "CHAT_MSG_ADDON")
 SafeRegisterEvent(frame, "CHAT_MSG_SAY")
+SafeRegisterEvent(frame, "LANGUAGE_LIST_CHANGED")
 SafeRegisterEvent(frame, "CHAT_MSG_YELL")
 SafeRegisterEvent(frame, "CHAT_MSG_EMOTE")
 -- Everyday moments: resting (inn or city) and a party member falling
@@ -11552,9 +12032,13 @@ frame:SetScript("OnEvent", function(_, event, ...)
 
     elseif event == "CHAT_MSG_SAY" or event == "CHAT_MSG_YELL" or event == "CHAT_MSG_EMOTE" then
         if MonologueDB and MonologueCharDB then
-            local text, sender = ...
+            local text, sender, language = ...
             pcall(Engine.HandleGroupChat, Engine, text, sender)
+            if event ~= "CHAT_MSG_EMOTE" then pcall(Engine.HandleHeardTongue, Engine, text, sender, language) end
         end
+
+    elseif event == "LANGUAGE_LIST_CHANGED" then
+        Engine.State.TongueAt = nil
     end
 end)
 
@@ -11779,6 +12263,8 @@ local function PrintHelp()
     DEFAULT_CHAT_FRAME:AddMessage("  /mono story [title] - tell a story (again for the next line) | /mono stories - your written ones | /mono journal - what you've done")
     DEFAULT_CHAT_FRAME:AddMessage("  /mono storypopup on|off - the story card at campfires and inns")
     DEFAULT_CHAT_FRAME:AddMessage("  /mono taunts <off|civil|rough|savage> - how mean you are to the other faction")
+    DEFAULT_CHAT_FRAME:AddMessage("  /mono role [auto|tank|healer|damage] - your role in a group (tank talk only from tanks)")
+    DEFAULT_CHAT_FRAME:AddMessage("  /mono tongue [off|kin|sometimes] - speaking your race's own tongue (Dwarvish, Taurahe...)")
     DEFAULT_CHAT_FRAME:AddMessage("  /mono nicknames <off|enemy|all> - race nicknames in your chat (orcs -> green skins)")
     DEFAULT_CHAT_FRAME:AddMessage("  /mono sendkey <enter|shift|ctrl> - translate typed chat on Enter, or only on Shift+Enter / Ctrl+Enter")
     DEFAULT_CHAT_FRAME:AddMessage("  /mono abilities - open the Abilities tab (spell kinds, your own lines, quirks, pacing)")
@@ -12226,6 +12712,34 @@ SlashCmdList["MONOLOGUE"] = function(msg)
             end
         end
         if MonologueUI and MonologueUI.ShowTab then MonologueUI:ShowTab("abilities") end
+
+    elseif cmd == "role" then
+        local choice = arg and arg:upper() or ""
+        if choice ~= "" then
+            if not Engine:CustomVoiceSetIdentity("role", choice) then
+                Print("Role: auto, tank, healer or damage.")
+                return
+            end
+            if MonologueUI and MonologueUI.OnVoiceChanged then pcall(MonologueUI.OnVoiceChanged, MonologueUI) end
+        end
+        Engine.State.RoleAt = nil
+        local role, why = Engine:PlayerRole()
+        Print("Role: " .. Tune.ROLE_MODES[role]:lower() .. " (" .. why .. "). /mono role <auto|tank|healer|damage>")
+
+    elseif cmd == "tongue" then
+        local choice = arg and arg:upper() or ""
+        if choice ~= "" then
+            if not Engine:CustomVoiceSetIdentity("tongue", choice) then
+                Print("Your tongue: off, kin or sometimes.")
+                return
+            end
+            if MonologueUI and MonologueUI.OnVoiceChanged then pcall(MonologueUI.OnVoiceChanged, MonologueUI) end
+        end
+        Engine.State.TongueAt = nil
+        local mine = Engine:MyTongue()
+        Print("Your tongue: " .. Tune.TONGUE_MODES[Engine:TongueMode()]:lower() .. ". "
+            .. (mine and ("You speak " .. mine.name .. ".") or "You only speak your faction's language, so only the remarks about other tongues happen.")
+            .. " /mono tongue <off|kin|sometimes>")
 
     elseif cmd == "taunts" or cmd == "nicknames" then
         local field = cmd

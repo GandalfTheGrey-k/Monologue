@@ -67,7 +67,7 @@ local OATH_GROUPS = { "Greet", "Fight", "Hurt" }
 local OATH_INTENSITY_SCALE = { [1] = 0.5, [2] = 1.0, [3] = 1.6 }
 local CONTRACTION_CHANCE = { [1] = 0.30, [2] = 0.60, [3] = 0.90 }
 
--- A fixed swap (one replacement, e.g. Dwarf "to" -> "tae") fires this often per word, so the
+-- A fixed swap (one replacement, e.g. Dwarf "you" -> "ye") fires this often per word, so the
 -- accent drifts naturally instead of rewriting every single "to" in every line
 local FIXED_SWAP_CHANCE = { [1] = 0.70, [2] = 0.85, [3] = 0.95 }
 -- Phonetic shifts (e.g. -ing -> -in') per word; Light gets a lighter sprinkle
@@ -179,6 +179,30 @@ local function IsValidRule(pattern, replacement)
     return pcall(string.gsub, "the quick brown fox thinking", pattern, replacement)
 end
 
+-- Swaps that are a whole remark on their own ("hello" -> "well met", "thanks" -> "much obliged",
+-- "I don't know" -> "who's ta say"). They only fire where the word stands alone: at the start
+-- of the line or after punctuation, and before punctuation, a name or the end. So "Thanks!"
+-- and "Hello, Tara." swap, but "thanks for the help", "hello there" and "I don't know what
+-- that means" are left as written instead of reading "the spirits are silent what that means".
+local STANDALONE_SWAPS = {}
+for key in ([[hello|hi|hey|greetings|yes|yeah|yep|thanks|thank you|thanks a lot|thank you so much|no thanks|ty|
+sorry|bye|goodbye|farewell|ok|okay|sure|cheers|good job|well done|nice one|nice|good luck|good morning|
+good night|good evening|good afternoon|i don't know|i dont know|idk|how are you|what's up|whats up|let's go|
+come on|hurry up|watch out|look out|be careful|oh no|damn it|damn|let's do this|oh|lol|haha|gg|brb|grats|
+congrats|oops|welcome|of course|no problem|np|my bad]]):gmatch("[^|\n]+") do
+    STANDALONE_SWAPS[key] = true
+end
+local ALONE_BEFORE = "[%.!%?,;:%-\"%(]"
+local ALONE_AFTER = "[%.!%?,;:%-\"%)" .. MARK_OPEN .. "]"
+-- Does text:sub(s, e) stand on its own (see STANDALONE_SWAPS)?
+local function StandsAlone(text, s, e)
+    local before = text:sub(1, s - 1):match("(%S?)%s*$")
+    if before ~= "" and not before:find(ALONE_BEFORE) then return false end
+    local after = text:sub(e + 1):match("^%s*(%S?)")
+    if after ~= "" and not after:find(ALONE_AFTER) then return false end
+    return true
+end
+
 -- Recently used choices per history key, newest last
 local history = {}
 
@@ -186,6 +210,16 @@ local history = {}
 -- historyKey (fewer if the pool is small), then records the choice.
 local function PickAvoiding(historyKey, pool, avoidCount)
     if type(pool) ~= "table" or #pool == 0 then return nil end
+    -- Only the variants that fit the time and place ("good day" isn't said at night); if
+    -- none does, any of them
+    local engine = MonologueEngine
+    if #pool > 1 and engine and engine.TextFitsMoment then
+        local fit = {}
+        for _, choice in ipairs(pool) do
+            if engine:TextFitsMoment(choice) then fit[#fit + 1] = choice end
+        end
+        if #fit > 0 then pool = fit end
+    end
     if #pool == 1 then return pool[1] end
 
     local recent = history[historyKey]
@@ -278,9 +312,10 @@ local function CompileDialect(dialect)
         if forcePhrase or lowered:find("[^%a']") then
             compiled.phrases[#compiled.phrases + 1] = {
                 key = lowered, pattern = BuildPhrasePattern(lowered), variants = variants,
+                standalone = STANDALONE_SWAPS[lowered],
             }
         else
-            compiled.words[lowered] = { key = lowered, variants = variants }
+            compiled.words[lowered] = { key = lowered, variants = variants, standalone = STANDALONE_SWAPS[lowered] }
         end
     end
 
@@ -368,7 +403,7 @@ local function ReplacePhrase(text, entry, Preserve, chance)
         if not s or e < s then break end
         out[#out + 1] = text:sub(pos, s - 1)
         local matched = text:sub(s, e)
-        if chance and math.random() >= chance then
+        if (chance and math.random() >= chance) or (entry.standalone and not StandsAlone(text, s, e)) then
             out[#out + 1] = matched
         else
             local replacement = MatchCase(matched, PickVariant(entry))
@@ -450,7 +485,8 @@ local function ApplyOath(text, compiled, moment, intensity)
     if text:find("^%s*" .. MARK_OPEN) or text:find("^%s*[%a']+[!%?]") then return text end
 
     -- Closing oaths ("And that's the truth of it.", "So I say.") go after the line, and never
-    -- on a greeting: they wrap up a point, they don't open one
+    -- on a greeting: they wrap up a point, they don't open one. Nor do oaths that back up a
+    -- claim ("Mark my words!", "I swear it!"): there's no claim in a hello.
     local function IsCloser(o)
         local low = o:gsub("^%s+", ""):lower()
         for _, start in ipairs({ "and ", "so ", "that's ", "thats ", "that is ", "or ", "as i ", "says ", "i say", "or so" }) do
@@ -458,9 +494,17 @@ local function ApplyOath(text, compiled, moment, intensity)
         end
         return false
     end
+    local function IsAssertion(o)
+        local low = o:gsub("^%s+", ""):lower()
+        for _, start in ipairs({ "mark my word", "mark me", "i swear", "swear it", "believe me", "trust me",
+                "i tell you", "i promise", "on my word", "my word on it", "no lie", "honest", "truly", "listen" }) do
+            if low:sub(1, #start) == start then return true end
+        end
+        return false
+    end
     if moment == "Greet" then
         local openers = {}
-        for _, o in ipairs(pool) do if not IsCloser(o) then openers[#openers + 1] = o end end
+        for _, o in ipairs(pool) do if not IsCloser(o) and not IsAssertion(o) then openers[#openers + 1] = o end end
         if #openers == 0 then return text end
         pool = openers
     end
@@ -559,13 +603,22 @@ end
 -- A capitalised word in the middle of a sentence is a name (a player, a guild, a place, a
 -- boss) and stays as written. The first word of a sentence, "I" / "I'm" and ALL-CAPS words
 -- (shouts) are still translated.
+-- Known words and place names (built on first use, further down)
+local KNOWN_WORDS, KNOWN_PLACES, BuildKnownWords
 local function PreserveProperNouns(text, preserve)
     return (text:gsub("()%f[%a](%u[%a']*)", function(position, word)
         if not word:find("%l") then return nil end              -- ALL CAPS or a single capital
         if word == "I" or word:find("^I'") then return nil end
         local before = text:sub(1, position - 1):match("(%S?)%s*$")
-        -- Start of the line or of a sentence (also after a masked block, e.g. an emote)
-        if before == "" or before:find("[%.!%?:\"\002]") then return nil end
+        -- Start of the line or of a sentence (also after a masked block, e.g. an emote): still a
+        -- name if it has a capital after an apostrophe ("Eldre'Thalas") or is a place word
+        -- ("Thunder Bluff", "Ironforge"), so no accent turns it into "Dunder Bluff"
+        if before == "" or before:find("[%.!%?:\"\002]") then
+            if word:find("'%u") then return preserve(word) end
+            if not KNOWN_PLACES and BuildKnownWords then pcall(BuildKnownWords) end
+            if KNOWN_PLACES and KNOWN_PLACES[word:lower()] then return preserve(word) end
+            return nil
+        end
         return preserve(word)
     end))
 end
@@ -618,8 +671,7 @@ end
 -- (Monologue_Words.lua) and every word in Monologue's own lines, built on first use.
 -- Capitalised words are names: only a misspelt place name is fixed. ALL CAPS is left alone.
 local MIN_SLIP_LENGTH = 5
-local KNOWN_WORDS, KNOWN_PLACES
-local function BuildKnownWords()
+function BuildKnownWords()
     KNOWN_WORDS, KNOWN_PLACES = {}, {}
     local lists = type(MonologueWords) == "table" and MonologueWords or {}
     for _, block in ipairs(type(lists.Common) == "table" and lists.Common or {}) do
@@ -915,11 +967,13 @@ function Translator:Translate(text, intensity, dialectOverride)
     end
     if flavor and type(flavor.wordSwaps) == "table" then
         local previousWord
-        text = text:gsub("%a[%a']*", function(word)
+        local flavorSource = text
+        text = text:gsub("()(%a[%a']*)()", function(startPos, word, nextPos)
             local lowered = word:lower()
             local previous = previousWord
             previousWord = lowered
             if not SwapFitsGrammar(lowered, previous) then return nil end
+            if STANDALONE_SWAPS[lowered] and not StandsAlone(flavorSource, startPos, nextPos - 1) then return nil end
             local swap = flavor.wordSwaps[lowered]
             if type(swap) == "table" then swap = swap[math.random(#swap)] end
             if type(swap) == "string" then return Preserve(MatchCase(word, swap)) end
@@ -948,7 +1002,7 @@ function Translator:Translate(text, intensity, dialectOverride)
     if useSwaps or usePhonetics then
         local source = text
         local previousWord
-        text = text:gsub("(%a[%a']*)()", function(word, nextPos)
+        text = text:gsub("()(%a[%a']*)()", function(startPos, word, nextPos)
             local lowered = word:lower()
             local following = source:sub(nextPos, nextPos)
             local previous = previousWord
@@ -968,15 +1022,23 @@ function Translator:Translate(text, intensity, dialectOverride)
                 return replacement
             end
 
-            -- A fixed (single-variant) swap sometimes lets the plain word through
+            -- A fixed (single-variant) swap sometimes lets the plain word through. A whole-remark
+            -- swap ("thanks") only fires where the word stands alone.
             local function Fires(entry)
+                if entry.standalone and not StandsAlone(source, startPos, nextPos - 1) then return false end
                 return #entry.variants > 1 or math.random() < fixedChance
             end
 
             if useSwaps then
                 local entry = compiled.words[lowered]
                 if entry and SwapFitsGrammar(lowered, previous) and Fires(entry) then
-                    return MARK_SWAPPED .. Swapped(entry, word)
+                    local swapped = Swapped(entry, word)
+                    -- No doubled word: "starlit night" after "starlit", "good fellow" after "good"
+                    local first = swapped:match("^(%a+)%s")
+                    if not (first and previous and first:lower() == previous) then
+                        return MARK_SWAPPED .. swapped
+                    end
+                    return word
                 end
                 -- Contractions and possessives: "you're" -> "ye're", "friend's" -> "lad's"
                 local base, rest = lowered:match("^(%a+)('.*)$")

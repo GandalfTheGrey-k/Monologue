@@ -33,7 +33,7 @@ MonologueEngine.Data.Races["Skyborne"] = {
             ["friends"] = { "kindred", "wind-friends" },
             ["ally"] = { "wing-mate", "kin-in-arms", "friend of the winds" },
             ["allies"] = { "wing-mates", "kin-in-arms" },
-            ["enemy"] = { "foe", "storm-bringer", "rival of the wind" },
+            ["enemy"] = { "foe", "storm-bringer" },
             ["enemies"] = { "foes", "storm-bringers" },
 
             -- Sky, wind and weather
@@ -48,9 +48,8 @@ MonologueEngine.Data.Races["Skyborne"] = {
             -- Travel, danger, magic and the ground
             ["travel"] = { "journey", "wander" },
             ["danger"] = { "peril", "hazard" },
-            ["magic"] = { "the arcane", "aether", "the art" },
+            ["magic"] = { "aether", "arcana", "spellcraft" },
             ["ground"] = { "earth", "lowlands", "land below" },
-            ["earth"] = { "lowlands", "land below" },
         },
         phraseSwaps = {
             ["thank you"] = { "my thanks upon the wind", "well given, kindred", "gratitude to you" },
@@ -201,7 +200,7 @@ MonologueEngine.Data.Races["Skyborne"] = {
             subtypeName = "High Order",
             Dialect = {
                 wordSwaps = {
-                    ["magic"] = { "the Order's art", "the High Order's craft", "the arcane arts" },
+                    ["magic"] = { "arcane craft", "spellcraft" },
                     ["mage"] = { "Order adept", "High Order scholar" },
                     ["teacher"] = { "master of the Order", "tutor" },
                     ["knowledge"] = { "the Order's lore", "lore" },

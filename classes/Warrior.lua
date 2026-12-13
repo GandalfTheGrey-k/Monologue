@@ -329,7 +329,7 @@ MonologueEngine.Data.Classes["WARRIOR"] = {
                 "Shield's on my back. Both hands now!",
                 "Stand clear of me.",
                 "This is going to cost me.",
-                "Don't stand behind me. Or in front.",
+                "Don't stand anywhere near me.",
                 "Fine. Gloves off.",
                 "Hit hard, think later.",
             },

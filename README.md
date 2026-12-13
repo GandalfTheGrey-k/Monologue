@@ -14,9 +14,11 @@
 
 - **A voice in every fight.** Signature moves (Charge, Polymorph, Hammer of Justice...) open fights with a line. Every class sounds like itself, and every spell can be given a voice on the Abilities tab.
 - **Your character, not a template.** Race, class, clan, hometown, allegiance, traits, upbringing, mood and companion all shape what's said. Write a character sheet and your character sounds like nobody else.
+- **Part of the world.** Lines come from WoW lore, within the WoW Forever timeline. Race and class pairs have their own: a Dwarf paladin speaks of the Silver Hand, a Darkspear shaman of the loa, a Forsaken mage of the Dalaran they studied in before they died.
+- **Your race's own tongue.** Greet someone of your race and your character may do it in Dwarvish, Darnassian or Zandali. Only your own kind can read it.
 - **Accents in your own chat.** What you type comes out in your race's accent, with a live preview above the chat box. You choose the channels and the strength.
 - **Knows where you are.** Every Classic 5-man and the nine new WoW Forever dungeons have their own lines, with named bosses, by faction, race and class. About 50 kinds of foe are recognised.
-- **Talks with other players.** Monologue users in a group answer each other's lines, greet each other back and fire comebacks. Rivals, duels and friends are remembered.
+- **Talks with other players.** Monologue users in a group answer each other's lines, greet each other back and fire comebacks. In a group, tanks, healers and damage dealers each sound like their role. Rivals, duels and friends are remembered.
 - **Stories by the fire.** A journal of your adventures, told as 5 to 7 line stories at a campfire or inn. Write your own on the Stories tab.
 - **One-press buttons.** Battle Cry, Greet, Taunt (enemies, bosses, creatures, or friends in good fun) and Say Something (a line for the moment). Each is also a keybind.
 - **Plays by the rules.** Monologue only speaks inside your own key presses, never in trade or general chat, and never more than one line every 6 seconds.

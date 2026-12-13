@@ -91,7 +91,7 @@ MonologueEngine.Data.Classes["MAGE"] = {
         "Allow me.",
         "Mana's full. Patience isn't.",
         "I'll make this brief.",
-        "I didn't spend years in Dalaran for nothing.",
+        "All those years of study, for this.",
         "Fascinating. Hold still a moment.",
         "Careful. I've been reading again.",
         "Let me get my sleeves out of the way.",

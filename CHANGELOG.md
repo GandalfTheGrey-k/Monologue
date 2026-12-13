@@ -2,6 +2,26 @@
 
 Every release of Monologue, newest first. Downloads are on the [Releases page](https://github.com/GandalfTheGrey-k/Monologue/releases).
 
+## [0.1.6.6] - 2026-12-13
+
+- **Greetings fit the hour.** Your accent no longer turns "Hello" into "Good day" after dark, and "Good day, ..." lines wait for daytime. Accent words and oaths that name a time of day are only used when it fits.
+- **No "Mark my words!" before a hello.** Oaths that back up a claim ("Mark my words!", "I swear it!", "Trust me!") aren't put in front of greetings any more.
+- **Lines fit your role in a group.** Healers no longer tell people to get behind them, tanks don't promise heals, and healers don't shout for a healer. Monologue works out whether you're tanking, healing or dealing damage (a tank stance or form, your group role, your character sheet, then your talents). In a group, tanks, healers and damage dealers each have their own lines when someone drops low, in a fight, at a kill and when they're hurt themselves. Set it yourself on My Voice (**Role in a group**) or with `/mono role`.
+- **You never talk to yourself by name.** With yourself targeted (healers do it all the time), a line meant for someone else could come out with your own name in it ("Stay with me, Fanci." said by Fanci). Those lines are now held back, and so is any line about a friend that would turn out to be you.
+- **Your race's own tongue.** A Dwarf greeting another Dwarf may do it in Dwarvish, and Tauren, Trolls, Night Elves, Gnomes, the Forsaken and the Skyborne the same in theirs. Your own race reads it; everyone else sees the game's garble. With someone of your race about, the odd aside in your tongue, the things you'd only say among your own ("Don't tell the elves, but their wine tastes like grape juice."). A stranger who speaks your tongue may get an answer in it. Lines in your tongue have no accent, since the accent is how you sound in Common. About 270 new lines.
+  - **Hearing other tongues:** any character may remark on a language they don't know ("Dwarvish. Sounds like someone's arguing over ale.", "Orcish. Close. Hands on weapons."). Not often, and not about the same tongue twice in a while.
+  - **Your choice:** My Voice > **Your tongue**: Off, With my own race (the default), or Sometimes in public too (also the odd aside and battle cry where others can see the garble). Same as `/mono tongue`, which also tells you which tongue you speak. Humans and Orcs only speak their faction's language, so for them it's just the remarks.
+- **Accents that fit the sentence.** Swaps that are a whole remark on their own (hello, thanks, yes, good job, watch out, I don't know, good morning...) now only happen where they stand alone: "Thanks!" becomes "Much obliged!", but "thanks for the help" stays as typed. No more "The spirits are silent what that means" or "no my thanks".
+  - **Fixed swaps that broke a sentence:** "my friends" no longer becomes "my the clan", "to the death" no longer "to the the grave", "in danger" no longer "in a threat", "hurry up" no longer "walk with purpose up", and no more doubled words ("starlit starlit night").
+  - **Names stay as written at the start of a sentence too:** "Thunder Bluff" and "Eldre'Thalas" no longer get a Troll accent.
+  - **"The Dwarves are welcome"**, not "The Dwarf are welcome": race names in greetings are plural when they mean the whole people.
+- **A plainer Dwarf voice, closer to the dwarves of the game.** Aye, lad and lass, ye and yer, me for my, wee, nae, dinnae and cannae, ale and Thunderbrew, "Och!" and "Fer Khaz Modan!". The heavy Scots words are gone (braw, ken, auld, frae, hame, tae), along with swaps that didn't fit ("home" turning into "hearth", "gold" into "bullion", "tired" into "knackered").
+- **Your race and class together.** A Dwarf paladin talks of the Silver Hand and the Hall of Mysteries, a Darkspear shaman of the loa and Sen'jin, a Forsaken mage of the Dalaran they studied in before they died, an Orc warlock of the Shadow Council's shame. 45 race and class pairs have their own fight, kill, low-health and idle lines, battle cries and homeland lines. About 600 new lines. Skyborne mages of the High Order and Windshaper shamans each sound like their own side.
+  - **Class lines that only fit one race are gone from the shared pools.** A Tauren paladin no longer shouts "For the Silver Hand!", an Orc shaman no longer prays to the Earth Mother, and a Troll mage no longer studied in Dalaran. Those lines now go to the races they belong to.
+  - **More lore in race lines:** Human, Night Elf, Orc, Tauren, Troll and Forsaken greetings and duel lines now mention their own places and people (the Lion's Pride, the Sentinels, the Valley of Honor, Bloodhoof Village, the Echo Isles).
+  - **Within the timeline:** Troll lines no longer name Bwonsamdi, who belongs to a later age. The spirits and the loa take his place.
+- **Fewer stuck line pools.** A pool whose last few lines didn't fit the moment could go quiet until the next reload. It now shuffles a fresh deck.
+
 ## [0.1.6.5] - 2026-12-07
 
 - **Lines fit where you are and when.** Monologue reads the time of day (morning, day, evening, night, by the server clock) and the place: the wilds, a cave or building, a town, a capital's streets, an inn, a dungeon. It also notices when you're mounted. `/mono context` shows what it sees.
@@ -167,6 +187,8 @@ First alpha release.
 - The character builder (My Voice): clans, hometowns, allegiances, professions, upbringing, traits, character anchors and dialect strength.
 - Party banter between Monologue users, score-aware rivals, duel banter and nemesis warnings.
 
+[0.1.6.6]: https://github.com/GandalfTheGrey-k/Monologue/releases/tag/v0.1.6.6
+[0.1.6.5]: https://github.com/GandalfTheGrey-k/Monologue/releases/tag/v0.1.6.5
 [0.1.6.4]: https://github.com/GandalfTheGrey-k/Monologue/releases/tag/v0.1.6.4
 [0.1.6.3]: https://github.com/GandalfTheGrey-k/Monologue/releases/tag/v0.1.6.3
 [0.1.6.2]: https://github.com/GandalfTheGrey-k/Monologue/releases/tag/v0.1.6.2

@@ -58,6 +58,16 @@ Greetings and battle cries are shaped by the **Racial Temperament** preset
 (three per race, set on My Voice). Write each temperament's pools so that two characters of the
 same race with different temperaments are easy to tell apart.
 
+Lines in a race's own tongue (`situations/Tongues.lua`) get no accent: the accent is how a
+character sounds in Common. Write them as that race talking among its own: home, family, what
+they really think of the other races. Only that race can read them, so they can be franker.
+
+Class pools must suit every race that can take the class, Undead Paladins and Dwarf
+Shamans included, so they name no homeland, leader, order or faith of one race. Lines that
+belong to a race and class together (a Dwarf paladin of the Silver Hand, a Tauren shaman and
+the Earth Mother, a Forsaken mage who studied in Dalaran) go in `situations/Callings.lua`. Keep
+them inside the canon timeline: Classic Azeroth and Forever's own additions only.
+
 ## Pool sizes
 
 | Pool | Minimum |

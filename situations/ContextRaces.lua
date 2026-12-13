@@ -509,7 +509,7 @@ Data.RaceContext = {
             "Fires will be lit in the Valley of Strength.",
             "Meat on the spit, a drum somewhere. Good.",
             "Rest soon. Hunt again tomorrow.",
-            "Good day. Earned the meal.",
+            "A good day. Earned the meal.",
         },
         Night = {
             "The camps were quiet at night. I don't miss that.",

@@ -1295,6 +1295,27 @@ function UI:CreateVoicePanel()
     v.moodNote = Note("|cff888888How your character feels today (also /mono mood). Some greetings, idle, kill and "
         .. "low-health lines take on the mood; Weary and Grim speak a little less, Cheerful a little more.|r")
 
+    v.roleLabel = CreateLabel(content, "Role in a group:")
+    v.roleDD = CreateDropdown(content, 230, {
+            { value = "AUTO", text = "Work it out for me" },
+            { value = "TANK", text = "Tank" },
+            { value = "HEALER", text = "Healer" },
+            { value = "DAMAGE", text = "Damage" },
+        },
+        function() return CurrentCV().role or "AUTO" end,
+        function(value) SetIdentity("role", value) end)
+    v.roleNote = Note("")
+
+    v.tongueLabel = CreateLabel(content, "Your tongue:")
+    v.tongueDD = CreateDropdown(content, 230, {
+            { value = "OFF", text = "Off" },
+            { value = "KIN", text = "With my own race" },
+            { value = "SOMETIMES", text = "Sometimes in public too" },
+        },
+        function() return CurrentCV().tongue or "KIN" end,
+        function(value) SetIdentity("tongue", value) end)
+    v.tongueNote = Note("")
+
     -- Cross-race stances
     v.hStance = Header("Cross-Race Stances")
     v.stanceHint = Note("|cff888888How you greet friendly players of each race: from warm or admiring, through playful or wary, to gruff or disdainful. A friend note like Duo still wins. Pick a race and a stance, then Add / Set.|r")
@@ -1465,7 +1486,7 @@ function UI:LayoutVoice()
     if v.stanceRace then v.stanceValue = cv.raceStances[v.stanceRace] or "DEFAULT" end
     for _, dropdown in ipairs({ v.persona, v.temper, v.stanceRaceDD, v.stanceDD,
         v.clanDD, v.homeDD, v.allegianceDD, v.professionDD, v.upbringingDD, v.traitDD, v.trait2DD, v.strengthDD,
-        v.tauntDD, v.nickDD }) do
+        v.tauntDD, v.nickDD, v.roleDD, v.tongueDD }) do
         dropdown:GenerateMenu()
     end
 
@@ -1585,6 +1606,21 @@ function UI:LayoutVoice()
     noteAt(v.strengthNote)
     at(v.moodLabel, 4, 5); at(v.moodDD, 130, 0); y = y + 30
     noteAt(v.moodNote)
+    at(v.roleLabel, 4, 5); at(v.roleDD, 130, 0); y = y + 30
+    local okRole, role, why = pcall(MonologueEngine.PlayerRole, MonologueEngine)
+    v.roleNote:SetText("|cff888888Only tanks say \"get behind me\", only healers promise heals, and in a group "
+        .. "your role has its own lines (also /mono role). "
+        .. (okRole and role and ("Right now: " .. tostring(role):lower() .. " (" .. tostring(why) .. ").") or "") .. "|r")
+    noteAt(v.roleNote)
+    at(v.tongueLabel, 4, 5); at(v.tongueDD, 130, 0); y = y + 30
+    local okTongue, tongue = pcall(MonologueEngine.MyTongue, MonologueEngine)
+    tongue = okTongue and tongue or nil
+    v.tongueNote:SetText("|cff888888" .. (tongue
+        and ("You speak " .. tongue.name .. ". Greetings to your own race and the odd aside go out in it; "
+            .. "only they can read it. Sometimes also says the odd aside and battle cry in public. ")
+        or "You only speak your faction's language, so nothing goes out in another tongue. ")
+        .. "You may remark on tongues you hear and don't know (also /mono tongue).|r")
+    noteAt(v.tongueNote)
 
     -- Cross-race stances
     at(v.hStance, 0); y = y + 22

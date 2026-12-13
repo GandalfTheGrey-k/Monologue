@@ -19,6 +19,9 @@ local Profiles = MonologueEngine.Data.Profiles
 Profiles["FanciLight"] = Profiles["FanciLight"] or {}
 local F = Profiles["FanciLight"]
 
+-- Fanci heals: no "get behind me" from them, and their group lines are a healer's
+F.Role = "HEALER"
+
 F.Buddies = F.Buddies or {}
 F.Buddies["Carl Nage"] = {
     Greet = {

@@ -2,7 +2,7 @@
 ## Title: Monologue |cff00ccff(v.1)|r
 ## Notes: Public RP & RP-PvP Engine with real-time dialect translation and reactive banter.
 ## Author: Monologue Framework
-## Version: 0.1.6.5
+## Version: 0.1.6.6
 ## Category: Roleplay
 ## SavedVariables: MonologueDB
 ## SavedVariablesPerCharacter: MonologueCharDB
@@ -40,6 +40,9 @@ situations\Taunts.lua
 situations\Context.lua
 situations\ContextRaces.lua
 situations\ContextClasses.lua
+situations\Roles.lua
+situations\Tongues.lua
+situations\Callings.lua
 situations\Stories.lua
 dungeons\Classic.lua
 dungeons\Forever.lua

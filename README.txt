@@ -1,4 +1,4 @@
-MONOLOGUE  -  version 0.1.6.5 (alpha)
+MONOLOGUE  -  version 0.1.6.6 (alpha)
 A roleplay voice addon for WoW Forever
 
 Your character talks on their own. They say a line when they pull with a big move (Charge,
@@ -29,6 +29,20 @@ UPDATING
        https://github.com/GandalfTheGrey-k/Monologue/releases/latest
 4. Extract it into AddOns as in INSTALLING, start the game, and type /mono version.
 
+
+NEW IN 0.1.6.6
+--------------
+- Your race and class together: 45 pairs have their own lines from the lore (a Dwarf
+  paladin of the Silver Hand, a Darkspear shaman and the loa, a Forsaken mage who studied
+  in Dalaran). Class lines that only fit one race are gone from the shared pools.
+- Your race's own tongue: greeting your own race may come out in Dwarvish, Darnassian,
+  Zandali and the rest. Only your race can read it. My Voice > Your tongue, or /mono tongue.
+- Lines fit your role in a group: healers no longer say "get behind me". My Voice > Role in
+  a group, or /mono role.
+- You never say your own name as if talking to someone else.
+- Accents fit the sentence: whole-remark swaps only where they stand alone, no broken
+  swaps or doubled words. A plainer Dwarf voice, closer to the dwarves of the game.
+- Greetings fit the hour, no "Mark my words!" before a hello, and fewer stuck line pools.
 
 NEW IN 0.1.6.5
 --------------

@@ -275,8 +275,15 @@ local DETAIL_FALLBACKS = {
 Bridge.STORY_TOKEN_DEFAULTS = {
     foe = "one of theirs", afoerace = "a stranger", foerace = "stranger", foeclass = "fighter",
     sub = "the road", numfoes = "a few", k = "none", d = "none", ally = "a friend",
-    allyby = "something big", rezzer = "a friend", hours = "hours",
+    allyby = "something big", rezzer = "a friend", hours = "hours", language = "that tongue",
     rescuer = "a friend", rescuee = "a friend", rescues = "a few",
+}
+
+-- Plural race names that aren't just name .. "s"
+Bridge.RACE_PLURALS = {
+    Dwarf = "Dwarves", ["Night Elf"] = "Night Elves", ["Blood Elf"] = "Blood Elves", ["High Elf"] = "High Elves",
+    ["Void Elf"] = "Void Elves", Tauren = "Tauren", Undead = "Undead", Draenei = "Draenei", Pandaren = "Pandaren",
+    Worgen = "Worgen", Skyborne = "Skyborne", Nightborne = "Nightborne", stranger = "strangers",
 }
 
 function Bridge:ProcessTokens(text, targetUnit)
@@ -298,14 +305,22 @@ function Bridge:ProcessTokens(text, targetUnit)
         return (hasTarget and self:GetRPName(targetUnit)) or "stranger"
     end)
 
-    -- Dynamic Replacement: {targetrace} (the target's race, e.g. "Night Elf")
-    text = ReplaceToken(text, "{targetrace}", function()
+    -- Dynamic Replacement: {targetrace} (the target's race, e.g. "Night Elf"). After "the" or
+    -- "all" it means the whole people, so it's plural ("The Dwarves are welcome", "like all
+    -- Gnomes"), except in "the {targetrace} folk". Elsewhere ("A Tauren, {target}.") singular.
+    if text:find("{targetrace}", 1, true) then
+        local single = "stranger"
         if hasTarget then
             local raceName = Clean(UnitRace(targetUnit))
-            if type(raceName) == "string" and raceName ~= "" then return raceName end
+            if type(raceName) == "string" and raceName ~= "" then single = raceName end
         end
-        return "stranger"
-    end)
+        local plural = Bridge.RACE_PLURALS[single] or (single:find("s$") and single or single .. "s")
+        single, plural = single:gsub("%%", "%%%%"), plural:gsub("%%", "%%%%")
+        text = text:gsub("(%f[%a][Tt][Hh][Ee]%s+){targetrace}(%s+[Ff][Oo][Ll][Kk])", "%1" .. single .. "%2")
+        text = text:gsub("(%f[%a][Tt][Hh][Ee]%s+){targetrace}", "%1" .. plural)
+        text = text:gsub("(%f[%a][Aa][Ll][Ll]%s+){targetrace}", "%1" .. plural)
+        text = text:gsub("{targetrace}", single)
+    end
 
     -- Situation tokens (set by the engine while a situation line is spoken)
     local sit = MonologueEngine and MonologueEngine.State and MonologueEngine.State.SituationTokens

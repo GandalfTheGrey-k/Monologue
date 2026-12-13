@@ -86,7 +86,7 @@ Data.ClassContext = {
         },
         Wilds = {
             "The Light walks every road.",
-            "The Silver Hand rode roads like this, once.",
+            "Somebody on this road needs a shield.",
             "Plenty of evil hides in empty country.",
         },
         Town = {

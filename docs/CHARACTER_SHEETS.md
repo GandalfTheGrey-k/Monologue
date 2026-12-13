@@ -45,6 +45,8 @@ MonologueEngine.Data.Profiles["Thrain"].ProfileLines = {
 }
 ```
 
+A sheet can also say the character's role in a group: `MonologueEngine.Data.Profiles["Thrain"].Role = "TANK"` (or `"HEALER"`, `"DAMAGE"`). A role set on My Voice, a tank stance or form, or a role picked in the group finder comes first.
+
 The key is the character's name as shown in game. Spaces, hyphens and capitals don't matter, so `"CarlNage"` matches "Carl Nage". Use `"Name-Realm"` to tie a sheet to one realm.
 
 ### What a sheet can hold

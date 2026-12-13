@@ -19,10 +19,9 @@ MonologueEngine.Data.Races["Scourge"] = {
             ["thanks"] = { "how kind", "my thanks", "you're too generous" },
             ["friend"] = { "companion", "comrade", "fellow unliving" },
             ["friends"] = { "companions", "comrades", "fellow unliving" },
-            ["alive"] = { "still among the living", "yet breathing", "clinging to life" },
+            ["alive"] = { "breathing", "alive" },
             ["dead"] = { "departed", "deceased", "at rest" },
             ["die"] = { "perish", "expire", "succumb" },
-            ["death"] = { "the end", "oblivion", "the grave" },
             ["afraid"] = { "fearful", "trembling", "unsettled" },
             ["fear"] = { "dread", "terror", "unease" },
         },
@@ -78,7 +77,7 @@ MonologueEngine.Data.Races["Scourge"] = {
         Ally = {
             "One of the few I don't mind, {target}.",
             "Still standing beside me. How rare.",
-            "Shall we go ruin someone's day together?",
+            "Shall we go ruin a Scarlet's day together?",
             "A comrade. I'd almost forgotten the word.",
             "You watch my back. I'll watch everything else.",
             "You again, {target}. Good. I trust you.",
@@ -115,7 +114,7 @@ MonologueEngine.Data.Races["Scourge"] = {
         "Hah. I've had worse, {target}. I've had death.",
         "Well done, {target}. I'll add it to my list of grievances.",
         "You win, {target}. Enjoy it while you still have a pulse.",
-        "Fine. Fine, {target}. Again, when you've rested.",
+        "Fine, {target}. The apothecaries can stitch me up again.",
     },
     PvPLines = {
         FirstClash = {

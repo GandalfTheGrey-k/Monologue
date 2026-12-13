@@ -90,6 +90,9 @@ Where and how often your character speaks in `/s`.
 | **Taunting something off a friend** | When your taunt ability takes a creature off someone in your group, you sometimes name them as you do it. When a groupmate takes a creature off you, you may thank them (said on your next key press). |
 | **Where and when** | Lines fit the moment. Monologue reads the time of day from the server clock (morning, day, evening, night) and where you are: the wilds, a cave or building, a town such as Booty Bay or Goldshire, a capital's streets, an inn, a dungeon. Out in the wilds it knows the land too: forest, desert, snow, swamp, jungle, plains, mountains, scorched or blighted country. It also notices when you're mounted, and when you're in your race's homeland. Your race and class have their own lines for each moment, so a Gnome Rogue and a Tauren Druid in the same inn don't sound alike. Say Something, idle chatter, greetings and friendly ribbing sometimes talk about it ("Long shadows. Watch your step.", "Somebody's singing. Badly."). A line that only fits somewhere else is held back: no "stars are out" in a dungeon, no "Morning" at dusk, no inn talk on city streets, no "Sit by the fire" with no fire about. `/mono context` shows what Monologue thinks the moment is. |
 | **Greetings remember** | Monologue remembers when you last greeted each player (90 days, 400 names). A hello can be "Back so soon?" a few hours later, "Haven't seen you in days" after a few days, or "It's been an age" after a month. Strangers may hear "Don't think we've met" (after the first two weeks, once it knows who you've met). Pressing Greet mid-fight gives a quick nod. |
+| **Your role** | In a group your lines fit what you do. A healer says "Stay with me, Tara." when someone drops low, a tank says "Get behind me", and a damage dealer calls for the healer. Healers never tell people to get behind them, and tanks never promise heals. Monologue works it out from a tank stance or form, your group role, your character sheet or your talents, or you can set it on My Voice. |
+| **Your race and class** | Some race and class pairs have lines of their own on top of the class's: a Dwarf paladin of the Silver Hand, a Darkspear shaman and the loa, a Night Elf druid and Moonglade, a Forsaken priest of the Shadow. They come up in fights, at kills, when you're hurt, in idle chatter, in your homeland and now and then as a battle cry. |
+| **Your race's tongue** | Greeting someone of your own race, your character may do it in your race's language (Dwarvish, Gnomish, Darnassian, Gutterspeak, Taurahe, Zandali). With your own kind about, the odd aside goes out in it too. Your own race reads it; everyone else sees garble. A stranger who speaks your tongue may get an answer in it, and hearing a language you don't know may bring a remark. Humans and Orcs only know their faction's language. |
 | **Dungeon lore** | Zoning into a Classic dungeon, your character may say a bit of its history, the kind of thing the quest givers and tavern talk would have told them: who's down there and why. Most often on your first couple of runs. Alliance and Horde characters know some of it differently. |
 | **Dungeon talk** | When someone in your group says a line about the dungeon, another Monologue user may answer it (many lines have answers written for them), and the first may have the last word. Only one person remarks on the dungeon at a time; the others wait a minute. |
 | **Aggro slips** | Pull something off the tank and you may apologise. As the tank, lose one to a groupmate and you may grumble. If your taunt doesn't take, you may say so. Each is said on your next key press. |
@@ -128,6 +131,12 @@ Everything here is saved **per character** and sits on top of your race and clas
 
 **Mood today**
 Grim, Weary, Cheerful or Fierce (or Normal). A share of your greetings, idle chatter, kill lines and low-health lines take on the mood, and Weary or Grim characters speak a little less, Cheerful ones a little more. Same as `/mono mood`.
+
+**Role in a group**
+Auto (default), Tank, Healer or Damage. Auto works it out from a tank stance or form, your group role, your character sheet, then your talents. The note beside it shows what Monologue thinks right now. Same as `/mono role`.
+
+**Your tongue**
+Off, With my own race (default) or Sometimes in public too. Which lines go out in your race's own language. Sometimes also says the odd aside and battle cry in it where anyone can hear the garble. The note beside it says which tongue you speak. Same as `/mono tongue`.
 
 **Cross-Race Stances**
 Pick a race and a stance (warm, admiring, playful, wary, gruff, disdainful) to set how you greet friendly players of that race.
@@ -219,6 +228,7 @@ All commands start with `/mono` (`/mono help` lists them in game).
 | `/mono` | Open the settings window |
 | `/mono lines` · `/mono voice` · `/mono abilities` | Open the Voice Lines, My Voice or Abilities tab |
 | `/mono quirks` | List your quirks (and open the Abilities tab) |
+| `/mono role <auto\|tank\|healer\|damage>` | Your role in a group. With nothing after it, shows the role and why |
 | `/mono roster` | Open Rivals & Friends |
 | `/mono toggle` | Turn Monologue on or off |
 | `/mono safemode` | Strict Safe-Mode on/off |
@@ -228,6 +238,7 @@ All commands start with `/mono` (`/mono help` lists them in game).
 | `/mono say` | Say something that fits the moment (also a button and a keybind) |
 | `/mono taunt` | Taunt your target now: an enemy player, a boss, a creature, or (in good fun) someone on your own side |
 | `/mono taunts <off\|civil\|rough\|savage>` | How mean you are to the other faction |
+| `/mono tongue <off\|kin\|sometimes>` | Speaking your race's own tongue. With nothing after it, says which tongue you speak |
 | `/mono chargetaunt <on\|off>` | Always taunt when you Charge or Intercept an enemy player |
 | `/mono dungeon` | The dungeon you're in, whether it has its own lines, and your runs there |
 | `/mono story [title]` | Tell a story, a journey one or one of yours by title (again for each next line) |

@@ -13,6 +13,7 @@
                       evening   "Evening, ..." at the start            Evening or Night
                       nightsky  "stars are out", "moon's bright"       Evening or Night, outdoors
                       morning   "Morning, ..." at the start            Morning
+                      daytime   "Good day, ..." at the start           Morning or Day
                       sky       "smell the rain", "good weather"       outdoors
                       outhere   "out here"                             the wilds, a town, a cave
                       inhere    "in here"                              indoors or an inn
@@ -21,6 +22,8 @@
                       innaway   "who's at the inn", "a warm inn"       anywhere but an inn
                     Patterns are Lua patterns over the lowercased line. Stories, dungeon,
                     boss and zone lines are left alone (they were written for where they're said).
+                    Dialect variants and oaths are checked too: a Human's "hello" isn't
+                    swapped to "good day" at night (Monologue_Translator.lua).
       TownSubzones  towns that aren't capitals: Booty Bay, Gadgetzan, Goldshire... Resting in
                     one counts as an inn only indoors or in a subzone named "... Inn"/"Tavern".
       InnSubzones   capital inns by subzone (also any subzone with "Inn" or "Tavern" in it)
@@ -42,6 +45,7 @@ Data.MomentWords = {
     nightsky = { "stars are out", "stars out", "the stars look", "look at those stars", "moon's out",
         "moon is out", "moon's bright", "moon is bright", "moonlight's enough" },
     morning = { "^morning", "^good morning", "^mornin'", "morning dew", "morning's work" },
+    daytime = { "^good day$", "^good day[,!%.]", "good day to you", "^g'day" },
     sky = { "smell the rain", "smells like rain", "rain's coming", "rain by dusk", "rain again",
         "good weather", "no walls out here", "just sky", "the sky's restless", "sky's turning", "sun's high", "morning dew" },
     outhere = { "%f[%a]out here%f[%A]" },

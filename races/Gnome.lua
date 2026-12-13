@@ -39,7 +39,7 @@ MonologueEngine.Data.Races["Gnome"] = {
             ["good morning"] = { "a bright start to the day", "good morning, esteemed colleague" },
             ["i don't know"] = { "data insufficient", "I have no hypothesis", "further study needed" },
             ["help me"] = { "lend a hand, colleague", "I require assistance" },
-            ["what is that"] = { "what is that contraption", "fascinating, what is that" },
+            ["what is that"] = { "what in the world is that", "fascinating, what is that" },
             ["come on"] = { "chop chop", "step on the gears" },
             ["it's broken"] = { "it's malfunctioning", "it's gone haywire" },
         },
