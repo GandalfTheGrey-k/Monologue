@@ -68,6 +68,18 @@ belong to a race and class together (a Dwarf paladin of the Silver Hand, a Taure
 the Earth Mother, a Forsaken mage who studied in Dalaran) go in `situations/Callings.lua`. Keep
 them inside the canon timeline: Classic Azeroth and Forever's own additions only.
 
+Boss taunts that know who you are go in `dungeons/BossLore.lua`: for each boss, lines anyone
+can say, and lines for a faction, race or class with a real tie to that boss (a Dwarf at
+Thaurissan, a Troll at Hakkar, a Night Elf at Eranikus). Name only what the player would
+know from the game: the boss's story, its place and its people. The shared race and class
+taunts there name `{boss}` and must fit any boss.
+
+Greet and Say something lines for bosses go in `dungeons/BossTalk.lua` (Greet speaks to the
+boss, Say is a remark for the room). The world's leaders go in `situations/Leaders.lua`, with
+`Own` lines for their own faction, `Other` for the other side, and `Any` for neutral figures.
+A Taunt at your own leader is loyal ribbing, never treason. Keep to the Classic era: Bolvar
+rules as regent for the boy king Anduin, and the missing king goes unnamed.
+
 ## Pool sizes
 
 | Pool | Minimum |

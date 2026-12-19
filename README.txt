@@ -1,4 +1,4 @@
-MONOLOGUE  -  version 0.1.6.6 (alpha)
+MONOLOGUE  -  version 0.1.6.7 (alpha)
 A roleplay voice addon for WoW Forever
 
 Your character talks on their own. They say a line when they pull with a big move (Charge,
@@ -29,6 +29,16 @@ UPDATING
        https://github.com/GandalfTheGrey-k/Monologue/releases/latest
 4. Extract it into AddOns as in INSTALLING, start the game, and type /mono version.
 
+
+NEW IN 0.1.6.7
+--------------
+- Taunt a boss mid-scene: in dungeons and raids, while a boss talks before its fight, the
+  Taunt button answers it with lines from its lore and your race, class and faction.
+  Every boss in every dungeon and raid has its own taunts.
+- Greet and Say Something work on bosses too: greet a boss or remark on it to your group.
+- The world's leaders: Bolvar, Magni, Tyrande, Jaina, Thrall, Vol'jin, Cairne, Sylvanas,
+  Tirion and more answer to Greet, Say Something and Taunt. Your own leader gets respect
+  (and loyal ribbing), the other side's gets the cold shoulder.
 
 NEW IN 0.1.6.6
 --------------
@@ -99,6 +109,10 @@ NEW IN 0.1.6
   dungeons. Entering, fights, named bosses, the last boss, leaving early; by faction,
   race and class. Your runs are remembered. /mono dungeon shows what fired.
 - Taunt bosses and creatures with the Taunt button, keybind or /mono taunt.
+- Taunt a boss mid-scene: in dungeons and raids, while a boss talks before its fight,
+  the Taunt button answers it with lines from its lore and your race, class and faction.
+- Greet, Say something and Taunt all work on bosses and on the world's leaders (Bolvar,
+  Magni, Tyrande, Thrall, Sylvanas, Cairne and more): pick how you deal with each one.
   Taunt when I charge (My Voice > Enemy Faction): every Charge at an enemy player.
 - More about what you're fighting: 20 more kinds of foe, foe pull and kill lines.
 - Stories: a journal of your adventures, told as 5-7 line stories at a campfire or

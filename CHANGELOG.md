@@ -2,6 +2,17 @@
 
 Every release of Monologue, newest first. Downloads are on the [Releases page](https://github.com/GandalfTheGrey-k/Monologue/releases).
 
+## [0.1.6.7] - 2026-12-18
+
+- **Taunt a boss mid-scene.** In dungeons and raids, while a boss talks before its fight (VanCleef on his ship, Rend on his drake, Majordomo calling up Ragnaros, Nefarius on his balcony), the Taunt button answers it, whoever you have targeted. The line comes from the boss's lore and from who you are: a Dwarf has words for Thaurissan, a Troll for Hakkar, a Night Elf for Eranikus, an Orc for Rend, a Forsaken for Kel'Thuzad. Targeting a boss before the pull works too.
+  - **Every boss has its own lines:** all of them, in every Classic and Forever dungeon and every raid from Molten Core to Naxxramas, from Cookie and Sneed to Patchwerk and Sapphiron. About 1,200 new lines.
+  - **In the fight too:** these lines now mix into the Taunt button's boss taunts, and raid bosses are recognised for the first time.
+  - **Your own voice:** every race and class also has its own taunts for any boss, mixed in with the boss's.
+- **Greet and talk to bosses.** Greet and Say Something work on bosses too, not just Taunt: target one (or press while it talks before its fight) and greet it or remark on it to your group, from its lore. Every boss has its own lines. About 1,700 new lines.
+- **The world's leaders.** Target Bolvar, Anduin, Lady Prestor, Magni, Mekkatorque, Tyrande, Fandral, Jaina, Thrall, Vol'jin, Cairne, Baine, Magatha, Hamuul, Sylvanas, Varimathras, Eitrigg, Tirion Fordring, Baron Revilgaz or Gazlowe and press Greet, Say Something or Taunt.
+  - **Your own side or theirs:** your own leader gets respect, and a Taunt at them is loyal ribbing ("Warchief, your armor's getting a bit tight around the middle."). The other side's leader gets a cold greeting and real insults.
+  - **Who you are:** a Gnome thanks Magni for taking in Gnomeregan's people, a Forsaken bows to the Dark Lady who freed them, a Human reminds Thrall of Durnholde, a Paladin tells Eitrigg that Tirion still speaks of him. About 580 new lines.
+
 ## [0.1.6.6] - 2026-12-13
 
 - **Greetings fit the hour.** Your accent no longer turns "Hello" into "Good day" after dark, and "Good day, ..." lines wait for daytime. Accent words and oaths that name a time of day are only used when it fits.

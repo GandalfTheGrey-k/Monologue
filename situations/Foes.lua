@@ -4,7 +4,8 @@
       * Situation pools for the newer kinds of foe (pull lines), beside situations/Situations.lua
       * FoeLines[kind] = { Kill = {...}, Taunt = {...} }: a line after you kill one, and taunts for
         the Taunt button, keybind and /mono taunt when your target is a creature
-      * Boss taunts: DungeonShared.BossTaunt ({boss}) and Taunt lists on the headline bosses
+      * Boss taunts: DungeonShared.BossTaunt ({boss}) and Taunt lists on the headline bosses.
+        Taunts for a boss and who you are (race, class, faction), raids too: dungeons/BossLore.lua
 
     Kinds come from the creature's name (Defias, Murloc, Twilight...), its beast family (Spider,
     Boar...) or its type (Undead, Demon...): see SITUATION_NAME_KEYS in Monologue_Core.lua.

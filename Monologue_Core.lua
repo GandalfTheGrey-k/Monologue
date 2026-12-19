@@ -85,12 +85,12 @@ local Tune = {}
 
 -- Key Bindings > AddOns > Monologue (bindings are defined in Bindings.xml)
 BINDING_HEADER_MONOLOGUE = "Monologue"
-BINDING_NAME_MONOLOGUE_GREET = "Greet target (or say the waiting greeting)"
+BINDING_NAME_MONOLOGUE_GREET = "Greet target: a player, a boss or a leader (or say the waiting greeting)"
 BINDING_NAME_MONOLOGUE_TOGGLE_IC = "Toggle in character / out of character"
 BINDING_NAME_MONOLOGUE_BATTLECRY = "Battle cry"
-BINDING_NAME_MONOLOGUE_TAUNT = "Taunt your target (enemy player, friend, boss or creature)"
+BINDING_NAME_MONOLOGUE_TAUNT = "Taunt your target (enemy player, friend, boss, leader or creature, or a boss mid-scene)"
 BINDING_NAME_MONOLOGUE_STORY = "Tell a story (press again for the next line)"
-BINDING_NAME_MONOLOGUE_SAY = "Say something (a line that fits the moment)"
+BINDING_NAME_MONOLOGUE_SAY = "Say something (a line that fits the moment, or about the boss or leader you target)"
 
 local frame = CreateFrame("Frame", "MonologueCoreFrame")
 Engine.Frame = frame
@@ -302,7 +302,7 @@ end
 -- /mono bug report.
 ---------------------------------------------------------------------------
 
-Engine.VERSION = "0.1.6.6"
+Engine.VERSION = "0.1.6.7"
 Tune.DIAG_MAX = 20
 Tune.MAX_ERRORS = 3
 Engine.DiagnosticLog = {}
@@ -5537,9 +5537,14 @@ function Engine:GreetNow()
     if self:HasPendingLine() then
         return self:FlushPendingSpeech("slash")
     end
+    -- A boss (targeted, or in its scene) or one of the world's leaders
+    if not (UnitExists("target") and UnitIsPlayer("target")) then
+        local fig = self:FigureAt()
+        if fig then return self:AddressFigure("Greet", true, fig) end
+    end
     if not UnitExists("target") or not UnitIsPlayer("target") or UnitIsUnit("target", "player")
         or not UnitIsFriend("player", "target") then
-        Print("Target a friendly player to greet them.")
+        Print("Target a friendly player, a boss or a leader to greet them.")
         return false
     end
     local who = Clean(UnitGUID("target")) or UnitNameAndRealm("target")
@@ -8567,6 +8572,13 @@ function Engine:TauntNow(hardware, quiet, gap)
     if not MonologueDB or not MonologueCharDB then return false end
     if hardware == nil and not quiet then hardware = true end
     if not IsHostilePlayer("target") then
+        -- A boss mid-scene in a dungeon or raid: answer it, whoever you have targeted
+        if not quiet and self:SceneBoss() then return self:TauntBossScene(hardware) end
+        -- One of the world's leaders (situations/Leaders.lua): yours or the other side's
+        if not quiet and UnitExists("target") and not UnitIsPlayer("target")
+            and self:LeaderFor(Clean(UnitName("target"))) then
+            return self:AddressFigure("Taunt", hardware)
+        end
         -- Your own side (or a duel opponent): good-natured ribbing, button / keybind / slash only
         if not quiet and UnitExists("target") and UnitIsPlayer("target") and not UnitIsUnit("target", "player")
             and not IsOpposingFaction("target") then
@@ -8801,7 +8813,16 @@ function Engine:TauntCreature(hardware)
     if now - (self.State.TauntedAt or -math.huge) < Tune.TAUNT_BUTTON_GAP then return true end
     local deckKey, pool, tokens
     local bossName, boss = self:DungeonBossAt("target")
-    if bossName then
+    -- A boss with lore (dungeons/BossLore.lua, raids too): lines for it and for who you are
+    local loreKey, loreName = self:LoreInstance(), nil
+    if loreKey then loreName = self:LoreBossFor(Clean(UnitName("target"))) end
+    if loreName and (not bossName or math.random() < Tune.BOSS_LORE_FIGHT_SHARE) then
+        deckKey, pool = self:BossLorePool(loreKey, loreName)
+        if pool then tokens = { boss = loreName, mob = loreName, dungeon = loreKey } end
+    end
+    if pool then
+        -- chosen above
+    elseif bossName then
         tokens = { boss = bossName, mob = bossName, dungeon = (self:CurrentDungeon()) }
         if type(boss) == "table" and UsablePool(boss.Taunt) and math.random() < 0.6 then
             deckKey, pool = "BossTaunt_" .. bossName, boss.Taunt
@@ -8832,6 +8853,309 @@ function Engine:TauntCreature(hardware)
     self.State.ExplicitLine = nil
     ok = okSpeak and ok
     if ok then self.State.TauntedAt = now end
+    return ok
+end
+
+---------------------------------------------------------------------------
+-- Boss scenes (dungeons/BossLore.lua): a boss talking before its fight in a dungeon or raid.
+-- While the scene lasts, the Taunt button answers it with lines from the boss's lore and
+-- your race, class and faction, whoever you have targeted (an enemy player still comes first).
+---------------------------------------------------------------------------
+Tune.BOSS_SCENE_WINDOW = 60          -- seconds a boss's last line keeps the scene going
+Tune.BOSS_LORE_FIGHT_SHARE = 0.6     -- in the fight itself, how often lore beats the boss's plain taunts
+Tune.BOSS_LORE_WEIGHTS = { any = 25, faction = 15, race = 30, class = 30, sharedRace = 15, sharedClass = 15, plain = 10 }
+
+-- key, data for the dungeon or raid you're in when it has boss lore, else nil
+function Engine:LoreInstance()
+    local lore = self.Data.BossLore
+    if type(lore) ~= "table" then return nil end
+    local _, instanceType = IsInInstance()
+    instanceType = Clean(instanceType)
+    if instanceType ~= "party" and instanceType ~= "raid" and instanceType ~= "scenario" then return nil end
+    local index = self.State.BossLoreIndex
+    if not index or index.source ~= lore then
+        index = { source = lore, names = {} }
+        for key, entry in pairs(lore) do
+            local k = self:DungeonNameKey(key)
+            if k then index.names[k] = key end
+            for _, alias in ipairs(type(entry) == "table" and type(entry.aliases) == "table" and entry.aliases or {}) do
+                local a = self:DungeonNameKey(alias)
+                if a then index.names[a] = key end
+            end
+        end
+        self.State.BossLoreIndex = index
+    end
+    local names = { GetInstanceInfo and Clean((GetInstanceInfo())) or nil, Clean(GetRealZoneText()) }
+    for _, name in ipairs(names) do
+        local k = type(name) == "string" and self:DungeonNameKey(name)
+        local key = k and index.names[k]
+        if key then return key, lore[key] end
+    end
+    return nil
+end
+
+-- The boss a name belongs to in this instance: the boss itself, or one of its speakers
+-- (Majordomo Executus speaks for Ragnaros). Returns bossName, entry or nil.
+function Engine:LoreBossFor(name, key)
+    if type(name) ~= "string" or name == "" then return nil end
+    local data
+    if key then data = self.Data.BossLore and self.Data.BossLore[key] else key, data = self:LoreInstance() end
+    local bosses = type(data) == "table" and data.Bosses
+    if type(bosses) ~= "table" then return nil end
+    local lower = name:lower()
+    for bossName, entry in pairs(bosses) do
+        if bossName:lower() == lower then return bossName, entry end
+        for _, speaker in ipairs(type(entry) == "table" and type(entry.speakers) == "table" and entry.speakers or {}) do
+            if speaker:lower() == lower then return bossName, entry end
+        end
+    end
+    return nil
+end
+
+-- CHAT_MSG_MONSTER_YELL / _SAY: a boss (or its speaker) of this instance is talking
+function Engine:NoteBossScene(npcName)
+    npcName = Clean(npcName)
+    if type(npcName) ~= "string" or self.State.InEncounter then return end
+    local key = self:LoreInstance()
+    if not key then return end
+    local boss = self:LoreBossFor(npcName, key)
+    if not boss then return end
+    local beaten = self.State.BossesBeaten
+    if type(beaten) == "table" and beaten.key == key and beaten[boss] then return end
+    self.State.BossScene = { boss = boss, key = key, at = GetTime() }
+    self:Debug("boss scene: " .. boss .. " (" .. npcName .. " spoke)")
+end
+
+-- ENCOUNTER_END with a win: that boss's last words (or a speaker's) start no new scene this
+-- visit. encounterName is the boss's name, or one of its speakers'.
+function Engine:NoteBossBeaten(encounterName)
+    local key = self:LoreInstance()
+    local boss = key and self:LoreBossFor(encounterName, key)
+    if not boss then return end
+    local beaten = self.State.BossesBeaten
+    if type(beaten) ~= "table" or beaten.key ~= key then
+        beaten = { key = key }
+        self.State.BossesBeaten = beaten
+    end
+    beaten[boss] = true
+end
+
+-- The boss whose scene is playing now: bossName, instanceKey or nil. A boss that spoke in the
+-- last minute, or (out of combat) a boss or speaker you have targeted before its fight.
+function Engine:SceneBoss()
+    if self.State.InEncounter then return nil end
+    local key = self:LoreInstance()
+    if not key then
+        self.State.BossScene = nil
+        return nil
+    end
+    local scene = self.State.BossScene
+    if type(scene) == "table" then
+        if scene.key == key and GetTime() - (scene.at or 0) < Tune.BOSS_SCENE_WINDOW then return scene.boss, key end
+        self.State.BossScene = nil
+    end
+    if UnitExists("target") and not UnitIsPlayer("target") and not UnitIsDead("target")
+        and not UnitAffectingCombat("player") then
+        local boss = self:LoreBossFor(Clean(UnitName("target")), key)
+        if boss then return boss, key end
+    end
+    return nil
+end
+
+-- One pool of lines for this boss and who you are. Returns deckKey, pool or nil.
+function Engine:BossLorePool(key, bossName)
+    local data = self.Data.BossLore and self.Data.BossLore[key]
+    local entry = type(data) == "table" and type(data.Bosses) == "table" and data.Bosses[bossName]
+    entry = type(entry) == "table" and entry or {}
+    local shared = type(self.Data.BossLoreShared) == "table" and self.Data.BossLoreShared or {}
+    local race = self.ActiveContext and self.ActiveContext.race
+    local _, class = UnitClass("player")
+    class = Clean(class)
+    local faction = Clean(UnitFactionGroup("player"))
+    local w = Tune.BOSS_LORE_WEIGHTS
+    local options, total = {}, 0
+    local function option(weight, deck, pool)
+        if UsablePool(pool) then
+            options[#options + 1] = { w = weight, deck = deck, pool = pool }
+            total = total + weight
+        end
+    end
+    local function sub(t, k) return type(t) == "table" and k and t[k] or nil end
+    local base = "BossLore_" .. bossName .. "_"
+    option(w.any, base .. "Any", entry.Any)
+    if faction == "Alliance" or faction == "Horde" then option(w.faction, base .. faction, entry[faction]) end
+    option(w.race, base .. tostring(race), sub(entry.Races, race))
+    option(w.class, base .. tostring(class), sub(entry.Classes, class))
+    option(w.sharedRace, "BossLoreShared_" .. tostring(race), sub(shared.Races, race))
+    option(w.sharedClass, "BossLoreShared_" .. tostring(class), sub(shared.Classes, class))
+    -- The boss's plain taunts (situations/Foes.lua) still turn up now and then
+    local _, dungeon = self:CurrentDungeon()
+    local plain = dungeon and sub(dungeon.Bosses, bossName)
+    option(w.plain, "BossTaunt_" .. bossName, type(plain) == "table" and plain.Taunt or nil)
+    if total <= 0 then
+        option(1, "DungeonShared_BossTaunt", self.Data.DungeonShared and self.Data.DungeonShared.BossTaunt)
+        if total <= 0 then return nil end
+    end
+    local roll = math.random() * total
+    for _, o in ipairs(options) do
+        roll = roll - o.w
+        if roll <= 0 then return o.deck, o.pool end
+    end
+    return options[#options].deck, options[#options].pool
+end
+
+-- Taunt button / keybind / /mono taunt during a boss's scene
+function Engine:TauntBossScene(hardware)
+    local bossName, key = self:SceneBoss()
+    if not bossName then return false end
+    local now = GetTime()
+    if now - (self.State.TauntedAt or -math.huge) < Tune.TAUNT_BUTTON_GAP then return true end
+    local deckKey, pool = self:BossLorePool(key, bossName)
+    if not pool then return false end
+    local line = self:GetShuffledLine(deckKey, pool)
+    if not line then return false end
+    self.Cooldowns.GlobalBreath = 0
+    self.State.ExplicitLine = true
+    self.State.SituationTokens = { boss = bossName, mob = bossName, dungeon = key }
+    local okSpeak, ok = pcall(self.Speak, self, line, "SAY", nil, { key = "Taunt_Manual", duration = 2 }, nil, hardware)
+    self.State.SituationTokens = nil
+    self.State.ExplicitLine = nil
+    ok = okSpeak and ok
+    if ok then
+        self.State.TauntedAt = now
+        self:Debug("scene taunt at " .. bossName .. " (" .. tostring(deckKey) .. ")")
+    end
+    return ok
+end
+
+---------------------------------------------------------------------------
+-- Figures: bosses (dungeons/BossLore.lua) and the world's leaders (situations/Leaders.lua).
+-- Greet, Say something and Taunt each have lines for them, mixed with lines for who you are.
+-- A boss's Greet / Say pools sit beside its taunt lines; a leader's pools split into Own
+-- (their own faction speaking), Other (the other side) and Any (neutral figures, or anyone).
+---------------------------------------------------------------------------
+Tune.FIGURE_WEIGHTS = { any = 25, side = 30, faction = 15, race = 30, class = 30 }
+Tune.FIGURE_GAP = 8                  -- seconds before the same button speaks to a figure again
+
+-- The leader a name belongs to: leaderName, entry or nil (any of its names, any case)
+function Engine:LeaderFor(name)
+    local leaders = self.Data.Leaders
+    if type(name) ~= "string" or name == "" or type(leaders) ~= "table" then return nil end
+    local index = self.State.LeaderIndex
+    if not index or index.source ~= leaders then
+        index = { source = leaders, names = {} }
+        for leaderName, entry in pairs(leaders) do
+            index.names[leaderName:lower()] = leaderName
+            for _, n in ipairs(type(entry) == "table" and type(entry.names) == "table" and entry.names or {}) do
+                index.names[n:lower()] = leaderName
+            end
+        end
+        self.State.LeaderIndex = index
+    end
+    local leaderName = index.names[name:lower()]
+    if leaderName then return leaderName, leaders[leaderName] end
+    return nil
+end
+
+-- The figure you're dealing with: a leader you've targeted, a boss you've targeted in its
+-- dungeon or raid, or the boss whose scene is playing. Returns a table or nil.
+function Engine:FigureAt()
+    local targetName = UnitExists("target") and not UnitIsPlayer("target") and not UnitIsDead("target")
+        and Clean(UnitName("target")) or nil
+    if targetName then
+        local leaderName, leader = self:LeaderFor(targetName)
+        if leaderName then return { kind = "leader", name = leaderName, entry = leader } end
+    end
+    local key = self:LoreInstance()
+    if key then
+        local bossName, entry
+        if targetName then bossName, entry = self:LoreBossFor(targetName, key) end
+        if not bossName then
+            bossName = self:SceneBoss()
+            if bossName then bossName, entry = self:LoreBossFor(bossName, key) end
+        end
+        if bossName then return { kind = "boss", name = bossName, entry = entry, key = key } end
+    end
+    return nil
+end
+
+-- One pool for this figure, the button (Greet, Say, Taunt) and who you are: deckKey, pool or nil
+function Engine:FigurePool(fig, mode)
+    if type(fig) ~= "table" then return nil end
+    if fig.kind == "boss" and mode == "Taunt" then return self:BossLorePool(fig.key, fig.name) end
+    local entry = type(fig.entry) == "table" and fig.entry[mode]
+    entry = type(entry) == "table" and entry or {}
+    local race = self.ActiveContext and self.ActiveContext.race
+    local _, class = UnitClass("player")
+    class = Clean(class)
+    local faction = Clean(UnitFactionGroup("player"))
+    local w = Tune.FIGURE_WEIGHTS
+    local options, total = {}, 0
+    local function option(weight, deck, pool)
+        if UsablePool(pool) then
+            options[#options + 1] = { w = weight, deck = deck, pool = pool }
+            total = total + weight
+        end
+    end
+    local function sub(t, k) return type(t) == "table" and k and t[k] or nil end
+    local base = "Figure_" .. fig.name .. "_" .. mode .. "_"
+    option(w.any, base .. "Any", entry.Any)
+    local side = type(fig.entry) == "table" and fig.entry.faction
+    if fig.kind == "leader" and (side == "Alliance" or side == "Horde") then
+        if faction == side then option(w.side, base .. "Own", entry.Own)
+        else option(w.side, base .. "Other", entry.Other) end
+    end
+    if faction == "Alliance" or faction == "Horde" then option(w.faction, base .. faction, entry[faction]) end
+    option(w.race, base .. tostring(race), sub(entry.Races, race))
+    option(w.class, base .. tostring(class), sub(entry.Classes, class))
+    if total <= 0 and fig.kind == "boss" then
+        local shared = type(self.Data.BossLoreShared) == "table" and self.Data.BossLoreShared[mode]
+        option(1, "BossLoreShared_" .. mode, shared)
+    end
+    if total <= 0 then return nil end
+    local roll = math.random() * total
+    for _, o in ipairs(options) do
+        roll = roll - o.w
+        if roll <= 0 then return o.deck, o.pool end
+    end
+    return options[#options].deck, options[#options].pool
+end
+
+-- Greet, Say something or Taunt aimed at a figure. Returns true if it spoke, true, "gap" if
+-- the button is still on its short gap, false if there's no figure or no line.
+function Engine:AddressFigure(mode, hardware, fig)
+    fig = fig or self:FigureAt()
+    if not fig then return false end
+    local now = GetTime()
+    local spoke = self.State.FigureSpokeAt
+    if type(spoke) ~= "table" then spoke = {}; self.State.FigureSpokeAt = spoke end
+    if mode == "Taunt" then
+        if now - (self.State.TauntedAt or -math.huge) < Tune.TAUNT_BUTTON_GAP then return true, "gap" end
+    elseif now - (spoke[mode] or -math.huge) < Tune.FIGURE_GAP then
+        return true, "gap"
+    end
+    local deckKey, pool = self:FigurePool(fig, mode)
+    if not pool then return false end
+    local line = self:GetShuffledLine(deckKey, pool)
+    if not line then return false end
+    local onTarget = UnitExists("target") and not UnitIsPlayer("target")
+        and Clean(UnitName("target")) ~= nil and (self:LeaderFor(Clean(UnitName("target"))) == fig.name
+        or (fig.key and self:LoreBossFor(Clean(UnitName("target")), fig.key) == fig.name))
+    self.Cooldowns.GlobalBreath = 0
+    self.State.ExplicitLine = true
+    if mode == "Greet" then self.State.OathMoment = "Greet" end
+    self.State.SituationTokens = { boss = fig.name, mob = fig.name, dungeon = fig.key }
+    local okSpeak, ok = pcall(self.Speak, self, line, "SAY", onTarget and "target" or nil,
+        { key = mode .. "_Manual", duration = 2 }, nil, hardware)
+    self.State.SituationTokens = nil
+    self.State.OathMoment = nil
+    self.State.ExplicitLine = nil
+    ok = okSpeak and ok
+    if ok then
+        spoke[mode] = now
+        if mode == "Taunt" then self.State.TauntedAt = now end
+        self:Debug(mode:lower() .. " to " .. fig.name .. " (" .. tostring(deckKey) .. ")")
+    end
     return ok
 end
 
@@ -10741,6 +11065,17 @@ function Engine:SaySomething()
             return false
         end
     end
+    -- A boss (targeted, or in its scene) or one of the world's leaders: a remark about them
+    if not (UnitExists("target") and UnitIsPlayer("target")) then
+        local fig = self:FigureAt()
+        if fig then
+            local spoke, why = self:AddressFigure("Say", true, fig)
+            if spoke then
+                if inCombat and why ~= "gap" then self:NoteFightLine(nil, nil) end
+                return true
+            end
+        end
+    end
     local deckKey, pool, tokens, what = self:PickSomething()
     if type(deckKey) == "function" then
         self:Debug("say something: " .. tostring(what))
@@ -11644,6 +11979,7 @@ SafeRegisterEvent(frame, "UI_ERROR_MESSAGE")
 SafeRegisterEvent(frame, "MIRROR_TIMER_START")
 SafeRegisterEvent(frame, "MIRROR_TIMER_STOP")
 SafeRegisterEvent(frame, "CHAT_MSG_MONSTER_YELL")
+SafeRegisterEvent(frame, "CHAT_MSG_MONSTER_SAY")
 SafeRegisterEvent(frame, "SKILL_LINES_CHANGED")
 SafeRegisterEvent(frame, "UPDATE_INVENTORY_DURABILITY")
 SafeRegisterEvent(frame, "GROUP_ROSTER_UPDATE")
@@ -11911,12 +12247,15 @@ frame:SetScript("OnEvent", function(_, event, ...)
         pcall(Engine.HandleRestingChanged, Engine)
 
     elseif event == "ENCOUNTER_START" then
+        Engine.State.BossScene = nil
         Engine.State.InEncounter = true
         Engine:UpdateRestrictionState()
 
     elseif event == "ENCOUNTER_END" then
         local encounterID, encounterName, _, _, success = ...
         Engine.State.InEncounter = false
+        Engine.State.BossScene = nil
+        if Clean(success) == 1 then pcall(Engine.NoteBossBeaten, Engine, Clean(encounterName)) end
         Engine:UpdateRestrictionState()
         encounterID = Clean(encounterID)
         if Clean(success) == 1 and encounterID then
@@ -12002,7 +12341,12 @@ frame:SetScript("OnEvent", function(_, event, ...)
 
     elseif event == "CHAT_MSG_MONSTER_YELL" then
         local _, npcName = ...
+        pcall(Engine.NoteBossScene, Engine, npcName)
         pcall(Engine.HandleMonsterYell, Engine, npcName)
+
+    elseif event == "CHAT_MSG_MONSTER_SAY" then
+        local _, npcName = ...
+        pcall(Engine.NoteBossScene, Engine, npcName)
 
     elseif event == "SKILL_LINES_CHANGED" then
         Engine.State.ProfessionCache = nil
@@ -12248,16 +12592,16 @@ local function PrintHelp()
     DEFAULT_CHAT_FRAME:AddMessage("  /mono safemode - Strict Safe-Mode: automated lines only show in your own chat")
     DEFAULT_CHAT_FRAME:AddMessage("  /mono welcome - show the welcome card again   /mono version - show your version")
     DEFAULT_CHAT_FRAME:AddMessage("  /mono castchat [retry] - show (or reset) places where the client blocked ability-press /s lines")
-    DEFAULT_CHAT_FRAME:AddMessage("  /mono greet - say hello to your friendly player target now (or say a waiting greeting)")
+    DEFAULT_CHAT_FRAME:AddMessage("  /mono greet - say hello to your target now: a friendly player, a boss or a leader (or say a waiting greeting)")
     DEFAULT_CHAT_FRAME:AddMessage("  /mono ic | ooc - in character (translate, speak) or out of character (also a keybind)")
     DEFAULT_CHAT_FRAME:AddMessage("  /mono keep <word> | unkeep <word> - words that are never translated (/mono keep lists them)")
     DEFAULT_CHAT_FRAME:AddMessage("  /mono mood <grim|weary|cheerful|fierce|off> - how your character feels today")
-    DEFAULT_CHAT_FRAME:AddMessage("  /mono say - say something that fits the moment (also a button and a keybind)")
+    DEFAULT_CHAT_FRAME:AddMessage("  /mono say - say something that fits the moment, or about the boss or leader you target (also a button and a keybind)")
     DEFAULT_CHAT_FRAME:AddMessage("  /mono talk - what's been said back and forth with other Monologue users, and why a reply didn't come")
     DEFAULT_CHAT_FRAME:AddMessage("  /mono say <idle|kill|pull|hurt|interrupt|heal|defend|greet|cry> [chance %] - a line on demand, for macros")
     DEFAULT_CHAT_FRAME:AddMessage("  /mono map <spell> <attack|burst|defend|interrupt|heal|none|auto> - what kind of move a spell is (/mono map lists yours)")
     DEFAULT_CHAT_FRAME:AddMessage("  /mono test <text> - show what a message would turn into, without sending it")
-    DEFAULT_CHAT_FRAME:AddMessage("  /mono taunt - taunt your target now: an enemy player, a boss or a creature (also a button and a keybind)")
+    DEFAULT_CHAT_FRAME:AddMessage("  /mono taunt - taunt your target now: an enemy player, a boss, a leader or a creature, or a boss talking before its fight (also a button and a keybind)")
     DEFAULT_CHAT_FRAME:AddMessage("  /mono chargetaunt on|off - always taunt when you Charge or Intercept an enemy player")
     DEFAULT_CHAT_FRAME:AddMessage("  /mono dungeon - the dungeon you're in, whether it has its own lines, and your runs")
     DEFAULT_CHAT_FRAME:AddMessage("  /mono story [title] - tell a story (again for the next line) | /mono stories - your written ones | /mono journal - what you've done")
