@@ -2,13 +2,14 @@
 ## Title: Monologue |cff00ccff(v.1)|r
 ## Notes: Public RP & RP-PvP Engine with real-time dialect translation and reactive banter.
 ## Author: Monologue Framework
-## Version: 0.1.6.7
+## Version: 0.1.7.0
 ## Category: Roleplay
 ## SavedVariables: MonologueDB
 ## SavedVariablesPerCharacter: MonologueCharDB
 
 # Core Engine Modules
 Monologue_Core.lua
+engine\Awareness.lua
 Monologue_Quirks.lua
 Monologue_Words.lua
 Monologue_Translator.lua
@@ -50,7 +51,13 @@ dungeons\Lore.lua
 dungeons\Talk.lua
 dungeons\BossLore.lua
 dungeons\BossTalk.lua
+dungeons\BossMore.lua
 situations\Leaders.lua
+situations\NPCs.lua
+situations\Territory.lua
+situations\Quests.lua
+zones\Places.lua
+dungeons\Raids.lua
 situations\Foes.lua
 situations\FoeTaunts.lua
 situations\Aggro.lua

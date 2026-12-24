@@ -80,6 +80,40 @@ boss, Say is a remark for the room). The world's leaders go in `situations/Leade
 A Taunt at your own leader is loyal ribbing, never treason. Keep to the Classic era: Bolvar
 rules as regent for the boy king Anduin, and the missing king goes unnamed.
 
+A boss's taunts all live in `dungeons/BossLore.lua`; more Greet and Say lines go in
+`dungeons/BossMore.lua` (`G` and `S` lists). Each taunt should rest on something true about that
+boss: who it serves, who it betrayed, who sent you, or what it does in the fight. A line that only
+restates its title ("X, lord of Y"), a stock jab that fits any foe, or a pun doesn't count. Every boss keeps at least 6 lines of its own per button, and every leader
+at least 7 per side, because each press draws from one deck of everything that fits who you are:
+no line comes round again until the rest have been said, so a small pool shows fast.
+
+## Lines that know where you are
+
+Some lines only make sense in one place or on one job. They live in their own files and the
+engine (`engine/Awareness.lua`) picks them when they fit:
+
+| File | What it holds | When it's used |
+|---|---|---|
+| `zones/Places.lua` | Each zone's lines, and its named places (`Subzones`) | Idle lines, Say Something and greetings, out in the world |
+| `situations/Territory.lua` | Lines for your own land, the enemy's, contested ground and neutral towns | Same, outside capitals and inns |
+| `dungeons/Raids.lua` | Each raid's `Enter` and `Inside` lines | Zoning in; Say Something inside |
+| `situations/Quests.lua` | Lines for any quest (`Generic`) and for well-known ones (`Named`, by exact title) | Taking, working on, finishing and handing in a quest; the creatures it wants |
+| `situations/NPCs.lua` | Notable NPCs by name, any other by role (innkeeper, guard, flight master...) | Greet, Say Something and Taunt on a friendly NPC |
+
+How to write them:
+
+- **Say something only that place has.** "Sentinel Hill. The People's Militia holds it." beats
+  "Nice town." A zone line can be said anywhere in the zone, so don't name a spot inside it.
+- **Either faction can say it** unless it's in an `Alliance` or `Horde` list. A Horde player can
+  stand in Goldshire.
+- **Quest tokens:** `{quest}`, `{giver}`, `{objective}` (one creature or item, singular: "Need another
+  {objective}."), `{count}` (only in `Counted` lists), `{where}`. Don't start a line with `{giver}`;
+  its fallback is "the one who sent me".
+- **NPC Taunts are ribbing**, never a threat: "Your ale tastes like dishwater."
+- **"safe here" and "home ground"** are held back on hostile or contested ground (`MomentWords.safehere`).
+- Each zone needs at least 6 idle and 3 greet lines, each territory 8 and 4, each NPC role 6 per
+  button, each raid 6 entry and 10 inside lines. The scratchpad's `lint_aware.py` checks them.
+
 ## Pool sizes
 
 | Pool | Minimum |

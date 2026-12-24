@@ -643,3 +643,317 @@ L["Gazlowe"] = { names = { "Gazlowe" },
             "Your prices are a crime, Gazlowe.", "Ratchet's a dump, Gazlowe. A profitable one." },
     },
 }
+
+---------------------------------------------------------------------------
+-- More lines, joined to the pools above (same layout: Greet / Say / Taunt, then Own / Other / Any)
+---------------------------------------------------------------------------
+local L = {}
+
+L["Anduin Wrynn"] = {
+    Greet = {
+        Own = { "The Alliance stands behind you, Your Majesty.", "Good morning, young king. Stormwind's well guarded today.", "Your Majesty. Your father would be proud." },
+        Other = { "Young prince. Nobody here means you harm.", "Hello, boy. Your guards are watching me very closely.", "Prince Anduin. You're braver than your guards." },
+    },
+    Say = {
+        Own = { "He reads more than most scholars in the cathedral.", "The boy king asks good questions. That's a start.", "He misses his father. You can see it." },
+        Other = { "Their whole kingdom waits on a boy to grow up.", "He's the only Wrynn left in the keep.", "Somebody should tell the boy the world is bigger than Stormwind." },
+    },
+    Taunt = {
+        Own = { "Your crown slipped again, Your Majesty.", "Highness, Archbishop Benedictus says you've been skipping lessons.", "The cooks say you've been raiding the pantry, Your Majesty." },
+        Other = { "Your regent fights your battles, boy.", "A crown and a nursemaid. Some king.", "Go back to your lessons, little prince." },
+    },
+}
+
+L["Highlord Bolvar Fordragon"] = {
+    Greet = {
+        Own = { "Highlord. The guard is ready for your word.", "My lord regent. Stormwind's walls are sound.", "Lord Fordragon. The Light keep you." },
+        Other = { "Highlord. Your guards look nervous.", "Regent. I'll keep my blade sheathed.", "Bolvar Fordragon. Your reputation reaches the Barrens." },
+    },
+    Say = {
+        Own = { "He hasn't had a full night's sleep since the king went missing.", "He's a paladin of the Silver Hand. Holds the line like one.", "The whole kingdom leans on him. He hasn't buckled yet." },
+        Other = { "A paladin holding a boy's throne. Tough job.", "He's honest. Too honest for that court of his.", "The Alliance's best soldier, stuck behind a desk." },
+    },
+    Taunt = {
+        Own = { "Highlord, the nobles are asking for more taxes again.", "My lord, your armor's very shiny for a man who sits all day.", "Highlord, I'd check your advisor's references if I were you." },
+        Other = { "Bolvar, your court is rotten and you can't smell it.", "Your nobles are fat and your guard is thin.", "Keep the seat warm, regent. It's all you're good for." },
+    },
+}
+
+L["Lady Katrana Prestor"] = {
+    Greet = {
+        Own = { "My lady. You look very well rested.", "Lady Prestor. The regent's in good company, I see.", "Your court is always so well informed, my lady." },
+        Other = { "Prestor. Your guards are very well fed.", "Lady. Your smile doesn't reach your eyes.", "You're never far from the throne, are you, Lady Prestor?" },
+    },
+    Say = {
+        Own = { "She's from Alterac, she says. No one remembers her there.", "Funny how every decision goes her way.", "The Highlord listens to her too closely." },
+        Other = { "She's got Bolvar's ear. That should worry them.", "I'd bet my last coin she's hiding something.", "She's too clever for that court." },
+    },
+    Taunt = {
+        Own = { "Your teeth are very white, my lady. Very sharp too.", "Lady Prestor, the smell of sulfur follows you about.", "You never seem to blink, my lady." },
+        Other = { "Lady Prestor, you look like you'd eat your own guests.", "Prestor, your court of snakes will turn on you.", "Your mask's slipping, my lady." },
+    },
+}
+
+L["King Magni Bronzebeard"] = {
+    Greet = {
+        Own = { "King Magni. Your forge burns bright.", "Ironforge's hospitality is legendary, Your Majesty.", "King Bronzebeard. May your hall never go cold." },
+        Other = { "Bronzebeard. I'll keep my hands where you can see them.", "Magni. Your guards are very short and very angry.", "King of the dwarves. Nice hall." },
+    },
+    Say = {
+        Own = { "He sends Brann off digging and worries the whole time.", "His people dig for the truth of where they came from.", "The king's a warrior first. You can tell." },
+        Other = { "The dwarf king, holding court in a mountain.", "They say he can drink a whole tavern dry.", "His daughter's with the Dark Irons now. That's got to hurt." },
+    },
+    Taunt = {
+        Own = { "The Great Forge needs a good clean, my king.", "King Magni, the gnomes are rearranging Tinker Town again.", "My king, you've ale in your beard." },
+        Other = { "Your daughter chose Thaurissan, Bronzebeard. Think about why.", "A king who hides in a mountain.", "Your forge is loud. Your army's small." },
+    },
+}
+
+L["High Tinker Mekkatorque"] = {
+    Greet = {
+        Own = { "High Tinker. Gnomeregan will be ours again.", "Mekkatorque. Your people trust you still.", "Ironforge is lucky to have your gnomes, High Tinker." },
+        Other = { "Your city's in poor shape, I hear, High Tinker.", "Mekkatorque. Small king, big hat.", "The High Tinker. Clever people, gnomes." },
+    },
+    Say = {
+        Own = { "He spends every waking hour on plans to retake the city.", "He'll get Gnomeregan back. Gnomes don't give up.", "The gnomes still follow him, even after everything." },
+        Other = { "A gnome king, living in a dwarf city.", "He listened to Thermaplugg. That's all you need to know.", "Clever people, gnomes. Not always wise." },
+    },
+    Taunt = {
+        Own = { "High Tinker, your hat's on fire again.", "Mekkatorque, the explosions in Tinker Town are keeping the dwarves awake.", "Maybe test the next invention outside the city, High Tinker." },
+        Other = { "Your city's a poisoned hole, little king.", "Mekkatorque, your gadgets are toys.", "You lost a whole city. To troggs." },
+    },
+}
+
+L["Tyrande Whisperwind"] = {
+    Greet = {
+        Own = { "The moon is bright tonight, High Priestess.", "Lady Whisperwind. Elune keep you and Malfurion both.", "The Sentinels honor you, High Priestess." },
+        Other = { "High Priestess. Call off your archers, please.", "Tyrande. You've lived longer than my whole bloodline.", "Whisperwind. I come in peace. Mostly." },
+    },
+    Say = {
+        Own = { "She's led the Sisters of Elune since before the Sundering.", "She hasn't seen Malfurion awake in a long time.", "When she speaks, the Sentinels listen." },
+        Other = { "She'd send every orc in Ashenvale back to Durotar if she could.", "She's older than most mountains.", "Her people fought demons long before ours were born." },
+    },
+    Taunt = {
+        Own = { "The owls in Darnassus never shut up, High Priestess.", "Lady Whisperwind, the Sentinels shoot a little too often.", "With respect, High Priestess, your husband sleeps like a log." },
+        Other = { "Your goddess has gone quiet, priestess.", "Ten thousand years and you still can't hold Ashenvale.", "Your Sentinels bleed as easily as anyone." },
+    },
+}
+
+L["Arch Druid Fandral Staghelm"] = {
+    Greet = {
+        Own = { "Arch Druid. Teldrassil grows taller every season.", "Staghelm. The Cenarion Circle remembers your service.", "Peace of the grove to you, Staghelm." },
+        Other = { "Staghelm. I hear you don't care for outsiders.", "Arch Druid. Your grove's very quiet.", "Fandral. Your tree is impressive. I'll give you that." },
+    },
+    Say = {
+        Own = { "He's never forgiven the qiraji for his son.", "He leads the druids while Malfurion dreams. Not everyone's happy about it.", "He planted Teldrassil to bring back the night elves' immortality." },
+        Other = { "That elf would burn Thunder Bluff if he could.", "He hates the Horde. Hates it.", "The night elves' most bitter druid." },
+    },
+    Taunt = {
+        Own = { "Arch Druid, the furbolgs in Teldrassil keep going mad. Coincidence?", "Staghelm, the tree's got a cough.", "You could share the spotlight with Malfurion when he wakes, Arch Druid." },
+        Other = { "Staghelm, Silithus took your son. We'll take your tree.", "Your tree's sick, druid. Everyone knows it.", "A druid who's lost his way." },
+    },
+}
+
+L["Lady Jaina Proudmoore"] = {
+    Greet = {
+        Own = { "Lady Jaina. Theramore's walls look sound.", "The Alliance owes you a great deal, my lady.", "Jaina. The Kirin Tor would be proud." },
+        Other = { "Lady Proudmoore. Thrall speaks of you warmly.", "Jaina. The Horde remembers Hyjal.", "Lady Jaina. Theramore and the Horde are at peace, still." },
+    },
+    Say = {
+        Own = { "She studied under Antonidas in Dalaran.", "She keeps the peace with the orcs. Stormwind doesn't like it.", "Theramore's her city. Built from nothing on a swamp." },
+        Other = { "She chose peace over her own father.", "The only human who treats the Horde fairly.", "Jaina and Thrall. Odd friends." },
+    },
+    Taunt = {
+        Own = { "Theramore smells like a wet dog, my lady.", "Lady Jaina, the Stormwind nobles are calling you an orc-lover again.", "Lady Proudmoore, you've got bog on your hem." },
+        Other = { "Daelin died hating us, Proudmoore. Maybe he knew something.", "Your peace is just a pause, Jaina.", "Theramore's guards would run from a kobold." },
+    },
+}
+
+L["Thrall"] = {
+    Greet = {
+        Own = { "Warchief. Your Horde is strong.", "Thrall. Orgrimmar is proud today.", "Warchief. The spirits walk with you." },
+        Other = { "Thrall. I'll keep the peace if you will.", "Warchief. Your grunts are staring at me.", "Thrall, son of Durotan. We meet." },
+    },
+    Say = {
+        Own = { "He named Orgrimmar after Orgrim Doomhammer. The old Warchief.", "Thrall's a shaman. The elements listen to him.", "He listens to the Horde. All of it, even the trolls and the dead." },
+        Other = { "Blackmoore raised him as a gladiator. Big mistake.", "He's calmer than any orc I've met.", "Thrall freed his people from the camps. I'll give him that." },
+    },
+    Taunt = {
+        Own = { "Warchief, Orgrimmar's dust gets everywhere.", "Thrall, the grunts are betting on how long you'll keep that cloak clean.", "Warchief, Gazlowe wants paying for the city again." },
+        Other = { "Blackmoore taught you everything you know, Thrall.", "Your camps are empty and your Horde's full of thugs.", "Durotar is a desert, Warchief. Fitting." },
+    },
+}
+
+L["Vol'jin"] = {
+    Greet = {
+        Own = { "The Darkspear stand with you, Vol'jin.", "Shadow Hunter. The loa are kind today.", "Vol'jin. Sen'jin's son, and a fine chief." },
+        Other = { "Vol'jin. I'll mind my manners.", "Shadow Hunter. You're watching me.", "Troll chief. We meet." },
+    },
+    Say = {
+        Own = { "The Darkspear swore to Thrall when he saved them from the sea witch.", "He walks with the loa. The trolls follow him for it.", "Vol'jin speaks for the Darkspear in Orgrimmar." },
+        Other = { "The Darkspear owe Thrall everything.", "He's a shadow hunter. They talk to spirits.", "The Echo Isles were theirs once." },
+    },
+    Taunt = {
+        Own = { "Vol'jin, your trolls keep stealing the grunts' rations.", "Shadow Hunter, your mask's on crooked.", "Vol'jin, Zalazane's still sitting on your island." },
+        Other = { "The Echo Isles fell to one witch doctor, Vol'jin. One.", "The Darkspear are Thrall's pets.", "Your loa don't scare me, Vol'jin." },
+    },
+}
+
+L["Cairne Bloodhoof"] = {
+    Greet = {
+        Own = { "The winds are kind to Thunder Bluff today, High Chieftain.", "Cairne. Your people honor you.", "May the Earth Mother walk with you, Cairne." },
+        Other = { "Cairne. I come in peace to your bluffs.", "High Chieftain. You're bigger than I'd heard.", "Bloodhoof. Your city's very high up." },
+    },
+    Say = {
+        Own = { "He was old when Thrall came to Kalimdor. Still is.", "The Horde's conscience, some call him.", "He'd give his life for any tauren. Any of us." },
+        Other = { "That's the tauren who took his people into the Horde.", "The old bull's still the strongest tauren alive.", "The Grimtotem would love to see him fall." },
+    },
+    Taunt = {
+        Own = { "Magatha's smiling at you again, High Chieftain. That's never good.", "Cairne, you're older than the bluffs.", "The wind up here is very cold, High Chieftain." },
+        Other = { "Old bull. Your best years are behind you.", "Cairne, the Grimtotem will finish what the centaur started.", "Your Horde of cows is slow, Bloodhoof." },
+    },
+}
+
+L["Baine Bloodhoof"] = {
+    Greet = {
+        Own = { "Baine. The village is in good hands.", "Baine Bloodhoof. The hunters speak well of you.", "Baine. Your father sends his love, I'm sure." },
+        Other = { "Baine. I'm only passing through your village.", "Young Bloodhoof. You've your father's eyes.", "Baine. Your plains are beautiful." },
+    },
+    Say = {
+        Own = { "He'll be High Chieftain one day. He's ready.", "Baine knows every family in the village by name.", "He's strong like Cairne, and calmer." },
+        Other = { "The tauren heir. Quiet and big.", "He keeps Bloodhoof Village safe from the quilboar.", "He'll lead them one day. Whether he wants to or not." },
+    },
+    Taunt = {
+        Own = { "Baine, your village smells of kodo.", "Baine, the plainstriders are outrunning your hunters.", "Your father still calls you 'the little one', Baine." },
+        Other = { "A prince of cows, guarding a village of tents.", "Baine, your village burns easy.", "Your father won't live forever, Baine." },
+    },
+}
+
+L["Magatha Grimtotem"] = {
+    Greet = {
+        Own = { "The spirits speak to you, I hear, Elder Crone.", "Magatha. Your counsel's sought on the bluffs.", "Peace on you, Elder Crone." },
+        Other = { "Magatha. Your Grimtotem guard you well.", "Elder Crone. I'll watch my back.", "Magatha Grimtotem. Plotting already?" },
+    },
+    Say = {
+        Own = { "Her clan never wanted to join the Horde.", "She sits on Cairne's council and smiles too much.", "The Grimtotem take what they want from Stonetalon." },
+        Other = { "The tauren's most dangerous shaman.", "She'd sell Cairne out in a heartbeat.", "Her eyes never stop moving." },
+    },
+    Taunt = {
+        Own = { "Cairne's very healthy, Elder Crone. Sorry.", "Magatha, your Grimtotem keep scaring the tourists.", "That smile isn't fooling anyone, Magatha." },
+        Other = { "Your clan hates everyone, Magatha. Including you.", "Crone, you'll die waiting for that throne.", "Your Grimtotem are bandits in feathers." },
+    },
+}
+
+L["Arch Druid Hamuul Runetotem"] = {
+    Greet = {
+        Own = { "Moonglade remembers you, Hamuul.", "Hamuul. Malfurion would be proud.", "The plains thank you, Arch Druid Runetotem." },
+        Other = { "Your Cenarion friends say hello, Hamuul.", "Hamuul. You're a druid of two worlds.", "Peace of the grove on you, Runetotem." },
+    },
+    Say = {
+        Own = { "He trains the druids of Thunder Bluff himself.", "Hamuul brought the Cenarion Circle and the tauren together.", "He's never once raised his voice. Never needed to." },
+        Other = { "Malfurion trusted him. That says a lot.", "The tauren's first Arch Druid.", "He sits with night elves in Moonglade. A tauren." },
+    },
+    Taunt = {
+        Own = { "The young druids keep turning into bears in the bank, Arch Druid.", "Hamuul, the moonwell's got leaves in it.", "Your staff's covered in moss, Arch Druid." },
+        Other = { "Hamuul, Malfurion's asleep. Nobody's listening to you now.", "A cow with an elf's title.", "Runetotem, your grove's on borrowed land." },
+    },
+}
+
+L["Lady Sylvanas Windrunner"] = {
+    Greet = {
+        Own = { "The Royal Apothecary Society works hard for you, my Lady.", "Dark Lady. The Scourge will fall.", "Undercity's yours, my Lady, and so am I." },
+        Other = { "Lady Sylvanas. Your eyes are very red.", "Windrunner. I'll keep my distance.", "Sylvanas. Quel'Thalas remembers you." },
+    },
+    Say = {
+        Own = { "She tore the Forsaken free of Arthas's grip.", "The Dark Lady trusts no one. She's right not to.", "She took Lordaeron's throne room for the Forsaken." },
+        Other = { "She hates the Scourge more than she loves the Horde.", "Her rangers were the best in Quel'Thalas.", "The Forsaken would die for her. Again." },
+    },
+    Taunt = {
+        Own = { "My Lady, the bats in the Undercity keep stealing hats.", "Dark Lady, your banshees keep wailing during dinner.", "You could smile, my Lady. Once. For morale." },
+        Other = { "Your elves wouldn't recognize you, Windrunner.", "Arthas made you. Remember that.", "A dead queen ruling dead people. What a kingdom." },
+    },
+}
+
+L["Varimathras"] = {
+    Greet = {
+        Own = { "Varimathras. The Lady's still watching you.", "Dreadlord. Behave yourself in her hall.", "Varimathras. Your master's in a good mood today." },
+        Other = { "Dreadlord. Your kind wrecked Lordaeron.", "The Legion left you behind, didn't it, Varimathras?", "That leash looks tight, dreadlord." },
+    },
+    Say = {
+        Own = { "She broke his brothers and kept him. Smart.", "He smiles at her back. Not at her face.", "Don't ever turn your back on a dreadlord." },
+        Other = { "The Forsaken keep a demon at court. Mad.", "Dreadlords spread the plague. And now one's a courtier.", "He'll turn on her. It's in his nature." },
+    },
+    Taunt = {
+        Own = { "Varimathras, your wings are molting.", "Dreadlord, the Lady's very fond of her sword. Remember that.", "Varimathras, Balnazzar wears red now. Very fetching." },
+        Other = { "Your Legion's gone, dreadlord. You're a pet.", "A demon on a short leash.", "Varimathras, your brothers are dead or hiding." },
+    },
+}
+
+L["Eitrigg"] = {
+    Greet = {
+        Own = { "Eitrigg. Honor to you, old warrior.", "Eitrigg. Thrall listens to you.", "Old warrior. Good to see you on your feet." },
+        Other = { "Eitrigg. I've heard about the paladin.", "Old orc. Tirion Fordring still speaks of you.", "Eitrigg. A warrior with a debt." },
+    },
+    Say = {
+        Own = { "He left the Horde when it turned to demons. Came back when Thrall cleaned it up.", "He's fought in more wars than most orcs ever see.", "Eitrigg has the Warchief's ear." },
+        Other = { "Tirion lost his title saving that orc.", "An old orc with a long memory.", "Honor runs deep in that one." },
+    },
+    Taunt = {
+        Own = { "Eitrigg, your war stories get longer every time.", "Old one, you creak when you walk.", "Eitrigg, the young grunts can't keep up with your stories." },
+        Other = { "Eitrigg, a human saved your life. How's that feel?", "You hid from the Horde once, old orc.", "Old orc, the war's moved on." },
+    },
+}
+
+L["Tirion Fordring"] = {
+    Greet = {
+        Any = { "Tirion. The Light hasn't forgotten you.", "Fordring. The fish are biting, I hope.", "Sir Tirion. Your lake's peaceful." },
+    },
+    Say = {
+        Any = { "He spared Eitrigg's life and lost his lands for it.", "The Silver Hand cast him out. They were wrong.", "He fishes by the lake and watches the Plaguelands rot. It must eat at him." },
+    },
+    Taunt = {
+        Any = { "Fordring, the fish are smarter than the Scarlet Crusade.", "Tirion, the Plaguelands could use a paladin. Get up.", "Fishing, Fordring? The Scourge isn't." },
+    },
+}
+
+L["Baron Revilgaz"] = {
+    Greet = {
+        Any = { "Baron. The bay's full of ships today.", "Revilgaz. Any word on the pirates?", "Baron. Your balcony's got a fine view." },
+    },
+    Say = {
+        Any = { "Booty Bay's neutral. As long as the Baron's paid.", "The Blackwater Raiders cause him no end of trouble.", "He sits on his balcony and counts ships." },
+    },
+    Taunt = {
+        Any = { "Baron, your guards take bribes from both sides.", "Revilgaz, the sharks get more business than you.", "Baron, the pirates are laughing at you." },
+    },
+}
+
+L["Gazlowe"] = {
+    Greet = {
+        Any = { "Gazlowe. Ratchet's docks are busier every time I come.", "Gazlowe. Any work for honest folk?", "Gazlowe. Counting coins again?" },
+    },
+    Say = {
+        Any = { "Ratchet's boats go to Booty Bay. For a fee.", "Gazlowe built half of Orgrimmar.", "He'll sell to anyone. Horde, Alliance, pirates." },
+    },
+    Taunt = {
+        Any = { "Gazlowe, your boat to Booty Bay leaks like a sieve.", "Gazlowe, the Southsea pirates are robbing you blind.", "Gazlowe, Orgrimmar's walls are cracking. Refund?" },
+    },
+}
+
+for name, more in pairs(L) do
+    local entry = Data.Leaders[name]
+    if type(entry) == "table" then
+        for mode, sides in pairs(more) do
+            entry[mode] = type(entry[mode]) == "table" and entry[mode] or {}
+            for side, lines in pairs(sides) do
+                local pool = type(entry[mode][side]) == "table" and entry[mode][side] or {}
+                local seen = {}
+                for _, line in ipairs(pool) do seen[line] = true end
+                for _, line in ipairs(lines) do
+                    if not seen[line] then pool[#pool + 1] = line; seen[line] = true end
+                end
+                entry[mode][side] = pool
+            end
+        end
+    end
+end

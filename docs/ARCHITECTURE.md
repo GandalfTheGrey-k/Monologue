@@ -17,6 +17,7 @@ On top of that: at most one public line every 6 seconds (`Tune.SEND_MIN_GAP`), a
 |---|---|
 | `Monologue_v.1.toc` | Load order and saved variables |
 | `Monologue_Core.lua` | The engine: events, profile building, line picking, speech routing, comms, journal, dungeons, stories, slash commands |
+| `engine/Awareness.lua` | Where you are and what you're doing: territory, zone and landmark lines, raids, the quest log, NPCs by name or role. Loaded right after Core; hooks into `Engine:Context`, `ContextPool`, `PickSomething`, `TauntCreature` and `FigureAt` |
 | `Monologue_Translator.lua` | The accent: hooks the chat box, translates what you type and what Monologue says, live preview |
 | `Monologue_Words.lua` | Typo fixes for typed chat |
 | `Monologue_RPBridge.lua` | Fills `{tokens}` in lines (`{target}`, `{zone}`, `{boss}`...), reads Total RP 3 / MSP names |
@@ -34,11 +35,17 @@ Data folders hold pure data tables under `MonologueEngine.Data`, loaded after th
 | `identity/` | The character builder: upbringings, traits, allegiances, hometowns, professions, character anchors |
 | `situations/` | Lines for the moment: foes, everyday moments, moods, banter, taunts and ribbing, stories, engineering gadgets |
 | `dungeons/` | Each dungeon's lines, bosses, and race and class angles |
-| `zones/` | Zone lines for world PvP |
+| `zones/` | Zone lines for world PvP (`Zones.lua`), and each zone's and named place's own lines (`Places.lua`) |
 | `guilds/`, `groups/` | Optional guild and group packs |
 | `profiles/` | The template for character sheets (see [character sheets](CHARACTER_SHEETS.md)) |
 
 Files starting with `_Template` document the schema for that folder.
+
+Lua 5.1 allows at most 200 locals in a file's main chunk, and Core is a big file. New code goes in
+`engine/` as `Engine:` methods, and its settings go on `Engine.Tune` (Core's `Tune` table), not in
+new top-level locals. Shared helpers are on `Engine` too (`Engine.Clean`, `Engine.UsablePool`).
+Errors inside a handler go through `Engine:Try(label, fn, ...)`, which keeps the last five in
+`MonologueDB.errorLog` for `/mono bug`.
 
 ## Building a character's profile
 

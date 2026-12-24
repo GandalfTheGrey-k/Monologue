@@ -28,7 +28,7 @@
                     one counts as an inn only indoors or in a subzone named "... Inn"/"Tavern".
       InnSubzones   capital inns by subzone (also any subzone with "Inn" or "Tavern" in it)
       TimeLines     [Morning|Day|Evening|Night] = { Greet, Idle }
-      PlaceLines    [Wilds|Indoors|Town|City|Inn|Dungeon|Mounted] = { Greet, Idle }
+      PlaceLines    [Wilds|Indoors|Town|City|Inn|Dungeon|Raid|Mounted] = { Greet, Idle }
       GreetMemory   First (never met), Again (a few hours ago), Days (3+ days), Ages (30+ days)
       GreetFight    the Greet button pressed mid-fight
     Also adds Morning, Evening, Town, Wilds, Indoors and Mounted to Taunts.Friendly.Context
@@ -323,6 +323,30 @@ Data.PlaceLines = {
             "Hello. Mind the traps.",
             "Hail, {target}. Let's get everyone out in one piece.",
             "There you are. We were about to start.",
+        },
+    },
+    Raid = {
+        Greet = {
+            "Glad you made it, {target}. We need every one of us tonight.",
+            "Hello, {target}. Got your potions?",
+            "Good, {target}. That's one more we can count on.",
+            "Well met. Listen for the calls and you'll be fine.",
+            "There you are, {target}. Find your group and settle in.",
+            "Evening, {target}. It's going to be a long one.",
+            "Hail. Mind the fire, whatever happens.",
+            "Hello, {target}. Hope you ate before you came.",
+        },
+        Idle = {
+            "All of us together, and it still doesn't feel like enough.",
+            "Check your repairs. We won't get a second walk back.",
+            "Wait for the call. Nobody pulls early.",
+            "Everyone remember the plan? Good. Remember it again.",
+            "This place has killed better raids than ours.",
+            "Buffs are fading. Somebody give us another round.",
+            "I've counted the healers twice. We'll be fine.",
+            "Long night ahead. Pace yourselves.",
+            "Whoever's leading, I hope they've done this before.",
+            "Quiet, everyone. Let them explain the next part.",
         },
     },
     Mounted = {

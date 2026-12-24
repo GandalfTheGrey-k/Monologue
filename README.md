@@ -20,6 +20,7 @@
 - **Knows where you are.** Every Classic 5-man and the nine new WoW Forever dungeons have their own lines, with named bosses, by faction, race and class. About 50 kinds of foe are recognised.
 - **Talks with other players.** Monologue users in a group answer each other's lines, greet each other back and fire comebacks. In a group, tanks, healers and damage dealers each sound like their role. Rivals, duels and friends are remembered.
 - **Stories by the fire.** A journal of your adventures, told as 5 to 7 line stories at a campfire or inn. Write your own on the Stories tab.
+- **Knows where you are.** Every zone, capital and over a hundred named places have their own lines, and so does whose land you're on. Lines for the quests you're on, the creatures they want, and the friendly NPCs you meet, from innkeepers and guards to Gryan Stoutmantle and Rexxar.
 - **Bosses and leaders talk back.** Every dungeon and raid boss, and the world's leaders from Bolvar and Magni to Thrall and Sylvanas, has its own lines for Greet, Say Something and Taunt, shaped by your race, class and faction. Taunt a boss while it talks before its fight.
 - **One-press buttons.** Battle Cry, Greet, Taunt (enemies, bosses, leaders, creatures, or friends in good fun) and Say Something (a line for the moment). Each is also a keybind.
 - **Plays by the rules.** Monologue only speaks inside your own key presses, never in trade or general chat, and never more than one line every 6 seconds.

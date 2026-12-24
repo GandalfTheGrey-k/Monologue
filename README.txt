@@ -1,4 +1,4 @@
-MONOLOGUE  -  version 0.1.6.7 (alpha)
+MONOLOGUE  -  version 0.1.7.0 (alpha)
 A roleplay voice addon for WoW Forever
 
 Your character talks on their own. They say a line when they pull with a big move (Charge,
@@ -29,6 +29,20 @@ UPDATING
        https://github.com/GandalfTheGrey-k/Monologue/releases/latest
 4. Extract it into AddOns as in INSTALLING, start the game, and type /mono version.
 
+
+NEW IN 0.1.7.0
+--------------
+- Monologue knows where you are: every zone and capital, and over a hundred named places
+  (Goldshire, Sentinel Hill, the Crossroads, Booty Bay, Southshore...), have their own
+  lines. It knows whose land it is too: at ease at home, wary on enemy roads.
+- Talk about your quests: lines when you take, work on and hand in a quest, and for the
+  creatures your quests want. 36 well-known quests have their own lines. Voice Lines >
+  Talk about my quests.
+- Talk to NPCs: Greet, Say Something and Taunt work on friendly NPCs, well-known ones by
+  name and anyone else by what they do (innkeepers, guards, flight masters...).
+- Raids have their own lines, boss taunts and greetings were rewritten from the lore, and
+  bosses and leaders don't repeat themselves.
+- Errors are saved for /mono bug.
 
 NEW IN 0.1.6.7
 --------------

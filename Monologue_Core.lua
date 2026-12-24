@@ -82,15 +82,16 @@ local Engine = MonologueEngine
 -- Tuning constants for the newer systems (identity, party, situations, alpha tools). Kept in
 -- one table: Lua 5.1 allows at most 200 locals in a file's main chunk.
 local Tune = {}
+Engine.Tune = Tune
 
 -- Key Bindings > AddOns > Monologue (bindings are defined in Bindings.xml)
 BINDING_HEADER_MONOLOGUE = "Monologue"
-BINDING_NAME_MONOLOGUE_GREET = "Greet target: a player, a boss or a leader (or say the waiting greeting)"
+BINDING_NAME_MONOLOGUE_GREET = "Greet target: a player, an NPC, a boss or a leader (or say the waiting greeting)"
 BINDING_NAME_MONOLOGUE_TOGGLE_IC = "Toggle in character / out of character"
 BINDING_NAME_MONOLOGUE_BATTLECRY = "Battle cry"
-BINDING_NAME_MONOLOGUE_TAUNT = "Taunt your target (enemy player, friend, boss, leader or creature, or a boss mid-scene)"
+BINDING_NAME_MONOLOGUE_TAUNT = "Taunt your target (enemy player, friend, NPC, boss, leader or creature, or a boss mid-scene)"
 BINDING_NAME_MONOLOGUE_STORY = "Tell a story (press again for the next line)"
-BINDING_NAME_MONOLOGUE_SAY = "Say something (a line that fits the moment, or about the boss or leader you target)"
+BINDING_NAME_MONOLOGUE_SAY = "Say something (a line that fits the moment, or about the NPC, boss or leader you target)"
 
 local frame = CreateFrame("Frame", "MonologueCoreFrame")
 Engine.Frame = frame
@@ -103,7 +104,7 @@ Engine.UnitFrame = unitFrame
 ---------------------------------------------------------------------------
 
 -- Category cooldown (seconds) per trigger tier
-local TIER_COOLDOWNS = {
+Tune.TIER_COOLDOWNS = {
     [1] = 60,  -- Major cooldown reactions
     [2] = 90,  -- Routine spell reactions
     [3] = 60,  -- PvP rivalry callouts
@@ -114,67 +115,67 @@ local TIER_COOLDOWNS = {
 }
 
 -- SpellReactions pool key -> trigger tier
-local REACTION_TIERS = {
+Tune.REACTION_TIERS = {
     Tier1_MajorCD = 1,
     Tier2_Routine = 2,
     Tier3_LowHP = 4,
 }
 
 -- SpellReactions pool key -> base proc chance (scaled by MonologueDB.chattiness)
-local REACTION_CHANCE = {
+Tune.REACTION_CHANCE = {
     Tier1_MajorCD = 0.6,
     Tier2_Routine = 0.05,
     Tier3_LowHP = 0.75,
 }
 
 -- Growth arc brackets, evaluated top-down
-local GROWTH_BRACKETS = {
+Tune.GROWTH_BRACKETS = {
     { minLevel = 50, arc = "stage3", stageKey = "Stage3_Late" },
     { minLevel = 20, arc = "stage2", stageKey = "Stage2_Mid" },
     { minLevel = 1,  arc = "stage1", stageKey = "Stage1_Early" },
 }
 
 -- Profile keys consumed by the merger itself and never copied into ActiveProfile
-local META_KEYS = {
+Tune.META_KEYS = {
     GrowthStages = true,
     BossFeats = true,
     FactionSubtypes = true,
     Presets = true,          -- race temperament presets are applied selectively, never copied wholesale
 }
 
-local PVP_CHANCE = 0.4
-local GUILD_GREET_CHANCE = 0.4     -- proc chance when targeting a guildmate (scaled by chattiness)
-local RACE_GREET_CHANCE = 0.4      -- proc chance for a RaceGreetings line (scaled by chattiness)
-local CRY_THROTTLE = 3             -- seconds between battle cries, to avoid chat flood
-local DUEL_BANTER_SHARE = 0.35     -- greetings to a marked friend you've duelled that use duel banter
-local FRIEND_GREET_CHANCE = 0.6    -- proc chance for a marked friend's greeting (scaled by chattiness)
-local DUEL_LINE_CHANCE = 0.9       -- proc chance for a duel win/loss line (scaled by chattiness)
-local MAX_DUELS = 200              -- cap on duel opponents kept per character
-local DUEL_RESULT_DEDUPE = 5       -- seconds in which an identical duel result counts once
-local DUEL_STATE_MAX_AGE = 600     -- seconds before an unfinished duel request is forgotten
-local MAX_FRIENDS = 200            -- cap on marked friends per character
-local MAX_NOTE_LENGTH = 100        -- longest friend note, in bytes
-local GUILD_GREET_COOLDOWN = 600   -- seconds before the same guildmate is greeted again
-local GUILD_MOTTO_CHANCE = 0.25    -- share of greetings drawn from the guild pack's mottos
-local PVP_EMOTE_TOKEN = "THREATEN"
-local NEMESIS_THRESHOLD = 5
-local DOMINANCE_KILLS = 3
-local ENGAGEMENT_WINDOW = 20      -- seconds an enemy player counts as "engaged"
-local RECENT_KILL_WINDOW = 60     -- seconds before the same GUID can count as a kill again
-local LOW_HP_THRESHOLD = 0.25
-local LOW_HP_REARM = 0.50
-local MAX_RIVALS = 100
-local MAX_SKIRMISH_ZONES = 40
-local SKIRMISH_TTL_DAYS = 30
-local DEJAVU_MIN_SKIRMISHES = 3
-local DEJAVU_WINDOW_DAYS = 14
-local DAY_SECONDS = 86400
-local MAX_CHAT_BYTES = 255
-local MAX_PLAYER_LEVEL_CAP = 60
+Tune.PVP_CHANCE = 0.4
+Tune.GUILD_GREET_CHANCE = 0.4     -- proc chance when targeting a guildmate (scaled by chattiness)
+Tune.RACE_GREET_CHANCE = 0.4      -- proc chance for a RaceGreetings line (scaled by chattiness)
+Tune.CRY_THROTTLE = 3             -- seconds between battle cries, to avoid chat flood
+Tune.DUEL_BANTER_SHARE = 0.35     -- greetings to a marked friend you've duelled that use duel banter
+Tune.FRIEND_GREET_CHANCE = 0.6    -- proc chance for a marked friend's greeting (scaled by chattiness)
+Tune.DUEL_LINE_CHANCE = 0.9       -- proc chance for a duel win/loss line (scaled by chattiness)
+Tune.MAX_DUELS = 200              -- cap on duel opponents kept per character
+Tune.DUEL_RESULT_DEDUPE = 5       -- seconds in which an identical duel result counts once
+Tune.DUEL_STATE_MAX_AGE = 600     -- seconds before an unfinished duel request is forgotten
+Tune.MAX_FRIENDS = 200            -- cap on marked friends per character
+Tune.MAX_NOTE_LENGTH = 100        -- longest friend note, in bytes
+Tune.GUILD_GREET_COOLDOWN = 600   -- seconds before the same guildmate is greeted again
+Tune.GUILD_MOTTO_CHANCE = 0.25    -- share of greetings drawn from the guild pack's mottos
+Tune.PVP_EMOTE_TOKEN = "THREATEN"
+Tune.NEMESIS_THRESHOLD = 5
+Tune.DOMINANCE_KILLS = 3
+Tune.ENGAGEMENT_WINDOW = 20      -- seconds an enemy player counts as "engaged"
+Tune.RECENT_KILL_WINDOW = 60     -- seconds before the same GUID can count as a kill again
+Tune.LOW_HP_THRESHOLD = 0.25
+Tune.LOW_HP_REARM = 0.50
+Tune.MAX_RIVALS = 100
+Tune.MAX_SKIRMISH_ZONES = 40
+Tune.SKIRMISH_TTL_DAYS = 30
+Tune.DEJAVU_MIN_SKIRMISHES = 3
+Tune.DEJAVU_WINDOW_DAYS = 14
+Tune.DAY_SECONDS = 86400
+Tune.MAX_CHAT_BYTES = 255
+Tune.MAX_PLAYER_LEVEL_CAP = 60
 
 -- Open-world SAY/YELL from addon code requires a hardware event on the modern client.
 -- Automated lines outside instances are rerouted as an emote in this format.
-local OPEN_WORLD_EMOTE_FORMAT = "says, \"%s\""
+Tune.OPEN_WORLD_EMOTE_FORMAT = "says, \"%s\""
 
 -- WoW Forever raid encounter -> feat key registry (Classic Azeroth raids).
 -- Encounter IDs follow the Classic encounter ID table. Custom WoW Forever
@@ -209,7 +210,7 @@ Engine.BossRegistry = {
 
 -- Ability-press voice (MonologueDB.pressVoice): /s lines said from inside your own ability
 -- press, which the client treats as a key press. Each kind of place can be switched on/off.
-local PRESS_VOICE_DEFAULTS = {
+Tune.PRESS_VOICE_DEFAULTS = {
     enabled = true,       -- master switch
     world = true,         -- open world, fighting mobs
     worldpvp = true,      -- open world, fighting enemy players
@@ -221,7 +222,7 @@ local PRESS_VOICE_DEFAULTS = {
 }
 
 -- Persistent DB defaults
-local DEFAULT_CONFIG = {
+Tune.DEFAULT_CONFIG = {
     enabled = true,
     translationIntensity = 2, -- 0: Off, 1: Light, 2: Standard, 3: Unhinged
     channelStepdown = true,
@@ -239,6 +240,7 @@ local DEFAULT_CONFIG = {
     minimapAngle = 215,        -- Minimap button position, in degrees around the minimap
     chatPreview = true,        -- Preview of the translation just above the chat box while typing (General tab)
     speechEffects = true,      -- Slurred when drunk, shaky when badly hurt (General tab)
+    questLines = true,         -- Lines about the quests you're on (Voice Lines tab)
     momentLines = true,        -- Everyday moments: eating, mounting, resting, an ally falling (Voice Lines tab)
     outOfCharacter = false,    -- In-character toggle (keybind, /mono ic, /mono ooc): true = no translation, no automatic lines
     queueBubble = true,        -- A bubble shows the line waiting for your next key press; click it to say it (Voice Lines tab)
@@ -257,7 +259,7 @@ local DEFAULT_CONFIG = {
 }
 
 -- Per-character progression (MonologueCharDB, SavedVariablesPerCharacter)
-local CHAR_DB_KEYS = {
+Tune.CHAR_DB_KEYS = {
     "Rivals",          -- Nemesis ledger: [name] = { kills, deaths, lastSeen, lastZone, pinned }
     "SkirmishHistory", -- Zone-compressed skirmish counters: [zone] = { count, firstSeen, lastSeen }
     "GrowthArc",       -- { stage1 = "PersonaKey", stage2 = "PersonaKey", stage3 = "PersonaKey" }
@@ -302,7 +304,7 @@ end
 -- /mono bug report.
 ---------------------------------------------------------------------------
 
-Engine.VERSION = "0.1.6.7"
+Engine.VERSION = "0.1.7.0"
 Tune.DIAG_MAX = 20
 Tune.MAX_ERRORS = 3
 Engine.DiagnosticLog = {}
@@ -328,6 +330,40 @@ local function CaptureError(message)
     if #errors > Tune.MAX_ERRORS then table.remove(errors, 1) end
 end
 Engine.CaptureError = CaptureError
+
+-- Errors that a pcall caught: kept like the ones nobody caught, and the last few saved
+-- (MonologueDB.errorLog) so they're still there after a reload and show in /mono bug.
+-- The same error again just counts up, so a check that fails every frame stays one entry.
+Tune.ERROR_LOG_MAX = 5
+function Engine:NoteCaughtError(label, message)
+    local text = tostring(label) .. ": " .. tostring(message):sub(1, 300)
+    local errors = self.RecentErrors
+    if errors[#errors] ~= Stamp() .. " " .. text then
+        errors[#errors + 1] = Stamp() .. " " .. text
+        if #errors > Tune.MAX_ERRORS then table.remove(errors, 1) end
+    end
+    if type(MonologueDB) ~= "table" then return end
+    local log = type(MonologueDB.errorLog) == "table" and MonologueDB.errorLog or {}
+    MonologueDB.errorLog = log
+    local now = type(time) == "function" and time() or 0
+    for _, entry in ipairs(log) do
+        if type(entry) == "table" and entry.text == text and entry.version == Engine.VERSION then
+            entry.count, entry.last = (entry.count or 1) + 1, now
+            return
+        end
+    end
+    log[#log + 1] = { text = text, version = Engine.VERSION, first = now, last = now, count = 1 }
+    while #log > Tune.ERROR_LOG_MAX do table.remove(log, 1) end
+end
+
+local function TryResult(label, ok, ...)
+    if not ok then pcall(Engine.NoteCaughtError, Engine, label, (...)) end
+    return ok, ...
+end
+-- pcall that remembers what failed: Engine:Try("HandleZoneChange", Engine.HandleZoneChange, Engine)
+function Engine:Try(label, fn, ...)
+    return TryResult(label, pcall(fn, ...))
+end
 
 -- Wraps the current error handler (Blizzard's or BugGrabber's) and always hands the error on,
 -- so nothing about normal error display changes
@@ -403,6 +439,7 @@ Engine.DeepMerge = DeepMerge
 local function UsablePool(pool)
     return type(pool) == "table" and #pool > 0
 end
+Engine.UsablePool = UsablePool
 
 local function Clamp(value, low, high)
     if type(value) ~= "number" then return low end
@@ -413,8 +450,8 @@ end
 
 -- Truncates to the client chat byte limit without splitting a UTF-8 character
 local function TruncateChat(text)
-    if #text <= MAX_CHAT_BYTES then return text end
-    local cut = text:sub(1, MAX_CHAT_BYTES - 3)
+    if #text <= Tune.MAX_CHAT_BYTES then return text end
+    local cut = text:sub(1, Tune.MAX_CHAT_BYTES - 3)
     cut = cut:gsub("[\192-\255][\128-\191]*$", "")
     return cut .. "..."
 end
@@ -582,7 +619,7 @@ Engine.GetFullPlayerName = GetFullPlayerName
 IsDuelOpponentUnit = function(unit)
     local duel = Engine.State.Duel
     if not duel then return false end
-    if GetTime() - (duel.since or 0) > DUEL_STATE_MAX_AGE then
+    if GetTime() - (duel.since or 0) > Tune.DUEL_STATE_MAX_AGE then
         Engine.State.Duel = nil
         return false
     end
@@ -606,7 +643,7 @@ function Engine:InitializeDB()
 
     -- Progression data saved account-wide by earlier builds moves to the first
     -- character that loads, then leaves the global table.
-    for _, key in ipairs(CHAR_DB_KEYS) do
+    for _, key in ipairs(Tune.CHAR_DB_KEYS) do
         local stale = MonologueDB[key]
         if stale ~= nil then
             local current = MonologueCharDB[key]
@@ -618,7 +655,7 @@ function Engine:InitializeDB()
         end
     end
 
-    for k, v in pairs(DEFAULT_CONFIG) do
+    for k, v in pairs(Tune.DEFAULT_CONFIG) do
         if MonologueDB[k] == nil then
             MonologueDB[k] = DeepCopy(v)
         end
@@ -648,7 +685,7 @@ function Engine:InitializeDB()
     MonologueDB.emoteReplies = MonologueDB.emoteReplies ~= false
     -- Ability-press voice: where /s lines may be said (menu: My Voice tab)
     if type(MonologueDB.pressVoice) ~= "table" then MonologueDB.pressVoice = {} end
-    for key, default in pairs(PRESS_VOICE_DEFAULTS) do
+    for key, default in pairs(Tune.PRESS_VOICE_DEFAULTS) do
         if type(MonologueDB.pressVoice[key]) ~= type(default) then MonologueDB.pressVoice[key] = default end
     end
     MonologueDB.pressVoice.gap = Clamp(MonologueDB.pressVoice.gap, 30, 900)
@@ -681,7 +718,7 @@ function Engine:InitializeDB()
     MonologueDB.minimapShown = MonologueDB.minimapShown ~= false
     MonologueDB.minimapAngle = tonumber(MonologueDB.minimapAngle) or 215
     if type(MonologueDB.buttonPos) ~= "table" then MonologueDB.buttonPos = nil end
-    for _, key in ipairs(CHAR_DB_KEYS) do
+    for _, key in ipairs(Tune.CHAR_DB_KEYS) do
         if type(MonologueCharDB[key]) ~= "table" then MonologueCharDB[key] = {} end
     end
 end
@@ -691,13 +728,13 @@ end
 ---------------------------------------------------------------------------
 
 local function IsProtectedRival(rival)
-    return ((rival.kills or 0) + (rival.deaths or 0)) >= NEMESIS_THRESHOLD or rival.pinned
+    return ((rival.kills or 0) + (rival.deaths or 0)) >= Tune.NEMESIS_THRESHOLD or rival.pinned
 end
 
 function Engine:PruneRivals(maxEntries)
     if not MonologueCharDB or not MonologueCharDB.Rivals then return end
 
-    maxEntries = maxEntries or MAX_RIVALS
+    maxEntries = maxEntries or Tune.MAX_RIVALS
     local now = GetServerTime()
 
     -- Pass 1: Evict stale single-clash and non-Nemesis entries
@@ -706,11 +743,11 @@ function Engine:PruneRivals(maxEntries)
             MonologueCharDB.Rivals[name] = nil
         elseif not rival.pinned then
             local totalClashes = (rival.kills or 0) + (rival.deaths or 0)
-            local ageInDays = (now - (rival.lastSeen or 0)) / DAY_SECONDS
+            local ageInDays = (now - (rival.lastSeen or 0)) / Tune.DAY_SECONDS
 
             if totalClashes <= 1 and ageInDays > 30 then
                 MonologueCharDB.Rivals[name] = nil
-            elseif totalClashes < NEMESIS_THRESHOLD and ageInDays > 90 then
+            elseif totalClashes < Tune.NEMESIS_THRESHOLD and ageInDays > 90 then
                 MonologueCharDB.Rivals[name] = nil
             end
         end
@@ -743,13 +780,13 @@ end
 function Engine:PruneSkirmishHistory(maxZones)
     if not MonologueCharDB or not MonologueCharDB.SkirmishHistory then return end
 
-    maxZones = maxZones or MAX_SKIRMISH_ZONES
+    maxZones = maxZones or Tune.MAX_SKIRMISH_ZONES
     local now = GetServerTime()
     local history = MonologueCharDB.SkirmishHistory
 
     local zoneList = {}
     for zone, entry in pairs(history) do
-        if type(entry) ~= "table" or (now - (entry.lastSeen or 0)) / DAY_SECONDS > SKIRMISH_TTL_DAYS then
+        if type(entry) ~= "table" or (now - (entry.lastSeen or 0)) / Tune.DAY_SECONDS > Tune.SKIRMISH_TTL_DAYS then
             history[zone] = nil
         else
             zoneList[#zoneList + 1] = { zone = zone, lastSeen = entry.lastSeen or 0 }
@@ -771,15 +808,15 @@ function Engine:RecordSkirmish(zone)
     entry.count = (entry.count or 0) + 1
     entry.lastSeen = now
     MonologueCharDB.SkirmishHistory[zone] = entry
-    self:PruneSkirmishHistory(MAX_SKIRMISH_ZONES)
+    self:PruneSkirmishHistory(Tune.MAX_SKIRMISH_ZONES)
 end
 
 function Engine:IsDejaVuZone(zone)
     local history = MonologueCharDB and MonologueCharDB.SkirmishHistory
     local entry = history and zone and history[zone]
     if not entry then return false end
-    local ageInDays = (GetServerTime() - (entry.lastSeen or 0)) / DAY_SECONDS
-    return (entry.count or 0) >= DEJAVU_MIN_SKIRMISHES and ageInDays <= DEJAVU_WINDOW_DAYS
+    local ageInDays = (GetServerTime() - (entry.lastSeen or 0)) / Tune.DAY_SECONDS
+    return (entry.count or 0) >= Tune.DEJAVU_MIN_SKIRMISHES and ageInDays <= Tune.DEJAVU_WINDOW_DAYS
 end
 
 ---------------------------------------------------------------------------
@@ -885,7 +922,7 @@ function Engine:GetShuffledLine(categoryKey, linesTable)
     end
     recent[#recent + 1] = line
     if #recent > 3 then table.remove(recent, 1) end
-    if self.NoteRecentLine then pcall(self.NoteRecentLine, self, line) end
+    if self.NoteRecentLine then self:Try("NoteRecentLine", self.NoteRecentLine, self, line) end
     return line
 end
 
@@ -932,7 +969,7 @@ end
 
 function Engine:GetGrowthStage(level)
     level = tonumber(level) or 1
-    for _, bracket in ipairs(GROWTH_BRACKETS) do
+    for _, bracket in ipairs(Tune.GROWTH_BRACKETS) do
         if level >= bracket.minLevel then
             return bracket.arc, bracket.stageKey
         end
@@ -943,10 +980,10 @@ end
 -- Bracket descriptors (lowest level first) for configuration front-ends
 function Engine:GetGrowthBrackets()
     local list = {}
-    for i = #GROWTH_BRACKETS, 1, -1 do
-        local bracket = GROWTH_BRACKETS[i]
-        local nextBracket = GROWTH_BRACKETS[i - 1]
-        local upper = nextBracket and (nextBracket.minLevel - 1) or MAX_PLAYER_LEVEL_CAP
+    for i = #Tune.GROWTH_BRACKETS, 1, -1 do
+        local bracket = Tune.GROWTH_BRACKETS[i]
+        local nextBracket = Tune.GROWTH_BRACKETS[i - 1]
+        local upper = nextBracket and (nextBracket.minLevel - 1) or Tune.MAX_PLAYER_LEVEL_CAP
         list[#list + 1] = { arc = bracket.arc, stageKey = bracket.stageKey, minLevel = bracket.minLevel, maxLevel = upper }
     end
     return list
@@ -977,7 +1014,7 @@ function Engine:SetGrowthArcPersona(arc, personaKey)
     if not MonologueCharDB then return false end
 
     local validArc = false
-    for _, bracket in ipairs(GROWTH_BRACKETS) do
+    for _, bracket in ipairs(Tune.GROWTH_BRACKETS) do
         if bracket.arc == arc then validArc = true end
     end
     if not validArc then return false end
@@ -1052,10 +1089,10 @@ end
 -- layered on top of everything else. Never mutates the static pack tables.
 ---------------------------------------------------------------------------
 
-local CV_MAX_ITEMS = 30        -- per list (oaths, battle cries, swaps)
-local CV_MAX_TEXT = 120        -- bytes per line / swap value
-local CV_MAX_KEY = 40          -- bytes per swap trigger
-local CV_HEADER = "MONO1:"
+Tune.CV_MAX_ITEMS = 30        -- per list (oaths, battle cries, swaps)
+Tune.CV_MAX_TEXT = 120        -- bytes per line / swap value
+Tune.CV_MAX_KEY = 40          -- bytes per swap trigger
+Tune.CV_HEADER = "MONO1:"
 
 local function CVCleanText(text, limit)
     if type(text) ~= "string" then return nil end
@@ -1080,7 +1117,7 @@ end
 
 -- Azeroth Identity fields (My Voice tab): clan key, custom clan name, hometown, allegiance key,
 -- profession key (nil = auto-detect)
-local CV_IDENTITY_FIELDS = { "clan", "clanName", "hometown", "allegiance", "profession",
+Tune.CV_IDENTITY_FIELDS = { "clan", "clanName", "hometown", "allegiance", "profession",
     "upbringing", "trait", "trait2", "dialectStrength", "oath", "nemesis", "catchphrase", "companion", "taunts", "nicknames", "role", "tongue" }
 -- Enemy Faction (My Voice): how mean taunts are (nil = Off), and race nicknames in your chat
 -- (nil = Off; ENEMY = the other faction's races, ALL = every race). Lines: situations/Taunts.lua
@@ -1098,11 +1135,11 @@ Tune.TAUNT_CHARGE_SPELLS = { ["charge"] = true, ["intercept"] = true, ["feral ch
     ["feral charge - bear"] = true, ["feral charge - cat"] = true }
 Tune.TAUNT_CHARGE_GAP = 4  -- seconds, so Charge then Intercept on the same player taunts once
 -- Character Anchors (free text): longer than names
-local CV_MAX_ANCHOR = 80
-local CV_ANCHOR_FIELDS = { oath = true, nemesis = true, catchphrase = true, companion = true }
+Tune.CV_MAX_ANCHOR = 80
+Tune.CV_ANCHOR_FIELDS = { oath = true, nemesis = true, catchphrase = true, companion = true }
 -- Dialect Strength (My Voice): nil = Full (follows the General tab), LIGHT, CLEAN
-local CV_DIALECT_STRENGTHS = { LIGHT = true, CLEAN = true }
-local CV_MAX_NAME = 40
+Tune.CV_DIALECT_STRENGTHS = { LIGHT = true, CLEAN = true }
+Tune.CV_MAX_NAME = 40
 
 local function CVNewTable()
     return { oaths = {}, wordSwaps = {}, phraseSwaps = {}, battleCries = {}, raceStances = {}, extraLines = {}, quirks = {}, stories = {} }
@@ -1133,7 +1170,7 @@ function Engine:QuirkConditionValid(cond)
 end
 
 -- Cross-race stances, from friendliest to coldest (labels live in Monologue_UI.lua)
-local CV_STANCES = {
+Tune.CV_STANCES = {
     WARM = true,        -- warm, respectful
     ADMIRING = true,    -- looks up to them
     PLAYFUL = true,     -- teasing, good-natured ribbing
@@ -1172,7 +1209,7 @@ function Engine:GetCustomVoice()
             q.chance = Tune.QUIRK_CHANCES[tonumber(q.chance)] and tonumber(q.chance) or 60
             local lines = {}
             for _, line in ipairs(type(q.lines) == "table" and q.lines or {}) do
-                local text = type(line) == "string" and CVCleanText(line, CV_MAX_TEXT) or nil
+                local text = type(line) == "string" and CVCleanText(line, Tune.CV_MAX_TEXT) or nil
                 if text and #lines < Tune.QUIRK_MAX_LINES then lines[#lines + 1] = text end
             end
             q.lines = lines
@@ -1201,7 +1238,7 @@ function Engine:GetCustomVoice()
             for _, line in ipairs(cv[oldKey]) do
                 if type(line) == "string" then
                     line = strtrim((line:gsub("^[%s,;:]+", ""):gsub("[%s,;:]+$", "")))
-                    if line:find("%a") and #cv.oaths < CV_MAX_ITEMS then
+                    if line:find("%a") and #cv.oaths < Tune.CV_MAX_ITEMS then
                         line = line:sub(1, 1):upper() .. line:sub(2)
                         if not line:find("[%.!%?]$") then line = line .. "!" end
                         local duplicate = false
@@ -1228,7 +1265,7 @@ function Engine:GetCustomVoice()
         local doomed = {}
         for k, val in pairs(cv[key]) do
             if type(k) ~= "string" or k == "" or type(val) ~= "string" or val == ""
-                or (key == "raceStances" and not CV_STANCES[val]) then
+                or (key == "raceStances" and not Tune.CV_STANCES[val]) then
                 doomed[#doomed + 1] = k
             end
         end
@@ -1238,7 +1275,7 @@ function Engine:GetCustomVoice()
     if type(cv.guildGreeting) ~= "string" or cv.guildGreeting == "" then cv.guildGreeting = nil end
     if type(cv.racePreset) ~= "string" or cv.racePreset == "" or cv.racePreset == "Default" then cv.racePreset = nil end
     -- Azeroth Identity: plain strings or nothing (validated again where they are used)
-    for _, key in ipairs(CV_IDENTITY_FIELDS) do
+    for _, key in ipairs(Tune.CV_IDENTITY_FIELDS) do
         if type(cv[key]) ~= "string" or cv[key] == "" then cv[key] = nil end
     end
     if cv.allegiance and not Engine.Data.Allegiances[cv.allegiance] then cv.allegiance = nil end
@@ -1246,7 +1283,7 @@ function Engine:GetCustomVoice()
     if cv.upbringing and not Engine.Data.Upbringings[cv.upbringing] then cv.upbringing = nil end
     if cv.trait and not Engine.Data.Traits[cv.trait] then cv.trait = nil end
     if cv.trait2 and (not Engine.Data.Traits[cv.trait2] or cv.trait2 == cv.trait) then cv.trait2 = nil end
-    if cv.dialectStrength and not CV_DIALECT_STRENGTHS[cv.dialectStrength] then cv.dialectStrength = nil end
+    if cv.dialectStrength and not Tune.CV_DIALECT_STRENGTHS[cv.dialectStrength] then cv.dialectStrength = nil end
     if cv.taunts and not Tune.TAUNT_LEVELS[cv.taunts] then cv.taunts = nil end
     if cv.nicknames and not Tune.NICKNAME_MODES[cv.nicknames] then cv.nicknames = nil end
     if cv.role and not Tune.ROLE_MODES[cv.role] then cv.role = nil end
@@ -1257,7 +1294,7 @@ end
 function Engine:HasCustomVoice()
     local cv = MonologueCharDB and MonologueCharDB.CustomVoice
     if type(cv) ~= "table" then return false end
-    for _, key in ipairs(CV_IDENTITY_FIELDS) do
+    for _, key in ipairs(Tune.CV_IDENTITY_FIELDS) do
         if cv[key] ~= nil then return true end
     end
     return cv.persona ~= nil or cv.guildGreeting ~= nil or cv.racePreset ~= nil
@@ -1277,7 +1314,7 @@ function Engine:QuirkAddLine(trigger, match, cond, chance, text)
     if trigger == "CHAT" and match == "" then return false, "A chat quirk needs a word to listen for." end
     if not self:QuirkConditionValid(cond) then cond = "ALWAYS" end
     chance = Tune.QUIRK_CHANCES[tonumber(chance)] and tonumber(chance) or 60
-    local line = CVCleanText(text, CV_MAX_TEXT)
+    local line = CVCleanText(text, Tune.CV_MAX_TEXT)
     if not line then return false, "Type a line first." end
     for _, q in ipairs(cv.quirks) do
         if q.trigger == trigger and q.match:lower() == match:lower() and q.cond == cond and q.chance == chance then
@@ -1490,10 +1527,10 @@ function Engine:CustomVoiceAddLine(listKey, text)
     if not cv or (listKey ~= "oaths" and listKey ~= "battleCries") then
         return false, "bad list"
     end
-    text = CVCleanText(text, CV_MAX_TEXT)
+    text = CVCleanText(text, Tune.CV_MAX_TEXT)
     if not text then return false, "Type a line first." end
     local list = cv[listKey]
-    if #list >= CV_MAX_ITEMS then return false, "That list is full (" .. CV_MAX_ITEMS .. ")." end
+    if #list >= Tune.CV_MAX_ITEMS then return false, "That list is full (" .. Tune.CV_MAX_ITEMS .. ")." end
     for _, existing in ipairs(list) do
         if existing:lower() == text:lower() then return false, "Already in the list." end
     end
@@ -1525,7 +1562,7 @@ function Engine:CustomVoiceAddPoolLine(poolKey, text)
     local cv = self:GetCustomVoice()
     if not cv then return false, "bad list" end
     if not self:ValidPoolKey(poolKey) then return false, "Pick a spell or moment first." end
-    text = CVCleanText(text, CV_MAX_TEXT)
+    text = CVCleanText(text, Tune.CV_MAX_TEXT)
     if not text then return false, "Type a line first." end
     local list = cv.extraLines[poolKey]
     if type(list) ~= "table" then
@@ -1537,7 +1574,7 @@ function Engine:CustomVoiceAddPoolLine(poolKey, text)
         list = {}
         cv.extraLines[poolKey] = list
     end
-    if #list >= CV_MAX_ITEMS then return false, "That list is full (" .. CV_MAX_ITEMS .. ")." end
+    if #list >= Tune.CV_MAX_ITEMS then return false, "That list is full (" .. Tune.CV_MAX_ITEMS .. ")." end
     for _, existing in ipairs(list) do
         if existing:lower() == text:lower() then return false, "Already in the list." end
     end
@@ -1561,15 +1598,15 @@ end
 function Engine:CustomVoiceAddSwap(swapKey, from, to)
     local cv = self:GetCustomVoice()
     if not cv or (swapKey ~= "wordSwaps" and swapKey ~= "phraseSwaps") then return false, "bad swap type" end
-    from = CVCleanText(from, CV_MAX_KEY)
-    to = CVCleanText(to, CV_MAX_TEXT)
+    from = CVCleanText(from, Tune.CV_MAX_KEY)
+    to = CVCleanText(to, Tune.CV_MAX_TEXT)
     if not from or not to then return false, "Fill in both From and To." end
     from = from:lower()
     if not CVParseVariants(to) then return false, "Fill in both From and To." end
     local count = 0
     for _ in pairs(cv[swapKey]) do count = count + 1 end
-    if cv[swapKey][from] == nil and count >= CV_MAX_ITEMS then
-        return false, "That swap list is full (" .. CV_MAX_ITEMS .. ")."
+    if cv[swapKey][from] == nil and count >= Tune.CV_MAX_ITEMS then
+        return false, "That swap list is full (" .. Tune.CV_MAX_ITEMS .. ")."
     end
     cv[swapKey][from] = to
     self:BuildActiveProfile()
@@ -1600,7 +1637,7 @@ end
 function Engine:CustomVoiceSetGuildGreeting(text)
     local cv = self:GetCustomVoice()
     if not cv then return false end
-    cv.guildGreeting = CVCleanText(text, CV_MAX_TEXT)
+    cv.guildGreeting = CVCleanText(text, Tune.CV_MAX_TEXT)
     self:BuildActiveProfile()
     return true
 end
@@ -1636,7 +1673,7 @@ function Engine:CustomVoiceSetIdentity(field, value)
         end
         cv.clan = value
     elseif field == "clanName" or field == "hometown" then
-        cv[field] = value and CVCleanText(value, CV_MAX_NAME) or nil
+        cv[field] = value and CVCleanText(value, Tune.CV_MAX_NAME) or nil
     elseif field == "allegiance" then
         if value ~= nil and not self.Data.Allegiances[value] then return false, "Unknown allegiance." end
         cv.allegiance = value
@@ -1651,11 +1688,11 @@ function Engine:CustomVoiceSetIdentity(field, value)
         local other = field == "trait" and "trait2" or "trait"
         if value ~= nil and cv[other] == value then return false, "That trait is already your other one." end
         cv[field] = value
-    elseif CV_ANCHOR_FIELDS[field] then
-        cv[field] = value and CVCleanText(value, CV_MAX_ANCHOR) or nil
+    elseif Tune.CV_ANCHOR_FIELDS[field] then
+        cv[field] = value and CVCleanText(value, Tune.CV_MAX_ANCHOR) or nil
     elseif field == "dialectStrength" then
         if value == "FULL" then value = nil end
-        if value ~= nil and not CV_DIALECT_STRENGTHS[value] then return false, "Unknown dialect strength." end
+        if value ~= nil and not Tune.CV_DIALECT_STRENGTHS[value] then return false, "Unknown dialect strength." end
         cv.dialectStrength = value
     elseif field == "role" then
         if value == "AUTO" then value = nil end
@@ -1698,7 +1735,7 @@ end
 
 function Engine:ExportCustomVoice()
     local cv = self:GetCustomVoice()
-    if not cv then return CV_HEADER end
+    if not cv then return Tune.CV_HEADER end
     local records = {}
     if cv.persona then records[#records + 1] = "p:" .. CVEncode(cv.persona) end
     if cv.racePreset then records[#records + 1] = "r:" .. CVEncode(cv.racePreset) end
@@ -1748,10 +1785,10 @@ function Engine:ExportCustomVoice()
         { "j", "taunts" }, { "z", "nicknames" }, { "i", "companion" }, { "R", "role" }, { "T", "tongue" } }) do
         if cv[pair[2]] then records[#records + 1] = pair[1] .. ":" .. CVEncode(cv[pair[2]]) end
     end
-    return CV_HEADER .. table.concat(records, ";")
+    return Tune.CV_HEADER .. table.concat(records, ";")
 end
 
-local CV_IDENTITY_TAGS = { l = "clan", n = "clanName", t = "hometown", a = "allegiance", f = "profession",
+Tune.CV_IDENTITY_TAGS = { l = "clan", n = "clanName", t = "hometown", a = "allegiance", f = "profession",
     u = "upbringing", x = "trait", d = "dialectStrength", y = "trait2", k = "oath", m = "nemesis", q = "catchphrase",
     j = "taunts", z = "nicknames", i = "companion", R = "role", T = "tongue" }
 
@@ -1759,10 +1796,10 @@ local CV_IDENTITY_TAGS = { l = "clan", n = "clanName", t = "hometown", a = "alle
 local function CVParseString(str)
     if type(str) ~= "string" then return nil, "Nothing to import." end
     str = strtrim(str)
-    if str:sub(1, #CV_HEADER) ~= CV_HEADER then
+    if str:sub(1, #Tune.CV_HEADER) ~= Tune.CV_HEADER then
         return nil, "That is not a Monologue voice string (it must start with MONO1:)."
     end
-    local body = str:sub(#CV_HEADER + 1)
+    local body = str:sub(#Tune.CV_HEADER + 1)
     if #body > 100000 then return nil, "That string is too long." end
     if not body:find("%a:") then return nil, "That voice string is empty: there is nothing to import." end
 
@@ -1789,7 +1826,7 @@ local function CVParseString(str)
                 local trigger, match, cond, chance, line = value:match("^([^=]*)=([^=]*)=([^=]*)=([^=]*)=(.*)$")
                 if trigger then
                     trigger, match, cond, line = CVDecode(trigger), CVCleanText(CVDecode(match), Tune.QUIRK_MAX_MATCH) or "",
-                        CVDecode(cond), CVCleanText(CVDecode(line), CV_MAX_TEXT)
+                        CVDecode(cond), CVCleanText(CVDecode(line), Tune.CV_MAX_TEXT)
                 end
                 if trigger and line then
                     local into
@@ -1803,26 +1840,26 @@ local function CVParseString(str)
                     end
                 end
             elseif tag == "p" then
-                cv.persona = CVCleanText(CVDecode(value), CV_MAX_KEY)
+                cv.persona = CVCleanText(CVDecode(value), Tune.CV_MAX_KEY)
             elseif tag == "r" then
-                cv.racePreset = CVCleanText(CVDecode(value), CV_MAX_KEY)
+                cv.racePreset = CVCleanText(CVDecode(value), Tune.CV_MAX_KEY)
             elseif tag == "s" then
                 local race, stance = value:match("^([^=]*)=(.*)$")
-                race = race and CVCleanText(CVDecode(race), CV_MAX_KEY)
+                race = race and CVCleanText(CVDecode(race), Tune.CV_MAX_KEY)
                 stance = stance and CVDecode(stance):upper()
-                if race and stance and CV_STANCES[stance] then cv.raceStances[race] = stance end
+                if race and stance and Tune.CV_STANCES[stance] then cv.raceStances[race] = stance end
             elseif tag == "g" then
-                cv.guildGreeting = CVCleanText(CVDecode(value), CV_MAX_TEXT)
+                cv.guildGreeting = CVCleanText(CVDecode(value), Tune.CV_MAX_TEXT)
             elseif lists[tag] then
-                local text = CVCleanText(CVDecode(value), CV_MAX_TEXT)
-                if text and #lists[tag] < CV_MAX_ITEMS then lists[tag][#lists[tag] + 1] = text end
-            elseif CV_IDENTITY_TAGS[tag] then
-                local field = CV_IDENTITY_TAGS[tag]
-                cv[field] = CVCleanText(CVDecode(value), CV_ANCHOR_FIELDS[field] and CV_MAX_ANCHOR or CV_MAX_NAME)
+                local text = CVCleanText(CVDecode(value), Tune.CV_MAX_TEXT)
+                if text and #lists[tag] < Tune.CV_MAX_ITEMS then lists[tag][#lists[tag] + 1] = text end
+            elseif Tune.CV_IDENTITY_TAGS[tag] then
+                local field = Tune.CV_IDENTITY_TAGS[tag]
+                cv[field] = CVCleanText(CVDecode(value), Tune.CV_ANCHOR_FIELDS[field] and Tune.CV_MAX_ANCHOR or Tune.CV_MAX_NAME)
             elseif tag == "e" then
                 local poolKey, line = value:match("^([^=]*)=(.*)$")
-                poolKey = poolKey and CVCleanText(CVDecode(poolKey), CV_MAX_TEXT)
-                line = line and CVCleanText(CVDecode(line), CV_MAX_TEXT)
+                poolKey = poolKey and CVCleanText(CVDecode(poolKey), Tune.CV_MAX_TEXT)
+                line = line and CVCleanText(CVDecode(line), Tune.CV_MAX_TEXT)
                 if poolKey and line and Engine:ValidPoolKey(poolKey) then
                     local list = cv.extraLines[poolKey]
                     if not list then
@@ -1833,12 +1870,12 @@ local function CVParseString(str)
                             cv.extraLines[poolKey] = list
                         end
                     end
-                    if list and #list < CV_MAX_ITEMS then list[#list + 1] = line end
+                    if list and #list < Tune.CV_MAX_ITEMS then list[#list + 1] = line end
                 end
             elseif tag == "w" or tag == "h" then
                 local from, to = value:match("^([^=]*)=(.*)$")
-                from = from and CVCleanText(CVDecode(from), CV_MAX_KEY)
-                to = to and CVCleanText(CVDecode(to), CV_MAX_TEXT)
+                from = from and CVCleanText(CVDecode(from), Tune.CV_MAX_KEY)
+                to = to and CVCleanText(CVDecode(to), Tune.CV_MAX_TEXT)
                 local target = tag == "w" and cv.wordSwaps or cv.phraseSwaps
                 if from and to and CVParseVariants(to) then target[from:lower()] = to end
             end
@@ -1884,7 +1921,7 @@ function Engine:ImportCustomVoice(str)
     end
     for _, check in ipairs({ { "upbringing", self.Data.Upbringings }, { "trait", self.Data.Traits },
         { "trait2", self.Data.Traits },
-        { "dialectStrength", CV_DIALECT_STRENGTHS }, { "taunts", Tune.TAUNT_LEVELS },
+        { "dialectStrength", Tune.CV_DIALECT_STRENGTHS }, { "taunts", Tune.TAUNT_LEVELS },
         { "nicknames", Tune.NICKNAME_MODES }, { "role", Tune.ROLE_MODES }, { "tongue", Tune.TONGUE_MODES } }) do
         local field, known = check[1], check[2]
         if parsed[field] and not known[parsed[field]] then
@@ -1931,12 +1968,12 @@ Tune.REPAIR_COOLDOWN = 1200
 Tune.REPAIR_CHANCE = 0.6
 
 -- Profession skill line IDs -> Data.Professions keys (auto-detection)
-local PROFESSION_BY_SKILL_LINE = {
+Tune.PROFESSION_BY_SKILL_LINE = {
     [164] = "Blacksmithing", [186] = "Mining", [171] = "Alchemy", [182] = "Herbalism",
     [202] = "Engineering", [165] = "Leatherworking", [393] = "Skinning", [197] = "Tailoring",
     [333] = "Enchanting", [185] = "Cooking", [356] = "Fishing", [129] = "FirstAid",
 }
-local PROFESSION_BY_NAME = {
+Tune.PROFESSION_BY_NAME = {
     blacksmithing = "Blacksmithing", mining = "Mining", alchemy = "Alchemy", herbalism = "Herbalism",
     engineering = "Engineering", leatherworking = "Leatherworking", skinning = "Skinning",
     tailoring = "Tailoring", enchanting = "Enchanting", cooking = "Cooking", fishing = "Fishing",
@@ -2001,8 +2038,8 @@ function Engine:DetectProfessions()
                 if index then
                     local okInfo, name, _, _, _, _, _, skillLine = pcall(GetProfessionInfo, index)
                     if okInfo then
-                        add(PROFESSION_BY_SKILL_LINE[Clean(skillLine)]
-                            or (type(Clean(name)) == "string" and PROFESSION_BY_NAME[name:lower()]))
+                        add(Tune.PROFESSION_BY_SKILL_LINE[Clean(skillLine)]
+                            or (type(Clean(name)) == "string" and Tune.PROFESSION_BY_NAME[name:lower()]))
                     end
                 end
             end
@@ -2013,7 +2050,7 @@ function Engine:DetectProfessions()
         for i = 1, (okCount and tonumber(count) or 0) do
             local okInfo, name, isHeader = pcall(GetSkillLineInfo, i)
             if okInfo and not isHeader and type(Clean(name)) == "string" then
-                add(PROFESSION_BY_NAME[name:lower()])
+                add(Tune.PROFESSION_BY_NAME[name:lower()])
             end
         end
     end
@@ -2042,7 +2079,7 @@ end
 -- splits evenly (two traits, clan + upbringing, hometown + professions + anchors). Each
 -- sub-pool keeps its own shuffle deck, so a character works through every combined line
 -- before any one repeats.
-local LAYER_WEIGHTS = {
+Tune.LAYER_WEIGHTS = {
     profile = 45,     -- a character sheet's own lines (profiles/<Name>: ProfileLines[kind]); they lead
     class = 25,       -- the spell's or class pool passed in by the caller
     trait = 20,       -- defining traits (1-2)
@@ -2073,7 +2110,7 @@ function Engine:PickLayeredPool(kind, classDeck, classPool, classLabel, raceDeck
             end
         end
         if #usable > 0 then
-            local weight = LAYER_WEIGHTS[name] * math.min(1, lines / Tune.LAYER_FULL_SIZE)
+            local weight = Tune.LAYER_WEIGHTS[name] * math.min(1, lines / Tune.LAYER_FULL_SIZE)
             layers[#layers + 1] = { name = name, weight = weight, subs = usable, deck = deckName }
             total = total + weight
         end
@@ -2268,6 +2305,8 @@ function Engine:ContextPool(kind, withState)
     end
     local period = times[c.period]
     if type(period) == "table" then slice(W.time, c.period, "Time_" .. c.period .. "_" .. kind, period[kind], c.period:lower()) end
+    -- The zone or landmark you're in, and whose land it is (engine/Awareness.lua)
+    if self.AwarenessOptions then self:AwarenessOptions(kind, c, option, W) end
     if total <= 0 then return nil end
     local roll = math.random() * total
     for _, o in ipairs(options) do
@@ -2399,7 +2438,7 @@ function Engine:SpeakIdentityLine(categoryKey, pool, cooldown, hardware, deckKey
     local line = self:GetShuffledLine(deckKey or categoryKey, pool)
     if not line then return false end
     self.State.BareLine = true
-    local ok, spoke = pcall(self.Speak, self, line, "SAY", nil, { key = categoryKey, duration = cooldown }, nil, hardware)
+    local ok, spoke = self:Try("Speak", self.Speak, self, line, "SAY", nil, { key = categoryKey, duration = cooldown }, nil, hardware)
     self.State.BareLine = nil
     return ok and spoke
 end
@@ -2418,7 +2457,7 @@ function Engine:TryIdleLine(hardware)
     self:Debug("idle line from " .. label)
     self.State.BanterTopic = not tongue and "Idle" or nil
     self.State.SpeakTongue = tongue
-    local okIdle, spoke = pcall(self.SpeakIdentityLine, self, deckKey, pool, Tune.IDLE_COOLDOWN, hardware)
+    local okIdle, spoke = self:Try("SpeakIdentityLine", self.SpeakIdentityLine, self, deckKey, pool, Tune.IDLE_COOLDOWN, hardware)
     self.State.SpeakTongue = nil
     local ok = okIdle and spoke
     self.State.BanterTopic = nil
@@ -2431,7 +2470,7 @@ end
 function Engine:SayIdentityMoment(categoryKey, pool, chance)
     if not UsablePool(pool) then return false end
     self.State.BareLine = true
-    local ok, spoke = pcall(self.ProcessTrigger, self, Tune.IDENTITY_MOMENT_TIER, categoryKey, pool, chance or 1, nil)
+    local ok, spoke = self:Try("ProcessTrigger", self.ProcessTrigger, self, Tune.IDENTITY_MOMENT_TIER, categoryKey, pool, chance or 1, nil)
     self.State.BareLine = nil
     return ok and spoke
 end
@@ -2501,6 +2540,8 @@ function Engine:HandleZoneChange(newArea, silent)
                 self:OnDungeonEnter(state.DungeonKey)
                 return
             end
+            -- A raid you know (dungeons/Raids.lua): its own entry lines
+            if instanceType == "raid" and self.OnRaidEnter and self:OnRaidEnter() then return end
             local moment = (instanceType == "party" and "DungeonEnter") or (instanceType == "pvp" and "BattlegroundEnter")
             if moment then
                 self:SayIdentityMoment("World_" .. moment, self.Data.WorldMoments[moment], 0.6)
@@ -2582,7 +2623,7 @@ function Engine:HandleLootOpened()
     if now - (self.State.LootLineAt or -math.huge) < Tune.LOOT_COOLDOWN then return end
     local deckKey, pool = self:PickIdentityPool("Loot")
     self.State.BanterTopic = "Loot"
-    local ok, said = pcall(self.SayIdentityMoment, self, deckKey, pool, Tune.LOOT_CHANCE)
+    local ok, said = self:Try("SayIdentityMoment", self.SayIdentityMoment, self, deckKey, pool, Tune.LOOT_CHANCE)
     self.State.BanterTopic = nil
     if pool and ok and said then self.State.LootLineAt = now end
 end
@@ -2611,7 +2652,7 @@ function Engine:TryKillLine()
     self.State.BareLine = true
     self.State.OathMoment = "Kill"
     self.State.BanterTopic = "Kill"
-    local ok, spoke = pcall(self.ProcessTrigger, self, Tune.IDENTITY_MOMENT_TIER, deckKey, pool, Tune.KILL_CHANCE, nil)
+    local ok, spoke = self:Try("ProcessTrigger", self.ProcessTrigger, self, Tune.IDENTITY_MOMENT_TIER, deckKey, pool, Tune.KILL_CHANCE, nil)
     self.State.SituationTokens = nil
     self.State.SpeakKind = nil
     self.State.BareLine = nil
@@ -2627,7 +2668,7 @@ end
 -- RepairAllItems is only observed through a post-hook (addon-owned state only, pcall-guarded)
 if type(RepairAllItems) == "function" then
     pcall(hooksecurefunc, "RepairAllItems", function()
-        pcall(Engine.HandleRepair, Engine)
+        Engine:Try("HandleRepair", Engine.HandleRepair, Engine)
     end)
 end
 
@@ -2664,8 +2705,8 @@ end
 -- with a short shelf life, so nothing is ever sent from the addon message event itself.
 ---------------------------------------------------------------------------
 
-local COMM_PREFIX = "MONO_RP"
-local COMM_VERSION = "1"
+Tune.COMM_PREFIX = "MONO_RP"
+Tune.COMM_VERSION = "1"
 Tune.COMM_ID_THROTTLE = 15
 Tune.PARTY_LOW_HP = 0.25
 Tune.PARTY_LOW_THROTTLE = 45
@@ -2678,7 +2719,7 @@ Tune.FRICTION_COOLDOWN = 1200
 Tune.PARTY_MOMENT_TIER = 9
 
 if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then
-    pcall(C_ChatInfo.RegisterAddonMessagePrefix, COMM_PREFIX)
+    pcall(C_ChatInfo.RegisterAddonMessagePrefix, Tune.COMM_PREFIX)
 end
 
 local function ShortName(name)
@@ -2700,7 +2741,7 @@ Tune.ADDON_URGENT = { B = true, R = true, G = true, J = true, T = true, Y = true
 Tune.ADDON_MAX_PAYLOAD = 200
 Tune.ADDON_MAX_QUEUE = 6
 Tune.ADDON_MAX_WAIT = 60
-local ADDON_CHANNELS = { PARTY = true, RAID = true, GUILD = true }
+Tune.ADDON_CHANNELS = { PARTY = true, RAID = true, GUILD = true }
 
 local function CommChannel()
     if IsInRaid and IsInRaid() then return "RAID" end
@@ -2734,7 +2775,7 @@ end
 -- Returns true when the message was accepted (sent now or queued)
 function Engine:QueueAddonMessage(prefix, message, channel)
     if not (C_ChatInfo and C_ChatInfo.SendAddonMessage) then return false end
-    if not ADDON_CHANNELS[channel] or type(message) ~= "string" or #message >= Tune.ADDON_MAX_PAYLOAD then
+    if not Tune.ADDON_CHANNELS[channel] or type(message) ~= "string" or #message >= Tune.ADDON_MAX_PAYLOAD then
         return false
     end
     local queue = self.State.AddonQueue or {}
@@ -2752,7 +2793,7 @@ function Engine:QueueAddonMessage(prefix, message, channel)
     else
         queue[#queue + 1] = entry
     end
-    if Tune.ADDON_URGENT[message:sub(1, 1)] then pcall(self.TalkLog, self, "sent " .. message:sub(1, 1) .. " (" .. message .. ")") end
+    if Tune.ADDON_URGENT[message:sub(1, 1)] then self:Try("TalkLog", self.TalkLog, self, "sent " .. message:sub(1, 1) .. " (" .. message .. ")") end
     while #queue > Tune.ADDON_MAX_QUEUE do table.remove(queue, 1) end
     self:PumpAddonQueue()
     return true
@@ -2766,7 +2807,7 @@ end
 function Engine:SendComm(message)
     local channel = CommChannel()
     if not channel then return false end
-    return self:QueueAddonMessage(COMM_PREFIX, message, channel)
+    return self:QueueAddonMessage(Tune.COMM_PREFIX, message, channel)
 end
 
 function Engine:BroadcastIdentity(force)
@@ -2775,7 +2816,7 @@ function Engine:BroadcastIdentity(force)
     self.State.CommIdAt = now
     local cv = self:GetCustomVoice() or {}
     -- Last field: "b" = answers party banter, "q" = banter switched off
-    self:SendComm(table.concat({ "I", COMM_VERSION, CommField(cv.allegiance), CommField(cv.clan),
+    self:SendComm(table.concat({ "I", Tune.COMM_VERSION, CommField(cv.allegiance), CommField(cv.clan),
         CommField(cv.trait), CommField(cv.upbringing), (MonologueDB and MonologueDB.partyBanter == false) and "q" or "b" }, "^"))
 end
 
@@ -2795,11 +2836,11 @@ function Engine:HandleRosterUpdate()
     local inGroup = IsInGroup and IsInGroup()
     local party = self.State.PartyIdentities or {}
     self.State.PartyIdentities = party
-    pcall(self.NoteGroupJoins, self, inGroup)
+    self:Try("NoteGroupJoins", self.NoteGroupJoins, self, inGroup)
     if not inGroup then
         wipe(party)
         self.State.WasInGroup = false
-        pcall(self.PruneSessionTables, self, false)
+        self:Try("PruneSessionTables", self.PruneSessionTables, self, false)
         return
     end
     for name in pairs(party) do
@@ -2811,14 +2852,14 @@ function Engine:HandleRosterUpdate()
     self.State.CommPending = true
     C_Timer.After(3, function()
         Engine.State.CommPending = false
-        pcall(Engine.AnnounceVersion, Engine)
+        Engine:Try("AnnounceVersion", Engine.AnnounceVersion, Engine)
         Engine:BroadcastIdentity()
         if joined then Engine:SendComm("Q") end
     end)
 end
 
 function Engine:HandleAddonMessage(prefix, text, channel, sender)
-    if prefix ~= COMM_PREFIX or type(text) ~= "string" then return end
+    if prefix ~= Tune.COMM_PREFIX or type(text) ~= "string" then return end
     local name = ShortName(sender)
     if not name then return end
     if self:IsMyName(name) then
@@ -2827,7 +2868,7 @@ function Engine:HandleAddonMessage(prefix, text, channel, sender)
         return
     end
     local kind = text:sub(1, 1)
-    if Tune.ADDON_URGENT and Tune.ADDON_URGENT[kind] then pcall(self.TalkLog, self, "heard " .. kind .. " from " .. name .. " (" .. text .. ")") end
+    if Tune.ADDON_URGENT and Tune.ADDON_URGENT[kind] then self:Try("TalkLog", self.TalkLog, self, "heard " .. kind .. " from " .. name .. " (" .. text .. ")") end
     -- Greetings, thanks and duels may come over the guild channel; everything else is group-only
     if channel == "GUILD" then
         if kind ~= "G" and kind ~= "T" and kind ~= "D" and kind ~= "J" then return end
@@ -2837,16 +2878,16 @@ function Engine:HandleAddonMessage(prefix, text, channel, sender)
     if kind == "G" or kind == "T" or kind == "J" then
         local target = text:match("^%a%^([^%^]+)$")
         if target and self:IsMyName(target) then
-            if kind == "G" then pcall(self.HandleGreetedBy, self, name)
-            elseif kind == "J" then pcall(self.HandleJested, self, name)
-            else pcall(self.HandleThanked, self, name) end
+            if kind == "G" then self:Try("HandleGreetedBy", self.HandleGreetedBy, self, name)
+            elseif kind == "J" then self:Try("HandleJested", self.HandleJested, self, name)
+            else self:Try("HandleThanked", self.HandleThanked, self, name) end
         end
     elseif kind == "R" then
         local target, topic = text:match("^R%^([^%^]+)%^(%a+)$")
-        if target and self:IsMyName(target) then pcall(self.HandleBanterReply, self, name, topic) end
+        if target and self:IsMyName(target) then self:Try("HandleBanterReply", self.HandleBanterReply, self, name, topic) end
     elseif kind == "D" then
         local target, phase = text:match("^D%^([^%^]+)%^(%a)$")
-        if target and self:IsMyName(target) then pcall(self.HandleDuelComm, self, name, phase) end
+        if target and self:IsMyName(target) then self:Try("HandleDuelComm", self.HandleDuelComm, self, name, phase) end
     elseif kind == "I" then
         local _, version, allegiance, clan, trait, upbringing, flags = strsplit("^", text)
         local function field(v) return (v and v ~= "-" and v ~= "") and v or nil end
@@ -2873,14 +2914,14 @@ function Engine:HandleAddonMessage(prefix, text, channel, sender)
     elseif kind == "B" then
         local topic, hash = text:match("^B%^(%a+)$"), nil
         if not topic then topic, hash = text:match("^B%^(%a+)%^(%x+)$") end
-        if topic then pcall(self.HandleBanter, self, topic, name, hash) end
+        if topic then self:Try("HandleBanter", self.HandleBanter, self, topic, name, hash) end
     elseif kind == "Y" then
-        pcall(self.HandleStoryHeard, self, name)
+        self:Try("HandleStoryHeard", self.HandleStoryHeard, self, name)
     elseif kind == "A" then
         -- A groupmate taunted a creature off you: A^<you>^<creature>
         local target, mob = text:match("^A%^([^%^]+)%^?(.*)$")
         if target and self:IsMyName(target) then
-            pcall(self.HandleRescued, self, name, mob ~= "" and mob or nil, true)
+            self:Try("HandleRescued", self.HandleRescued, self, name, mob ~= "" and mob or nil, true)
         end
     end
 end
@@ -2892,12 +2933,12 @@ function Engine:SayPartyLine(categoryKey, pool, chance, name, kind)
     self.State.SpeakKind = kind or "party"
     self.State.TokenTargetName = name and self:PartyDisplayName(name) or nil
     self.State.BareLine = true
-    local ok, spoke = pcall(self.ProcessTrigger, self, Tune.PARTY_MOMENT_TIER, categoryKey, pool, chance, nil)
+    local ok, spoke = self:Try("ProcessTrigger", self.ProcessTrigger, self, Tune.PARTY_MOMENT_TIER, categoryKey, pool, chance, nil)
     self.State.SpeakKind = nil
     self.State.TokenTargetName = nil
     self.State.BareLine = nil
     self.State.ConvoLine = nil
-    if kind == "reply" and not (ok and spoke) then pcall(self.TalkLog, self, "reply not said: " .. (ok and "held back (" .. tostring(select(2, self:CanSpeak(categoryKey)) or "chance") .. ")" or "error")) end
+    if kind == "reply" and not (ok and spoke) then self:Try("TalkLog", self.TalkLog, self, "reply not said: " .. (ok and "held back (" .. tostring(select(2, self:CanSpeak(categoryKey)) or "chance") .. ")" or "error")) end
     return ok and spoke
 end
 
@@ -3053,7 +3094,7 @@ function Engine:OnCombatEndParty()
     -- The boss-kill event (ENCOUNTER_END) may already have said this fight's line
     local bossSaid = state.BossVictorySaid
     state.PullRank, state.FightBoss, state.BossVictorySaid = nil, nil, nil
-    pcall(self.JournalCombatEnd, self, rank)
+    self:Try("JournalCombatEnd", self.JournalCombatEnd, self, rank)
     -- A dungeon boss you pulled, dead on your target: its own kill line (or the run's last)
     if boss and not UnitIsDeadOrGhost("player") and UnitExists("target") and UnitIsDead("target")
         and Clean(UnitName("target")) == boss and self:OnDungeonBossDown(boss) then
@@ -3114,7 +3155,7 @@ local function LineHash(text)
 end
 
 function Engine:AddPartyLine(hash, text)
-    if hash then pcall(self.NoteDungeonLine, self, hash) end
+    if hash then self:Try("NoteDungeonLine", self.NoteDungeonLine, self, hash) end
     local cache = self.State.RecentPartyLines or {}
     self.State.RecentPartyLines = cache
     cache[#cache + 1] = { hash = hash, text = text, at = GetTime() }
@@ -3172,7 +3213,7 @@ function Engine:NoteSpokenLine(template)
     if not (IsInGroup and IsInGroup()) then return end
     local hash = LineHash(template)
     if hash then
-        pcall(self.NoteDungeonLine, self, hash)
+        self:Try("NoteDungeonLine", self.NoteDungeonLine, self, hash)
         self:SendComm("S^" .. hash)
         -- A dungeon line (not a reply): someone may answer it once it's said
         if self.State.SpeakKind ~= "reply" then
@@ -3238,14 +3279,14 @@ function Engine:BuildBugReport(note)
         str(db.fixTypos == true), str(db.abilityAuto ~= false), str(db.dungeonQuiet == true), str(db.outOfCharacter == true),
         str(self:GetMood() or "normal"), Count(char.SeenSpells), Count(char.AbilityMap), Count(char.AbilityEvery),
         Count(cv.extraLines)))
-    local okRole, role, roleWhy = pcall(self.PlayerRole, self)
+    local okRole, role, roleWhy = self:Try("PlayerRole", self.PlayerRole, self)
     add("Role: " .. str(okRole and role or "?") .. " (" .. str(okRole and roleWhy or "error") .. ")")
-    local okTongue, tongue = pcall(self.MyTongue, self)
+    local okTongue, tongue = self:Try("MyTongue", self.MyTongue, self)
     add("Tongue: " .. str(self:TongueMode()) .. ", " .. str(okTongue and tongue and (tongue.name .. " #" .. str(tongue.id)) or "none"))
     add(string.format("Chat: taunts=%s nicknames=%s translateKey=%s preview=%s tauntButton=%s quirks=%d companion=%s",
         str(cv.taunts or "off"), str(cv.nicknames or "off"), str(db.translateKey or "ENTER"), str(db.chatPreview ~= false),
         str(db.tauntButtonShown == true), #(cv.quirks or {}), str(cv.companion ~= nil)))
-    local okDungeon, dungeonText = pcall(self.DescribeDungeon, self)
+    local okDungeon, dungeonText = self:Try("DescribeDungeon", self.DescribeDungeon, self)
     add("Dungeon: " .. (okDungeon and tostring(dungeonText) or "?"))
     local press = db.pressVoice or {}
     local places, blocked = {}, {}
@@ -3274,25 +3315,36 @@ function Engine:BuildBugReport(note)
     add("Recent errors:")
     if #self.RecentErrors == 0 then add("  none") end
     for _, err in ipairs(self.RecentErrors) do add("  " .. err) end
+    local saved = MonologueDB and MonologueDB.errorLog
+    if type(saved) == "table" and #saved > 0 then
+        add("")
+        add("Saved errors (last " .. Tune.ERROR_LOG_MAX .. "):")
+        for _, entry in ipairs(saved) do
+            if type(entry) == "table" then
+                local when = (type(date) == "function" and entry.last and date("%Y-%m-%d %H:%M", entry.last)) or "?"
+                add("  " .. when .. " v" .. tostring(entry.version) .. " x" .. tostring(entry.count or 1) .. " " .. tostring(entry.text))
+            end
+        end
+    end
     return table.concat(lines, "\n")
 end
 
-local VERSION_PREFIX = "MONO_VER"
+Tune.VERSION_PREFIX = "MONO_VER"
 Tune.VERSION_THROTTLE = 60
 if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then
-    pcall(C_ChatInfo.RegisterAddonMessagePrefix, VERSION_PREFIX)
+    pcall(C_ChatInfo.RegisterAddonMessagePrefix, Tune.VERSION_PREFIX)
 end
 
 -- "0.1.0-alpha" -> { 0, 1, 0, 0, 1 }, "0.1.4.1" -> { 0, 1, 4, 1, 4 }: an optional fourth
 -- number for small follow-up releases; release rank: alpha 1, beta 2, rc 3, none 4
-local PRERELEASE_RANK = { alpha = 1, beta = 2, rc = 3 }
+Tune.PRERELEASE_RANK = { alpha = 1, beta = 2, rc = 3 }
 local function VersionKey(version)
     if type(version) ~= "string" then return nil end
     local major, minor, patch, rest = version:match("^(%d+)%.(%d+)%.(%d+)(.*)$")
     if not major then return nil end
     local hotfix = rest:match("^%.(%d+)") or "0"
     local pre = rest:match("^[%.%d]*%-?(%a*)") or ""
-    return { tonumber(major), tonumber(minor), tonumber(patch), tonumber(hotfix), PRERELEASE_RANK[pre:lower()] or 4 }
+    return { tonumber(major), tonumber(minor), tonumber(patch), tonumber(hotfix), Tune.PRERELEASE_RANK[pre:lower()] or 4 }
 end
 
 local function IsNewerVersion(theirs, mine)
@@ -3310,7 +3362,7 @@ function Engine:BroadcastVersion(channel)
     local now = GetTime()
     if now - (self.State.VersionSentAt[channel] or -math.huge) < Tune.VERSION_THROTTLE then return end
     self.State.VersionSentAt[channel] = now
-    self:QueueAddonMessage(VERSION_PREFIX, "V^" .. self.VERSION, channel)
+    self:QueueAddonMessage(Tune.VERSION_PREFIX, "V^" .. self.VERSION, channel)
 end
 
 -- Login and roster changes: tell the guild and the group which version you run
@@ -3425,13 +3477,13 @@ function Engine:GetStanceRaceKeys()
     return keys
 end
 
--- stance: a CV_STANCES key (WARM, ADMIRING, PLAYFUL, WARY, GRUFF, DISDAINFUL), or
+-- stance: a Tune.CV_STANCES key (WARM, ADMIRING, PLAYFUL, WARY, GRUFF, DISDAINFUL), or
 -- nil/"NEUTRAL"/"DEFAULT" to clear
 function Engine:CustomVoiceSetStance(race, stance)
     local cv = self:GetCustomVoice()
     if not cv or type(race) ~= "string" or race == "" then return false end
     stance = type(stance) == "string" and stance:upper() or nil
-    cv.raceStances[race] = CV_STANCES[stance] and stance or nil
+    cv.raceStances[race] = Tune.CV_STANCES[stance] and stance or nil
     self:BuildActiveProfile()
     return true
 end
@@ -3452,7 +3504,7 @@ function Engine:FillStarterExamples()
             for _, existing in ipairs(list) do
                 if existing:lower() == line:lower() then exists = true end
             end
-            if not exists and #list < CV_MAX_ITEMS then
+            if not exists and #list < Tune.CV_MAX_ITEMS then
                 list[#list + 1] = line
                 added = added + 1
             end
@@ -3468,7 +3520,7 @@ end
 
 -- Global fallbacks, used when no race pack defines StanceGreetings for the pair.
 -- Tokens: {target} (name) and {targetrace} (their race).
-local STANCE_FALLBACK = {
+Tune.STANCE_FALLBACK = {
     WARM = {
         "Well met, {target}! Always glad to see one of the {targetrace} folk.",
         "{target}! Your people have always had my respect. Be welcome.",
@@ -3514,7 +3566,7 @@ local STANCE_FALLBACK = {
 }
 
 -- Kin versions of the fallback pools, used when the target is of your own race
-local STANCE_KIN_FALLBACK = {
+Tune.STANCE_KIN_FALLBACK = {
     WARM = {
         "{target}! Good to see one of our own. Well met, kin.",
         "Well met, {target}! Kin is always welcome at my side.",
@@ -3558,7 +3610,7 @@ function Engine:GetStanceGreetingPool(unit)
     raceFile = Clean(raceFile)
     if type(raceFile) ~= "string" then return nil end
     local stance = stances[raceFile]
-    if not CV_STANCES[stance] then return nil end
+    if not Tune.CV_STANCES[stance] then return nil end
 
     local sg = self.ActiveProfile.StanceGreetings
     if type(sg) == "table" then
@@ -3570,13 +3622,13 @@ function Engine:GetStanceGreetingPool(unit)
     -- Your own race: the race packs' general stance lines talk about "your people", so use the
     -- kin versions (a pack can still write its own lines for its own race, checked above)
     local _, ownRace = UnitRace("player")
-    if Clean(ownRace) == raceFile and UsablePool(STANCE_KIN_FALLBACK[stance]) then
-        return "StanceKin_" .. stance, STANCE_KIN_FALLBACK[stance]
+    if Clean(ownRace) == raceFile and UsablePool(Tune.STANCE_KIN_FALLBACK[stance]) then
+        return "StanceKin_" .. stance, Tune.STANCE_KIN_FALLBACK[stance]
     end
     if type(sg) == "table" and UsablePool(sg[stance]) then
         return "Stance_" .. stance, sg[stance]
     end
-    return "StanceFallback_" .. stance, STANCE_FALLBACK[stance]
+    return "StanceFallback_" .. stance, Tune.STANCE_FALLBACK[stance]
 end
 
 function Engine:BuildActiveProfile(levelOverride)
@@ -3612,7 +3664,7 @@ function Engine:BuildActiveProfile(levelOverride)
     -- Layer 1: Base Race
     if raceFile and self.Data.Races[raceFile] then
         local raceData = self.Data.Races[raceFile]
-        merged = DeepMerge(merged, raceData, META_KEYS)
+        merged = DeepMerge(merged, raceData, Tune.META_KEYS)
         context.race = raceFile
 
         -- Faction-choice races (Skyborne) carry per-faction flavor, keyed by the
@@ -3620,7 +3672,7 @@ function Engine:BuildActiveProfile(levelOverride)
         local faction = UnitFactionGroup("player")
         local subtypes = type(raceData.FactionSubtypes) == "table" and raceData.FactionSubtypes
         if faction and subtypes and type(subtypes[faction]) == "table" then
-            merged = DeepMerge(merged, subtypes[faction], META_KEYS)
+            merged = DeepMerge(merged, subtypes[faction], Tune.META_KEYS)
             context.subtype = subtypes[faction].subtypeName or faction
         end
 
@@ -3636,7 +3688,7 @@ function Engine:BuildActiveProfile(levelOverride)
         -- (or the same list, such as openers), the race wins. Persona and profile still sit
         -- above both. Everything else in the class pack merges over the race as before.
         local raceDialect = type(merged.Dialect) == "table" and DeepCopy(merged.Dialect) or nil
-        merged = DeepMerge(merged, classData, META_KEYS)
+        merged = DeepMerge(merged, classData, Tune.META_KEYS)
         if type(classData.Dialect) == "table" then
             merged.Dialect = DeepMerge(DeepCopy(classData.Dialect), raceDialect)
         end
@@ -3653,7 +3705,7 @@ function Engine:BuildActiveProfile(levelOverride)
         selectedPersona = customVoice.persona   -- My Voice persona overrides the Growth Arc pick
     end
     if selectedPersona and self.Data.Personas[selectedPersona] then
-        merged = DeepMerge(merged, self.Data.Personas[selectedPersona], META_KEYS)
+        merged = DeepMerge(merged, self.Data.Personas[selectedPersona], Tune.META_KEYS)
         context.persona = selectedPersona
     end
 
@@ -3664,7 +3716,7 @@ function Engine:BuildActiveProfile(levelOverride)
     context.guildName = guildName
     local guildKey = self:FindGuildPackKey(guildName)
     if guildKey then
-        merged = DeepMerge(merged, { Guild = self.Data.Guilds[guildKey] }, META_KEYS)
+        merged = DeepMerge(merged, { Guild = self.Data.Guilds[guildKey] }, Tune.META_KEYS)
         context.guild = guildKey
     end
 
@@ -3672,11 +3724,11 @@ function Engine:BuildActiveProfile(levelOverride)
     local profileKey = self:GetCharacterProfileKey()
     if profileKey then
         local charProfile = self.Data.Profiles[profileKey]
-        merged = DeepMerge(merged, charProfile, META_KEYS)
+        merged = DeepMerge(merged, charProfile, Tune.META_KEYS)
         context.profile = profileKey
 
         if type(charProfile.GrowthStages) == "table" and charProfile.GrowthStages[stageKey] then
-            merged = DeepMerge(merged, charProfile.GrowthStages[stageKey], META_KEYS)
+            merged = DeepMerge(merged, charProfile.GrowthStages[stageKey], Tune.META_KEYS)
         end
 
         if type(charProfile.BossFeats) == "table" and MonologueCharDB.Feats then
@@ -3689,7 +3741,7 @@ function Engine:BuildActiveProfile(levelOverride)
             end
             table.sort(featKeys)
             for _, featKey in ipairs(featKeys) do
-                merged = DeepMerge(merged, charProfile.BossFeats[featKey], META_KEYS)
+                merged = DeepMerge(merged, charProfile.BossFeats[featKey], Tune.META_KEYS)
                 context.feats[#context.feats + 1] = featKey
             end
         end
@@ -3765,12 +3817,12 @@ end
 --               hardware-event send is refused: the line is queued for the next action.
 ---------------------------------------------------------------------------
 
-local PENDING_MAX_AGE = 15      -- seconds a queued line stays worth saying
-local GREETING_MAX_AGE = 10     -- seconds a queued greeting waits for your next key press
-local PARTY_MAX_AGE = 8         -- seconds a queued party reaction (rescue, victory) stays worth saying
-local REPLY_MAX_AGE = 30        -- seconds a reply in a conversation waits for your next key press
-local HARDWARE_RETRY_LIMIT = 3  -- send attempts per queued line
-local GROUP_CHANNELS = { PARTY = true, RAID = true, INSTANCE_CHAT = true }
+Tune.PENDING_MAX_AGE = 15      -- seconds a queued line stays worth saying
+Tune.GREETING_MAX_AGE = 10     -- seconds a queued greeting waits for your next key press
+Tune.PARTY_MAX_AGE = 8         -- seconds a queued party reaction (rescue, victory) stays worth saying
+Tune.REPLY_MAX_AGE = 30        -- seconds a reply in a conversation waits for your next key press
+Tune.HARDWARE_RETRY_LIMIT = 3  -- send attempts per queued line
+Tune.GROUP_CHANNELS = { PARTY = true, RAID = true, INSTANCE_CHAT = true }
 
 -- Returns kind ("safemode" | "lockdown"), reason, or nil when chat is open
 function Engine:GetChatBlock()
@@ -3813,8 +3865,8 @@ function Engine:PublicSendWait()
     if not last then return 0 end
     return math.max(0, Tune.SEND_MIN_GAP - (GetTime() - last))
 end
-local ALLOWED_SEND_CHANNELS = { SAY = true, YELL = true, EMOTE = true, PARTY = true, RAID = true, GUILD = true }
-local RATE_LIMITED_CHANNELS = { SAY = true, YELL = true, EMOTE = true }
+Tune.ALLOWED_SEND_CHANNELS = { SAY = true, YELL = true, EMOTE = true, PARTY = true, RAID = true, GUILD = true }
+Tune.RATE_LIMITED_CHANNELS = { SAY = true, YELL = true, EMOTE = true }
 
 -- tongue (optional): { name, id } from Engine:MyTongue, for /s, /y and group channels only
 function Engine:TrySend(text, chatType, isHardwareEvent, tongue)
@@ -3826,12 +3878,12 @@ function Engine:TrySend(text, chatType, isHardwareEvent, tongue)
         self:Debug("send refused: " .. tostring(chatType) .. " needs a key press")
         return false, "no key press for " .. tostring(chatType)
     end
-    if not ALLOWED_SEND_CHANNELS[chatType] then
+    if not Tune.ALLOWED_SEND_CHANNELS[chatType] then
         self:Debug("send refused: channel " .. tostring(chatType) .. " is not allowed")
         return false, "channel " .. tostring(chatType) .. " not allowed"
     end
     if not (C_ChatInfo and C_ChatInfo.SendChatMessage) then return false, "no chat API" end
-    if RATE_LIMITED_CHANNELS[chatType] and GetTime() - (state.LastPublicSendAt or -math.huge) < Tune.SEND_MIN_GAP then
+    if Tune.RATE_LIMITED_CHANNELS[chatType] and GetTime() - (state.LastPublicSendAt or -math.huge) < Tune.SEND_MIN_GAP then
         self:Debug("send rate-limited (" .. chatType .. ", one line per " .. Tune.SEND_MIN_GAP .. "s): shown in your chat only")
         self:PrintLocalSpeech(text, chatType, tongue)
         return true, "ratelimited"
@@ -3859,7 +3911,7 @@ function Engine:TrySend(text, chatType, isHardwareEvent, tongue)
         self:Debug("send blocked (" .. chatType .. "): " .. state.SendBlockedBy)
         return false, "client blocked " .. state.SendBlockedBy
     end
-    if RATE_LIMITED_CHANNELS[chatType] then state.LastPublicSendAt = GetTime() end
+    if Tune.RATE_LIMITED_CHANNELS[chatType] then state.LastPublicSendAt = GetTime() end
     return true
 end
 
@@ -3888,7 +3940,7 @@ end
 -- its final EMOTE form and is sent only by FlushPendingSpeech, from a hardware event.
 -- sayText/sayType (optional): the line in its real /s form, said instead of the emote when
 -- the flush comes from a true key press (a jump, an ability press, a /mono command or a
--- button click). kind "greeting" lines expire after GREETING_MAX_AGE seconds.
+-- button click). kind "greeting" lines expire after Tune.GREETING_MAX_AGE seconds.
 function Engine:QueueSpeech(text, chatType, targetUnit, emoteToken, reason, sayText, sayType, kind)
     -- A reply in a conversation isn't pushed out by an ordinary line (a fishing or loot line)
     local waiting = self.State.Pending
@@ -3896,12 +3948,12 @@ function Engine:QueueSpeech(text, chatType, targetUnit, emoteToken, reason, sayT
         self:Debug("speech not queued: a reply is waiting")
         return
     end
-    if kind == "reply" then pcall(self.TalkLog, self, "reply waiting for your next key press (" .. REPLY_MAX_AGE .. "s): " .. tostring(sayText or text)) end
+    if kind == "reply" then self:Try("TalkLog", self.TalkLog, self, "reply waiting for your next key press (" .. Tune.REPLY_MAX_AGE .. "s): " .. tostring(sayText or text)) end
     self.State.Pending = {
         text = text, chatType = chatType, targetUnit = targetUnit, emoteToken = emoteToken,
         sayText = sayText, sayType = sayType, kind = kind,
-        maxAge = (kind == "greeting" and GREETING_MAX_AGE) or (kind == "party" and PARTY_MAX_AGE)
-            or (kind == "reply" and REPLY_MAX_AGE) or PENDING_MAX_AGE,
+        maxAge = (kind == "greeting" and Tune.GREETING_MAX_AGE) or (kind == "party" and Tune.PARTY_MAX_AGE)
+            or (kind == "reply" and Tune.REPLY_MAX_AGE) or Tune.PENDING_MAX_AGE,
         queuedAt = GetTime(), attempts = 0, topic = self.State.DungeonTalkTopic or self.State.BanterTopic,
         comm = self.State.CommOnSay, tag = self.State.PendingTag, tongue = self.State.SpeakTongue,
         -- The moment it belongs to: a line is dropped once you've changed zone or gone into or
@@ -3921,7 +3973,7 @@ end
 -- ("greeting" or nil for other lines) as the second value. Lights up the Greet button.
 function Engine:HasPendingLine()
     local pending = self.State.Pending
-    if pending and GetTime() - pending.queuedAt <= (pending.maxAge or PENDING_MAX_AGE) then
+    if pending and GetTime() - pending.queuedAt <= (pending.maxAge or Tune.PENDING_MAX_AGE) then
         return true, pending.kind
     end
     return false
@@ -3932,7 +3984,7 @@ function Engine:GetPendingLine()
     local pending = self.State.Pending
     if not pending then return nil end
     local age = GetTime() - pending.queuedAt
-    local maxAge = pending.maxAge or PENDING_MAX_AGE
+    local maxAge = pending.maxAge or Tune.PENDING_MAX_AGE
     if age > maxAge then return nil end
     if pending.sayText then return pending.sayText, pending.sayType or "SAY", age, maxAge end
     return pending.text, pending.chatType, age, maxAge
@@ -3951,17 +4003,17 @@ function Engine:FlushPendingSpeech(source)
     if not pending then return false end
 
     local now = GetTime()
-    local maxAge = pending.maxAge or PENDING_MAX_AGE
+    local maxAge = pending.maxAge or Tune.PENDING_MAX_AGE
     if now - pending.queuedAt > maxAge then
         self.State.Pending = nil
         self:Debug("queued line dropped: older than " .. maxAge .. "s")
-        if pending.kind == "reply" then pcall(self.TalkLog, self, "reply dropped: no key press within " .. maxAge .. "s") end
+        if pending.kind == "reply" then self:Try("TalkLog", self.TalkLog, self, "reply dropped: no key press within " .. maxAge .. "s") end
         if type(pending.tag) == "string" and pending.tag:find("^dungeon:") then
             self:DungeonStat(pending.tag:sub(9), "dropped: no key press within " .. maxAge .. "s")
         end
         return false
     end
-    if pending.attempts >= HARDWARE_RETRY_LIMIT then return false end
+    if pending.attempts >= Tune.HARDWARE_RETRY_LIMIT then return false end
     -- /s needs a moment: keep the line for a later press rather than show it only locally
     if self:PublicSendWait() > 0 and pending.sayText then return false end
     local zoneNow = Clean(GetRealZoneText())
@@ -4018,12 +4070,12 @@ function Engine:FlushPendingSpeech(source)
     if type(pending.tag) == "string" and pending.tag:find("^dungeon:") then
         self:DungeonStat(pending.tag:sub(9), "said on your key press")
     end
-    if pending.kind == "reply" then pcall(self.TalkLog, self, "reply said on your key press") end
+    if pending.kind == "reply" then self:Try("TalkLog", self.TalkLog, self, "reply said on your key press") end
     if problem == "ratelimited" then return true end
     self:Debug("speech route: queued line said on your " .. ((source == "slash") and "ability press / click"
         or tostring(source)) .. " -> " .. chatType)
-    if pending.topic then pcall(self.SendBanterTopic, self, pending.topic) end
-    if pending.comm then pcall(self.SendCommOnSay, self, pending.comm) end
+    if pending.topic then self:Try("SendBanterTopic", self.SendBanterTopic, self, pending.topic) end
+    if pending.comm then self:Try("SendCommOnSay", self.SendCommOnSay, self, pending.comm) end
     PairEmote(pending.targetUnit, pending.emoteToken)
     return true
 end
@@ -4032,10 +4084,10 @@ end
 -- one line for the next hardware action, per MonologueDB.backgroundSpeech.
 function Engine:HandleBackgroundSpeech(text, chatType, targetUnit, emoteToken)
     if MonologueDB.backgroundSpeech == "QUEUE" then
-        local outText = (chatType == "EMOTE") and text or OPEN_WORLD_EMOTE_FORMAT:format(text)
+        local outText = (chatType == "EMOTE") and text or Tune.OPEN_WORLD_EMOTE_FORMAT:format(text)
         local kind = self.State.SpeakKind
         self:Debug("speech route: background event -> waiting for your next ability press or click"
-            .. (kind == "greeting" and (" (" .. GREETING_MAX_AGE .. "s)") or ""))
+            .. (kind == "greeting" and (" (" .. Tune.GREETING_MAX_AGE .. "s)") or ""))
         self:QueueSpeech(TruncateChat(outText), "EMOTE", targetUnit, emoteToken,
             "background event, said on your next action",
             (chatType == "SAY" or chatType == "YELL") and TruncateChat(text) or nil, chatType, kind)
@@ -4069,7 +4121,7 @@ function Engine:Speak(text, chatType, targetUnit, categoryCooldown, emoteToken, 
     end
 
     -- A channel that can't be used: refused before any cooldown is spent
-    if GROUP_CHANNELS[chatType] then
+    if Tune.GROUP_CHANNELS[chatType] then
         if not IsInGroup() then return false, "nogroup" end
     elseif chatType ~= "SAY" and chatType ~= "YELL" and chatType ~= "EMOTE" then
         return false, "channel"
@@ -4085,7 +4137,7 @@ function Engine:Speak(text, chatType, targetUnit, categoryCooldown, emoteToken, 
     self.State.LastSpeechTime = now
 
     -- Party members with Monologue skip this line for a while (echo suppression)
-    pcall(self.NoteSpokenLine, self, text)
+    self:Try("NoteSpokenLine", self.NoteSpokenLine, self, text)
 
     -- Dialect Translation Pass (party lines respect channel stepdown).
     -- Runs BEFORE token replacement: the translator masks {tokens}, so zone and
@@ -4147,7 +4199,7 @@ function Engine:Speak(text, chatType, targetUnit, categoryCooldown, emoteToken, 
 
     -- Background speech never calls SendChatMessage. That includes group channels: only a
     -- hardware event (or a spell cast, until the client has refused one) may send.
-    local isGroup = GROUP_CHANNELS[chatType] == true
+    local isGroup = Tune.GROUP_CHANNELS[chatType] == true
     if isHardwareEvent == "cast" and MonologueDB.castSendBlocked then
         self:Debug("speech route: spell-cast chat is blocked on this client (/mono castchat retry to test again) -> background "
             .. tostring(MonologueDB.backgroundSpeech))
@@ -4165,7 +4217,7 @@ function Engine:Speak(text, chatType, targetUnit, categoryCooldown, emoteToken, 
         -- Chat is locked right now: hold the line as an emote for a later hardware action
         if not isGroup then
             outType = "EMOTE"
-            outText = TruncateChat(OPEN_WORLD_EMOTE_FORMAT:format(text))
+            outText = TruncateChat(Tune.OPEN_WORLD_EMOTE_FORMAT:format(text))
         end
         self:RecordSendProblem(blockReason)
         self:QueueSpeech(outText, outType, targetUnit, emoteToken, blockReason)
@@ -4182,7 +4234,7 @@ function Engine:Speak(text, chatType, targetUnit, categoryCooldown, emoteToken, 
         -- The hardware-event SAY/YELL was refused: fall back to an emote right away
         self:Debug("hardware " .. outType .. " refused (" .. tostring(problem) .. "); falling back to EMOTE")
         outType = "EMOTE"
-        outText = TruncateChat(OPEN_WORLD_EMOTE_FORMAT:format(text))
+        outText = TruncateChat(Tune.OPEN_WORLD_EMOTE_FORMAT:format(text))
         sent, problem = self:TrySend(outText, outType, isHardwareEvent)
     end
     if not sent then
@@ -4197,8 +4249,8 @@ function Engine:Speak(text, chatType, targetUnit, categoryCooldown, emoteToken, 
     self:Debug("speech sent via " .. outType .. " (asked for " .. chatType .. "): " .. outText)
     local banterTopic = self.State.DungeonTalkTopic or self.State.BanterTopic
     self.State.DungeonTalkTopic = nil
-    if banterTopic then pcall(self.SendBanterTopic, self, banterTopic) end
-    if self.State.CommOnSay then pcall(self.SendCommOnSay, self, self.State.CommOnSay) end
+    if banterTopic then self:Try("SendBanterTopic", self.SendBanterTopic, self, banterTopic) end
+    if self.State.CommOnSay then self:Try("SendCommOnSay", self.SendCommOnSay, self, self.State.CommOnSay) end
 
     -- Cross-Faction Native Emote Pairing
     PairEmote(targetUnit, emoteToken)
@@ -4237,7 +4289,7 @@ function Engine:ProcessTrigger(tier, categoryKey, pool, chance, targetUnit, emot
     local line = self:GetShuffledLine(categoryKey, pool)
     if not line then return false end
 
-    local cooldownDuration = TIER_COOLDOWNS[tier] or 60
+    local cooldownDuration = Tune.TIER_COOLDOWNS[tier] or 60
     return self:Speak(line, chatType or "SAY", targetUnit, { key = categoryKey, duration = cooldownDuration },
         emoteToken, hardware)
 end
@@ -4247,8 +4299,8 @@ function Engine:TriggerSpellReaction(reactionKey, targetUnit, hardware)
     local reactions = self.ActiveProfile.SpellReactions
     local pool = type(reactions) == "table" and reactions[reactionKey]
     if not pool then return false end
-    return self:ProcessTrigger(REACTION_TIERS[reactionKey] or 2, "Spell_" .. reactionKey, pool,
-        REACTION_CHANCE[reactionKey] or 0.1, targetUnit, nil, nil, hardware)
+    return self:ProcessTrigger(Tune.REACTION_TIERS[reactionKey] or 2, "Spell_" .. reactionKey, pool,
+        Tune.REACTION_CHANCE[reactionKey] or 0.1, targetUnit, nil, nil, hardware)
 end
 
 ---------------------------------------------------------------------------
@@ -4355,7 +4407,7 @@ function Engine:RecordPvPInteraction(targetName, isKill, guid, trusted)
 
     if isKill then
         rival.kills = (rival.kills or 0) + 1
-        pcall(self.JournalAdd, self, "PvPWin", { n = displayName, c = rival.kills })
+        self:Try("JournalAdd", self.JournalAdd, self, "PvPWin", { n = displayName, c = rival.kills })
     else
         rival.deaths = (rival.deaths or 0) + 1
     end
@@ -4367,9 +4419,9 @@ function Engine:RecordPvPInteraction(targetName, isKill, guid, trusted)
     rival.lastZone = zone
 
     MonologueCharDB.Rivals[key] = rival
-    pcall(self.RecordPvPEncounter, self, displayName, guid, isKill, rival)
+    self:Try("RecordPvPEncounter", self.RecordPvPEncounter, self, displayName, guid, isKill, rival)
     self:RecordSkirmish(zone)
-    self:PruneRivals(MAX_RIVALS)
+    self:PruneRivals(Tune.MAX_RIVALS)
     NotifyRosterChanged()
 end
 
@@ -4384,7 +4436,7 @@ function Engine:RecordPvPEncounter(name, guid, won, rival)
     -- How many of them: every enemy player in the fight in the last little while
     local foes = 0
     for _, other in pairs(self.State.Recent or {}) do
-        if now - (other.time or 0) <= ENGAGEMENT_WINDOW * 2 then foes = foes + 1 end
+        if now - (other.time or 0) <= Tune.ENGAGEMENT_WINDOW * 2 then foes = foes + 1 end
     end
     local allies = {}
     if IsInGroup and IsInGroup() then
@@ -4423,8 +4475,8 @@ function Engine:GetRivalRecordTier(rival)
     if type(rival) ~= "table" then return nil end
     local kills, deaths = rival.kills or 0, rival.deaths or 0
     local total = kills + deaths
-    if total >= NEMESIS_THRESHOLD then return "Nemesis"
-    elseif kills >= DOMINANCE_KILLS then return "Dominance"
+    if total >= Tune.NEMESIS_THRESHOLD then return "Nemesis"
+    elseif kills >= Tune.DOMINANCE_KILLS then return "Dominance"
     elseif deaths > kills then return "Vendetta"
     elseif total > 1 then return "Rematch" end
     return nil
@@ -4475,7 +4527,7 @@ end
 
 -- Kills are credited without the combat log (COMBAT_LOG_EVENT_UNFILTERED and PARTY_KILL
 -- are restricted on this client). Every enemy player you fight is remembered for
--- ENGAGEMENT_WINDOW seconds in State.Recent as
+-- Tune.ENGAGEMENT_WINDOW seconds in State.Recent as
 --   [guid] = { fullName, key, guid, zone, time, alive }
 -- (fullName keeps spaces and has the realm removed; key is the normalized lookup key).
 -- A kill is credited, once per corpse, by whichever of these fires first:
@@ -4510,7 +4562,7 @@ function Engine:TrackHostile(unit)
     local now = GetTime()
     local recent = self.State.Recent
     for knownGUID, known in pairs(recent) do
-        if now - known.time > ENGAGEMENT_WINDOW then recent[knownGUID] = nil end
+        if now - known.time > Tune.ENGAGEMENT_WINDOW then recent[knownGUID] = nil end
     end
 
     local entry = recent[guid]
@@ -4544,14 +4596,14 @@ function Engine:CreditKill(entry)
     if type(entry) ~= "table" or not IsPlayerGUID(entry.guid) then return false end
 
     local now = GetTime()
-    if now - entry.time > ENGAGEMENT_WINDOW then
-        self:PvPTrace("kill of " .. tostring(entry.fullName) .. " not credited: engagement older than " .. ENGAGEMENT_WINDOW .. "s")
+    if now - entry.time > Tune.ENGAGEMENT_WINDOW then
+        self:PvPTrace("kill of " .. tostring(entry.fullName) .. " not credited: engagement older than " .. Tune.ENGAGEMENT_WINDOW .. "s")
         return false
     end
 
     local kills = self.State.RecentKills
     for killedGUID, killedAt in pairs(kills) do
-        if now - killedAt > RECENT_KILL_WINDOW then kills[killedGUID] = nil end
+        if now - killedAt > Tune.RECENT_KILL_WINDOW then kills[killedGUID] = nil end
     end
     if kills[entry.guid] then
         self:PvPTrace("kill of " .. tostring(entry.fullName) .. " already credited (duplicate ignored)")
@@ -4638,7 +4690,7 @@ function Engine:HandlePvPKillsChanged()
 
     if not entry then
         for _, candidate in pairs(self.State.Recent) do
-            if now - candidate.time <= ENGAGEMENT_WINDOW and not self.State.RecentKills[candidate.guid]
+            if now - candidate.time <= Tune.ENGAGEMENT_WINDOW and not self.State.RecentKills[candidate.guid]
                 and (not entry or candidate.time > entry.time) then
                 entry = candidate
             end
@@ -4665,7 +4717,7 @@ function Engine:HandleHonorGain(message)
     local key = NormalizeNameKey(slain)
     local now = GetTime()
     for _, entry in pairs(self.State.Recent) do
-        if entry.key == key and now - entry.time <= ENGAGEMENT_WINDOW then
+        if entry.key == key and now - entry.time <= Tune.ENGAGEMENT_WINDOW then
             self:CreditKill(entry)
             return
         end
@@ -4675,7 +4727,7 @@ function Engine:HandleHonorGain(message)
     -- from target or mouseover if one of them is that player.
     local killedNames = self.State.RecentKillNames
     for knownKey, killedAt in pairs(killedNames) do
-        if now - killedAt > RECENT_KILL_WINDOW then killedNames[knownKey] = nil end
+        if now - killedAt > Tune.RECENT_KILL_WINDOW then killedNames[knownKey] = nil end
     end
     if killedNames[key] then
         self:PvPTrace("honor message for " .. slain .. " ignored: that kill was already credited")
@@ -4746,7 +4798,7 @@ function Engine:HandlePlayerDeath()
     local engaged = self.State.Engaged
     self.State.Engaged = nil
     if not engaged or not IsPlayerGUID(engaged.guid) then return end
-    if GetTime() - engaged.time > ENGAGEMENT_WINDOW then return end
+    if GetTime() - engaged.time > Tune.ENGAGEMENT_WINDOW then return end
     self:RecordPvPInteraction(engaged.name, false, engaged.guid)
 end
 
@@ -4781,7 +4833,7 @@ function Engine:NoteDuelChallenge(unit)
     self.State.LastDuelActivity = GetTime()
     if type(unit) == "string" and UnitExists(unit) and UnitIsPlayer(unit) then
         self:SetDuelOpponent(UnitNameAndRealm(unit), false)
-        pcall(self.DuelStarting, self, UnitNameAndRealm(unit), unit, "Challenge")
+        self:Try("DuelStarting", self.DuelStarting, self, UnitNameAndRealm(unit), unit, "Challenge")
     end
 end
 
@@ -4790,7 +4842,7 @@ end
 -- any error in it is contained by pcall.
 if type(StartDuel) == "function" then
     pcall(hooksecurefunc, "StartDuel", function(unit)
-        pcall(Engine.NoteDuelChallenge, Engine, unit)
+        Engine:Try("NoteDuelChallenge", Engine.NoteDuelChallenge, Engine, unit)
     end)
 end
 
@@ -4800,7 +4852,7 @@ function Engine:HandleDuelEvent(event, ...)
     self:Debug("duel event " .. tostring(event) .. (who and (" (" .. tostring(who) .. ")") or ""))
     if event == "DUEL_REQUESTED" then
         self:SetDuelOpponent((...), false)
-        pcall(self.DuelStarting, self, (...), nil, "Accept")
+        self:Try("DuelStarting", self.DuelStarting, self, (...), nil, "Accept")
     elseif event == "DUEL_INBOUNDS" then
         if not self.State.Duel and UnitExists("target") and UnitIsPlayer("target") then
             self:SetDuelOpponent(UnitNameAndRealm("target"), true)
@@ -4853,7 +4905,7 @@ function Engine:RecordDuel(opponentName, won)
         local at = type(entry) == "table" and entry.lastTime or 0
         if not oldestTime or at < oldestTime then oldestKey, oldestTime = duelKey, at end
     end
-    if count > MAX_DUELS and oldestKey then duels[oldestKey] = nil end
+    if count > Tune.MAX_DUELS and oldestKey then duels[oldestKey] = nil end
 
     NotifyRosterChanged()
 end
@@ -4871,7 +4923,7 @@ function Engine:SpeakDuelLine(opponentName, won)
             targetUnit = "target"
         end
     end
-    self:ProcessTrigger(6, won and "Duel_Win" or "Duel_Loss", pool, DUEL_LINE_CHANCE, targetUnit)
+    self:ProcessTrigger(6, won and "Duel_Win" or "Duel_Loss", pool, Tune.DUEL_LINE_CHANCE, targetUnit)
 end
 
 -- Records the outcome of a duel you took part in; other people's duels are ignored
@@ -4905,7 +4957,7 @@ function Engine:HandleDuelResult(winnerRaw, loserRaw)
 
     local now = GetTime()
     local signature = (won and "w:" or "l:") .. NormalizeNameKey(opponent)
-    if self.State.LastDuelSignature == signature and now - (self.State.LastDuelTime or 0) < DUEL_RESULT_DEDUPE then
+    if self.State.LastDuelSignature == signature and now - (self.State.LastDuelTime or 0) < Tune.DUEL_RESULT_DEDUPE then
         self:Debug("duel result ignored: duplicate of the one just recorded")
         return
     end
@@ -5095,7 +5147,7 @@ function Engine:GetGuildGreetingPool(unit)
         return "Guild_MyVoice", { own }, true
     end
 
-    if UsablePool(guild.mottos) and math.random() < GUILD_MOTTO_CHANCE then
+    if UsablePool(guild.mottos) and math.random() < Tune.GUILD_MOTTO_CHANCE then
         return "Guild_Motto", guild.mottos, true
     end
 
@@ -5154,8 +5206,8 @@ end
 local function CleanNote(note)
     if type(note) ~= "string" then return nil end
     note = note:gsub("[%c|]", ""):gsub("^%s+", ""):gsub("%s+$", ""):gsub("%s%s+", " ")
-    if #note > MAX_NOTE_LENGTH then
-        note = note:sub(1, MAX_NOTE_LENGTH):gsub("[\192-\255][\128-\191]*$", "")
+    if #note > Tune.MAX_NOTE_LENGTH then
+        note = note:sub(1, Tune.MAX_NOTE_LENGTH):gsub("[\192-\255][\128-\191]*$", "")
     end
     if note == "" then return nil end
     return note
@@ -5249,7 +5301,7 @@ function Engine:AddFriend(name, realm, raceFile, note, guid)
         return "updated", record, key
     end
 
-    if self:CountFriends() >= MAX_FRIENDS then return "full" end
+    if self:CountFriends() >= Tune.MAX_FRIENDS then return "full" end
 
     -- name keeps its spaces ("Carl Nage") with any realm removed; the realm is stored apart
     local cleanName = Clean(name)
@@ -5336,7 +5388,7 @@ end
 --   3. a RaceGreetings line for the target's race,
 --   4. the profile's GuildGreetings.Standard fallback (guildmates with a guild pack).
 -- The usual speech rules apply (global breath lock, category cooldown, chattiness), and
--- each player is greeted at most once per GUILD_GREET_COOLDOWN seconds.
+-- each player is greeted at most once per Tune.GUILD_GREET_COOLDOWN seconds.
 function Engine:HandleFriendlyTarget()
     if not UnitExists("target") or not UnitIsPlayer("target") then return end
     if UnitIsUnit("target", "player") or UnitIsDeadOrGhost("target") then return end
@@ -5348,7 +5400,7 @@ function Engine:HandleFriendlyTarget()
     local now = GetTime()
     local greeted = self.State.GreetedAt
     for key, at in pairs(greeted) do
-        if now - at > GUILD_GREET_COOLDOWN then greeted[key] = nil end
+        if now - at > Tune.GUILD_GREET_COOLDOWN then greeted[key] = nil end
     end
     if greeted[who] then return end
     if self:GreetBlocked("target") then return end
@@ -5366,7 +5418,7 @@ function Engine:HandleFriendlyTarget()
     self.State.OathMoment = "Greet"
     self.State.CommOnSay = self:CommFor("G", targetName, "target")
     self.State.SpeakTongue = tongue
-    local okTrigger, spoke = pcall(self.ProcessTrigger, self, 5, categoryKey, pool, chance, "target")
+    local okTrigger, spoke = self:Try("ProcessTrigger", self.ProcessTrigger, self, 5, categoryKey, pool, chance, "target")
     self.State.SpeakTongue = nil
     self.State.SpeakKind = nil
     self.State.OathMoment = nil
@@ -5385,17 +5437,17 @@ function Engine:PickGreeting(unit)
     local fallbackKey, fallbackPool
     -- A buddy (your character sheet) gets their own hello
     local buddyKey, buddyPool = self:BuddyPool(Clean(UnitName(unit)), "Greet")
-    if buddyPool then return buddyKey, buddyPool, FRIEND_GREET_CHANCE end
+    if buddyPool then return buddyKey, buddyPool, Tune.FRIEND_GREET_CHANCE end
     -- Mid-fight (the Greet button): a quick nod, nothing more
     if UnitAffectingCombat("player") and UsablePool(self.Data.GreetFight) then
-        return "Greet_Fight", self.Data.GreetFight, FRIEND_GREET_CHANCE
+        return "Greet_Fight", self.Data.GreetFight, Tune.FRIEND_GREET_CHANCE
     end
 
     local friend = self:GetFriendForUnit(unit)
     if friend then
         local key, friendPool = self:GetFriendGreetingPool(unit, friend)
         if friendPool then
-            categoryKey, pool, chance = key, friendPool, FRIEND_GREET_CHANCE
+            categoryKey, pool, chance = key, friendPool, Tune.FRIEND_GREET_CHANCE
         end
     end
 
@@ -5410,7 +5462,7 @@ function Engine:PickGreeting(unit)
             local key, guildPool, specific = self:GetGuildGreetingPool(unit)
             if guildPool and specific then
                 categoryKey, pool, chance = key, guildPool,
-                    (key == "Guild_MyVoice") and FRIEND_GREET_CHANCE or GUILD_GREET_CHANCE
+                    (key == "Guild_MyVoice") and Tune.FRIEND_GREET_CHANCE or Tune.GUILD_GREET_CHANCE
                 guildSpecific = true
             elseif guildPool then
                 fallbackKey, fallbackPool = key, guildPool
@@ -5425,7 +5477,7 @@ function Engine:PickGreeting(unit)
     if not (categoryKey and categoryKey:find("^Friend_Note_")) and categoryKey ~= "Guild_MyVoice"
         and math.random() < share then
         local momentKey, momentPool = self:GreetContextPool(unit, personal)
-        if momentPool then return momentKey, momentPool, chance or RACE_GREET_CHANCE end
+        if momentPool then return momentKey, momentPool, chance or Tune.RACE_GREET_CHANCE end
     end
 
     -- A dedicated friend note (Duo, TaraPage, ...) or a guildmate greeting wins; otherwise a
@@ -5434,27 +5486,27 @@ function Engine:PickGreeting(unit)
     if not guildSpecific and not (pool and categoryKey and categoryKey:find("^Friend_Note_")) then
         local stanceKey, stancePool = self:GetStanceGreetingPool(unit)
         if stancePool then
-            categoryKey, pool, chance = stanceKey, stancePool, FRIEND_GREET_CHANCE
+            categoryKey, pool, chance = stanceKey, stancePool, Tune.FRIEND_GREET_CHANCE
         end
     end
 
     if not pool then
         local key, racePool = self:GetRaceGreetingPool(unit)
         if racePool then
-            categoryKey, pool, chance = key, racePool, RACE_GREET_CHANCE
+            categoryKey, pool, chance = key, racePool, Tune.RACE_GREET_CHANCE
         end
     end
 
     if not pool and fallbackPool then
-        categoryKey, pool, chance = fallbackKey, fallbackPool, GUILD_GREET_CHANCE
+        categoryKey, pool, chance = fallbackKey, fallbackPool, Tune.GUILD_GREET_CHANCE
     end
 
     -- A marked friend you've duelled: now and then the greeting is about the duel score
     if friend then
         local duel = self:GetDuelRecord(GetFullPlayerName(unit) or friend.name)
         local duelPool, duelDeck = self:GetDuelBanterPool(duel)
-        if duelPool and math.random() < DUEL_BANTER_SHARE then
-            return duelDeck, duelPool, chance or FRIEND_GREET_CHANCE
+        if duelPool and math.random() < Tune.DUEL_BANTER_SHARE then
+            return duelDeck, duelPool, chance or Tune.FRIEND_GREET_CHANCE
         end
     end
 
@@ -5462,7 +5514,7 @@ function Engine:PickGreeting(unit)
     -- own guild greeting)
     local sheet = type(self.ActiveProfile.ProfileLines) == "table" and self.ActiveProfile.ProfileLines.Greet or nil
     if UsablePool(sheet) then
-        if not pool then return "Profile_Greet", sheet, RACE_GREET_CHANCE end
+        if not pool then return "Profile_Greet", sheet, Tune.RACE_GREET_CHANCE end
         if not categoryKey:find("^Friend_Note_") and categoryKey ~= "Guild_MyVoice" and math.random() < Tune.PROFILE_GREET_SHARE then
             return "Profile_Greet", sheet, chance
         end
@@ -5498,18 +5550,18 @@ function Engine:ToggleInCharacter()
 end
 
 -- Words Never Translated (account-wide, My Voice tab and /mono keep)
-local KEEP_MAX_WORDS, KEEP_MAX_BYTES = 50, 40
+Tune.KEEP_MAX_WORDS, Tune.KEEP_MAX_BYTES = 50, 40
 function Engine:AddKeepWord(word)
     if not MonologueDB then return false end
     word = type(word) == "string" and strtrim((word:gsub("[%c|]", " "))) or ""
     if word == "" or not word:find("%w") then return false, "Type a word or name first." end
-    if #word > KEEP_MAX_BYTES then return false, "That is too long (" .. KEEP_MAX_BYTES .. " letters at most)." end
+    if #word > Tune.KEEP_MAX_BYTES then return false, "That is too long (" .. Tune.KEEP_MAX_BYTES .. " letters at most)." end
     if type(MonologueDB.keepWords) ~= "table" then MonologueDB.keepWords = {} end
     local list = MonologueDB.keepWords
     for _, existing in ipairs(list) do
         if type(existing) == "string" and existing:lower() == word:lower() then return false, "Already on the list." end
     end
-    if #list >= KEEP_MAX_WORDS then return false, "The list is full (" .. KEEP_MAX_WORDS .. ")." end
+    if #list >= Tune.KEEP_MAX_WORDS then return false, "The list is full (" .. Tune.KEEP_MAX_WORDS .. ")." end
     list[#list + 1] = word
     if MonologueUI and MonologueUI.OnVoiceChanged then pcall(MonologueUI.OnVoiceChanged, MonologueUI) end
     return true
@@ -5544,13 +5596,13 @@ function Engine:GreetNow()
     end
     if not UnitExists("target") or not UnitIsPlayer("target") or UnitIsUnit("target", "player")
         or not UnitIsFriend("player", "target") then
-        Print("Target a friendly player, a boss or a leader to greet them.")
+        Print("Target a friendly player, an NPC, a boss or a leader to greet them.")
         return false
     end
     local who = Clean(UnitGUID("target")) or UnitNameAndRealm("target")
     local name = GetFullPlayerName("target") or "them"
     local greeted = self.State.GreetedAt
-    if who and greeted[who] and GetTime() - greeted[who] < GUILD_GREET_COOLDOWN then
+    if who and greeted[who] and GetTime() - greeted[who] < Tune.GUILD_GREET_COOLDOWN then
         Print("You greeted " .. name .. " a moment ago.")
         return false
     end
@@ -5574,7 +5626,7 @@ function Engine:GreetNow()
     local targetName = ShortName(UnitName("target"))
     self.State.CommOnSay = self:CommFor("G", targetName, "target")
     self.State.SpeakTongue = tongue
-    local okSpeak, ok = pcall(self.Speak, self, line, "SAY", "target", { key = "Greet_Manual", duration = 2 }, nil, true)
+    local okSpeak, ok = self:Try("Speak", self.Speak, self, line, "SAY", "target", { key = "Greet_Manual", duration = 2 }, nil, true)
     self.State.SpeakTongue = nil
     self.State.CommOnSay = nil
     self.State.OathMoment = nil
@@ -5588,16 +5640,16 @@ end
 ---------------------------------------------------------------------------
 -- Emote replies: someone waves, bows, cheers, ... at you, and your character answers.
 -- The emote arrives as a chat event (not a key press), so the reply waits like a greeting:
--- said on your next ability press or Greet click, dropped after GREETING_MAX_AGE seconds.
+-- said on your next ability press or Greet click, dropped after Tune.GREETING_MAX_AGE seconds.
 -- Lines: ActiveProfile.EmoteReplies[<kind>] (race pack or profile), else the defaults below.
 -- Tokens: {target} is the player who emoted at you.
 ---------------------------------------------------------------------------
 
-local EMOTE_REPLY_CHANCE = 0.75     -- scaled by chattiness
-local EMOTE_REPLY_COOLDOWN = 180    -- seconds before replying to the same player again
+Tune.EMOTE_REPLY_CHANCE = 0.75     -- scaled by chattiness
+Tune.EMOTE_REPLY_COOLDOWN = 180    -- seconds before replying to the same player again
 
 -- Phrases from the English emote text aimed at you -> reply kind
-local EMOTE_REPLY_PATTERNS = {
+Tune.EMOTE_REPLY_PATTERNS = {
     { kind = "Wave", phrases = { "waves at you", "waves to you", "greets you", "hails you",
                                   "says hello to you", "welcomes you" } },
     { kind = "Bow", phrases = { "bows before you", "bows to you", "kneels before you", "curtsies before you" } },
@@ -5612,7 +5664,7 @@ local EMOTE_REPLY_PATTERNS = {
                                   "threatens you", "points at you and laughs" } },
 }
 
-local EMOTE_REPLY_DEFAULTS = {
+Tune.EMOTE_REPLY_DEFAULTS = {
     Wave = { "Hail, {target}!", "{target}! Well met!", "Ho there, {target}!", "And good day to you, {target}!" },
     Bow = { "Rise, {target}. No need for that.", "Ha! A bow, {target}? I'm flattered.", "And to you, {target}." },
     Cheer = { "Ha! Aye, {target}!", "That's the spirit, {target}!", "Huzzah, {target}!" },
@@ -5637,7 +5689,7 @@ function Engine:HandleTextEmote(text, sender, guid)
 
     local lowered = text:lower()
     local kind
-    for _, entry in ipairs(EMOTE_REPLY_PATTERNS) do
+    for _, entry in ipairs(Tune.EMOTE_REPLY_PATTERNS) do
         for _, phrase in ipairs(entry.phrases) do
             if lowered:find(phrase, 1, true) then kind = entry.kind break end
         end
@@ -5649,20 +5701,20 @@ function Engine:HandleTextEmote(text, sender, guid)
     local now = GetTime()
     local replied = self.State.EmoteRepliedAt
     for key, at in pairs(replied) do
-        if now - at > EMOTE_REPLY_COOLDOWN then replied[key] = nil end
+        if now - at > Tune.EMOTE_REPLY_COOLDOWN then replied[key] = nil end
     end
-    if replied[who] and now - replied[who] < EMOTE_REPLY_COOLDOWN then
+    if replied[who] and now - replied[who] < Tune.EMOTE_REPLY_COOLDOWN then
         self:Debug("emote reply skipped: answered " .. name .. " a moment ago")
         return
     end
 
     local replies = self.ActiveProfile.EmoteReplies
-    local pool = type(replies) == "table" and UsablePool(replies[kind]) and replies[kind] or EMOTE_REPLY_DEFAULTS[kind]
+    local pool = type(replies) == "table" and UsablePool(replies[kind]) and replies[kind] or Tune.EMOTE_REPLY_DEFAULTS[kind]
     self:Debug("emote at you: " .. name .. " (" .. kind .. ")")
 
     self.State.SpeakKind = "greeting"
     self.State.TokenTargetName = name
-    local spoke = self:ProcessTrigger(5, "EmoteReply_" .. kind, pool, EMOTE_REPLY_CHANCE, nil)
+    local spoke = self:ProcessTrigger(5, "EmoteReply_" .. kind, pool, Tune.EMOTE_REPLY_CHANCE, nil)
     self.State.SpeakKind = nil
     self.State.TokenTargetName = nil
     if spoke then
@@ -5683,7 +5735,7 @@ function Engine:BattleCry(channelOverride)
     if not MonologueDB or not MonologueCharDB then return false, "not ready" end
 
     local now = GetTime()
-    if now - (self.State.LastCryTime or 0) < CRY_THROTTLE then return false, "throttled" end
+    if now - (self.State.LastCryTime or 0) < Tune.CRY_THROTTLE then return false, "throttled" end
 
     local profile = self.ActiveProfile
     local poolKey, pool = "BattleCry", profile.BattleCry
@@ -5779,10 +5831,10 @@ Tune.SITUATION_DRUNK_WINDOW = 900    -- Drunk: 15 min after the last "You feel d
 Tune.GRIND_STREAK_START = 5          -- GrindStreak: the 5th pull of one creature in this zone...
 Tune.GRIND_STREAK_STEP = 5           -- ...then every 5 more
 
-local MEMORY_SITUATIONS = { Revenge = true, AfterDeath = true, AfterLevelUp = true, GrindStreak = true }
+Tune.MEMORY_SITUATIONS = { Revenge = true, AfterDeath = true, AfterLevelUp = true, GrindStreak = true }
 
 -- Creature groups recognised by name (English client). First match wins.
-local SITUATION_NAME_KEYS = {
+Tune.SITUATION_NAME_KEYS = {
     -- Named gangs first (a "Scarlet Acolyte" is Scarlet, not a cultist)
     { "%f[%a]defias", "Defias" }, { "%f[%a]scarlet", "Scarlet" }, { "%f[%a]syndicate", "Syndicate" },
     { "%f[%a]dark iron", "DarkIron" }, { "%f[%a]shadowforge", "DarkIron" }, { "%f[%a]bloodsail", "Bloodsail" },
@@ -5809,16 +5861,16 @@ local SITUATION_NAME_KEYS = {
     -- Used by allegiance foe lines (Azeroth Identity); no shared pools
     { "%f[%a]stormwind", "Stormwind" }, { "%f[%a]booty bay", "BootyBay" }, { "%f[%a]kul tiras", "KulTiras" },
 }
-local SITUATION_FAMILIES = { Spider = true, Raptor = true, Wolf = true, Bear = true, Crocolisk = true,
+Tune.SITUATION_FAMILIES = { Spider = true, Raptor = true, Wolf = true, Bear = true, Crocolisk = true,
     Boar = true, Cat = true, Bat = true, Scorpid = true, ["Carrion Bird"] = true, Gorilla = true, Hyena = true,
     Owl = true, Tallstrider = true, Turtle = true, ["Wind Serpent"] = true, Crab = true }
-local SITUATION_TYPES = {
+Tune.SITUATION_TYPES = {
     Undead = true, Demon = true, Dragonkin = true, Elemental = true, Giant = true, Mechanical = true, Beast = true,
     Humanoid = true,
 }
 
 -- Specificity weights: a rare or a murloc is more worth remarking on than "it's a beast"
-local W_RARE, W_NAMED, W_TYPE, W_STATE, W_PLACE = 4, 3, 2, 1.5, 1
+Tune.W_RARE, Tune.W_NAMED, Tune.W_TYPE, Tune.W_STATE, Tune.W_PLACE = 4, 3, 2, 1.5, 1
 
 -- What a creature is, most specific first: a named gang or creature ("Defias", "Murloc"), its
 -- beast family ("Spider"), or its type ("Undead"). Returns the key and the creature's name, or nil.
@@ -5827,17 +5879,17 @@ function Engine:FoeKey(unit)
     local name = Clean(UnitName(unit))
     if type(name) ~= "string" or name == "" then return nil end
     local lower = name:lower()
-    for _, entry in ipairs(SITUATION_NAME_KEYS) do
+    for _, entry in ipairs(Tune.SITUATION_NAME_KEYS) do
         if lower:find(entry[1]) then return entry[2], name end
     end
     local creatureType = Clean(UnitCreatureType(unit))
     local extra = self:FoeExtraKey(lower, creatureType, true)
     if extra then return extra, name end
     local family = Clean(UnitCreatureFamily(unit))
-    if type(family) == "string" and SITUATION_FAMILIES[family] then return family, name end
+    if type(family) == "string" and Tune.SITUATION_FAMILIES[family] then return family, name end
     extra = self:FoeExtraKey(lower, creatureType, false)
     if extra then return extra, name end
-    if type(creatureType) == "string" and SITUATION_TYPES[creatureType] then return creatureType, name end
+    if type(creatureType) == "string" and Tune.SITUATION_TYPES[creatureType] then return creatureType, name end
     return nil, name
 end
 
@@ -5964,17 +6016,17 @@ local function ItemName(slot)
     return nil
 end
 
-local CREATURE_TYPE_SKIP = { humanoid = true, ["not specified"] = true, critter = true }
+Tune.CREATURE_TYPE_SKIP = { humanoid = true, ["not specified"] = true, critter = true }
 local function MobType(unit)
     if not MobName(unit) then return nil end
     local creatureType = Clean(UnitCreatureType(unit))
     if type(creatureType) ~= "string" then return nil end
     creatureType = creatureType:lower()
-    if CREATURE_TYPE_SKIP[creatureType] then return nil end
+    if Tune.CREATURE_TYPE_SKIP[creatureType] then return nil end
     return creatureType
 end
 
-local GROUP_WORDS = { [2] = "the two of us", [3] = "the three of us", [4] = "the four of us", [5] = "the five of us" }
+Tune.GROUP_WORDS = { [2] = "the two of us", [3] = "the three of us", [4] = "the four of us", [5] = "the five of us" }
 
 Engine.DetailTokens = {
     mobtype = function(unit) return MobType(unit) end,
@@ -6045,7 +6097,7 @@ Engine.DetailTokens = {
         if not (IsInGroup and IsInGroup()) then return nil end
         local count = Clean(GetNumGroupMembers and GetNumGroupMembers())
         if type(count) ~= "number" or count < 2 then return nil end
-        return GROUP_WORDS[count] or string.format("all %d of us", count)
+        return Tune.GROUP_WORDS[count] or string.format("all %d of us", count)
     end,
 }
 
@@ -6126,7 +6178,7 @@ function Engine:IsInnSubzone(sub)
     return sub:find("%f[%a]Inn%f[%A]") ~= nil or sub:find("%f[%a]Tavern%f[%A]") ~= nil
 end
 
--- One reading of the moment: period, place ("Dungeon", "Instance", "Inn", "City", "Town",
+-- One reading of the moment: period, place ("Dungeon", "Raid", "Instance", "Inn", "City", "Town",
 -- "Indoors", "Wilds"), indoors, mounted, swimming, a fire nearby. Cached for a moment.
 function Engine:Context(fresh)
     local now = GetTime()
@@ -6149,7 +6201,7 @@ function Engine:Context(fresh)
     c.terrain = (self.Data.ZoneTerrain or {})[zone]
     local towns, cities = self.Data.TownSubzones or {}, self.Data.CityZones or {}
     if c.instance then
-        c.place = c.dungeon and "Dungeon" or "Instance"
+        c.place = (c.dungeon and "Dungeon") or (c.instance == "raid" and "Raid") or "Instance"
     elseif cities[zone] then
         c.town = zone
         c.place = (c.resting and self:IsInnSubzone(sub)) and "Inn" or "City"
@@ -6165,6 +6217,8 @@ function Engine:Context(fresh)
     end
     c.fire = ((self.State.FireLitAt and now - self.State.FireLitAt <= (Tune.STORY_FIRE_TIME or 180))
         or (self.HasFireBuff and self:HasFireBuff())) and true or false
+    -- Territory, landmark, raid and quest (engine/Awareness.lua)
+    if self.AddAwareness then self:Try("AddAwareness", self.AddAwareness, self, c) end
     self.State.ContextNow, self.State.ContextAt = c, now
     return c
 end
@@ -6204,6 +6258,7 @@ function Engine:MomentTagFits(tag, c)
     if tag == "fire" then return c.place == "Inn" or c.fire end
     if tag == "innhere" then return c.place == "Inn" end
     if tag == "innaway" then return c.place ~= "Inn" end
+    if tag == "safehere" then return c.territory ~= "Hostile" and c.territory ~= "Contested" end
     return true
 end
 
@@ -6509,7 +6564,7 @@ function Engine:HandleHeardTongue(text, sender, language)
         if not pool then return end
         state.TongueReplyAt[key] = now
         state.SpeakTongue = mine
-        local ok, spoke = pcall(self.SayPartyLine, self, deckKey, pool, 1, name, "reply")
+        local ok, spoke = self:Try("SayPartyLine", self.SayPartyLine, self, deckKey, pool, 1, name, "reply")
         state.SpeakTongue = nil
         return ok and spoke
     end
@@ -6527,7 +6582,7 @@ function Engine:HandleHeardTongue(text, sender, language)
     if not UsablePool(pool) then return end
     state.TongueHeardAt[language], state.TongueHeardLast = now, now
     state.SituationTokens = { language = language }
-    local ok, spoke = pcall(self.SayIdentityMoment, self, deckKey, pool, 1)
+    local ok, spoke = self:Try("SayIdentityMoment", self.SayIdentityMoment, self, deckKey, pool, 1)
     state.SituationTokens = nil
     return ok and spoke
 end
@@ -6573,6 +6628,10 @@ function Engine:DescribeContext()
     if c.taxi then parts[#parts + 1] = "flying" end
     if c.swimming then parts[#parts + 1] = "swimming" end
     if c.fire then parts[#parts + 1] = "by a fire" end
+    if c.territory then parts[#parts + 1] = c.territory:lower() .. " territory" end
+    if c.landmark then parts[#parts + 1] = "at " .. c.landmark end
+    if c.raid then parts[#parts + 1] = "raid: " .. c.raid end
+    if type(c.quest) == "table" then parts[#parts + 1] = "quest: " .. tostring(c.quest.title) end
     local text = table.concat(parts, ", ") .. " |cff888888(zone " .. (c.zone ~= "" and c.zone or "?")
         .. ", subzone " .. (c.subzone ~= "" and c.subzone or "-") .. ")|r"
     if UnitExists("target") and UnitIsPlayer("target") and UnitIsFriend("player", "target") then
@@ -6620,7 +6679,7 @@ function Engine:GetMobStreak(name)
 end
 
 -- "You feel tipsy/drunk/completely smashed" and "You feel sober again" (system messages)
-local DRUNK_FALLBACKS = { "You feel tipsy.", "You feel drunk.", "You feel completely smashed." }
+Tune.DRUNK_FALLBACKS = { "You feel tipsy.", "You feel drunk.", "You feel completely smashed." }
 function Engine:NoteDrunkMessage(message)
     local sober = Clean(DRUNK_MESSAGE_SELF1) or "You feel sober again."
     if message == sober then
@@ -6629,7 +6688,7 @@ function Engine:NoteDrunkMessage(message)
         return true
     end
     for i = 2, 4 do
-        local text = Clean(_G["DRUNK_MESSAGE_SELF" .. i]) or DRUNK_FALLBACKS[i - 1]
+        local text = Clean(_G["DRUNK_MESSAGE_SELF" .. i]) or Tune.DRUNK_FALLBACKS[i - 1]
         if message == text then
             self:GetRecent().drunkAt = GetTime()
             self:GetRecent().drunkLevel = i - 1   -- 1 tipsy, 2 drunk, 3 completely smashed
@@ -6786,71 +6845,71 @@ function Engine:GetSituations(unit)
         local level = Clean(UnitLevel(unit))
         local myLevel = Clean(UnitLevel("player"))
         if rank == "worldboss" or level == -1 then
-            add("WorldBoss", W_RARE)
+            add("WorldBoss", Tune.W_RARE)
         elseif rank == "rareelite" then
-            add("RareElite", W_RARE)
+            add("RareElite", Tune.W_RARE)
         elseif rank == "rare" then
-            add("Rare", W_RARE)
+            add("Rare", Tune.W_RARE)
         end
 
         local lower = mob:lower()
         local named = false
-        for _, entry in ipairs(SITUATION_NAME_KEYS) do
+        for _, entry in ipairs(Tune.SITUATION_NAME_KEYS) do
             if lower:find(entry[1]) then
-                add(entry[2], W_NAMED)
+                add(entry[2], Tune.W_NAMED)
                 named = true
                 break
             end
         end
         local creatureType = Clean(UnitCreatureType(unit))
         local extra = not named and self:FoeExtraKey(lower, creatureType, true)
-        if extra then add(extra, W_NAMED) end
+        if extra then add(extra, Tune.W_NAMED) end
         local family = Clean(UnitCreatureFamily(unit))
-        if type(family) == "string" and SITUATION_FAMILIES[family] then add(family, W_NAMED) end
-        if rank == "elite" then add("Elite", W_TYPE) end
+        if type(family) == "string" and Tune.SITUATION_FAMILIES[family] then add(family, Tune.W_NAMED) end
+        if rank == "elite" then add("Elite", Tune.W_TYPE) end
         local sub = not named and not extra and self:FoeExtraKey(lower, creatureType, false)
-        if sub then add(sub, W_NAMED) end
-        if type(creatureType) == "string" and SITUATION_TYPES[creatureType] then add(creatureType, W_TYPE) end
+        if sub then add(sub, Tune.W_NAMED) end
+        if type(creatureType) == "string" and Tune.SITUATION_TYPES[creatureType] then add(creatureType, Tune.W_TYPE) end
 
         if type(level) == "number" and type(myLevel) == "number" and level > 0 then
             if level - myLevel >= 3 then
-                add("Outlevelled", W_TYPE)
+                add("Outlevelled", Tune.W_TYPE)
             elseif level <= GreyLevel(myLevel) then
-                add("Trivial", W_TYPE)
+                add("Trivial", Tune.W_TYPE)
             end
         end
     end
 
     -- Your own state
     local hp = Fraction(UnitHealth("player"), UnitHealthMax("player"))
-    if hp and hp < 0.35 then add("Hurt", W_STATE) end
+    if hp and hp < 0.35 then add("Hurt", Tune.W_STATE) end
     if Clean(UnitPowerType("player")) == 0 then
         local mana = Fraction(UnitPower("player", 0), UnitPowerMax("player", 0))
-        if mana and mana < 0.15 then add("LowMana", W_STATE) end
+        if mana and mana < 0.15 then add("LowMana", Tune.W_STATE) end
     end
-    if recent.drunkAt and now - recent.drunkAt <= Tune.SITUATION_DRUNK_WINDOW then add("Drunk", W_STATE) end
-    if IsSwimming and Clean(IsSwimming()) then add("Swimming", W_STATE) end
+    if recent.drunkAt and now - recent.drunkAt <= Tune.SITUATION_DRUNK_WINDOW then add("Drunk", Tune.W_STATE) end
+    if IsSwimming and Clean(IsSwimming()) then add("Swimming", Tune.W_STATE) end
 
     -- Where and when
     local _, instanceType = IsInInstance()
-    if Clean(instanceType) == "party" then add("Dungeon", W_PLACE) end
+    if Clean(instanceType) == "party" then add("Dungeon", Tune.W_PLACE) end
     -- A named boss of this dungeon
     local bossName = unit == "target" and self:DungeonBossAt(unit)
     if bossName then
-        add("DungeonBoss", W_RARE)
+        add("DungeonBoss", Tune.W_RARE)
         tokens.boss = bossName
     end
     -- Night is a sky thing: not in a dungeon, a cave or a building
     local moment = self:Context()
-    if moment.period == "Night" and not moment.indoors then add("Night", W_PLACE) end
+    if moment.period == "Night" and not moment.indoors then add("Night", Tune.W_PLACE) end
 
     -- Enemy players: their class, race and faction (the last two for allegiance foe lines)
     local classKey = VsClassKey(unit)
     if classKey and UnitCanAttack("player", unit) then
-        add(classKey, W_NAMED)
-        for _, key in ipairs(PlayerFoeKeys(unit)) do add(key, W_NAMED) end
+        add(classKey, Tune.W_NAMED)
+        for _, key in ipairs(PlayerFoeKeys(unit)) do add(key, Tune.W_NAMED) end
         local tauntKey = self:TauntKey(unit)
-        if tauntKey then add(tauntKey, W_NAMED) end
+        if tauntKey then add(tauntKey, Tune.W_NAMED) end
     end
 
     return list, tokens
@@ -6871,7 +6930,7 @@ function Engine:PickSituation(unit, memoryOnly)
     for _, s in ipairs(list) do
         local pool, deck = self:GetSituationPool(s.key)
         if pool then
-            if MEMORY_SITUATIONS[s.key] then return s.key, pool, tokens, deck end
+            if Tune.MEMORY_SITUATIONS[s.key] then return s.key, pool, tokens, deck end
             if not memoryOnly and roll < chance then
                 candidates[#candidates + 1] = { key = s.key, pool = pool, weight = s.weight, deck = deck }
                 total = total + s.weight
@@ -6942,7 +7001,7 @@ Tune.RIVAL_SCORE_SHARE = 0.5      -- rival target lines and call-outs that use t
 Tune.NEMESIS_SPOT_COOLDOWN = 300  -- per enemy: one warning every 5 minutes
 Tune.NEMESIS_BACKUP_CHANCE = 0.4
 Tune.NEMESIS_BACKUP_COOLDOWN = 60
-local NEMESIS_SPOT_TIERS = { Nemesis = true, Vendetta = true, Dominance = true }
+Tune.NEMESIS_SPOT_TIERS = { Nemesis = true, Vendetta = true, Dominance = true }
 
 -- A real recorded zone, or nil ("the wild" is the ledger's placeholder)
 local function RecordedZone(zone)
@@ -7004,7 +7063,7 @@ function Engine:CheckNemesisSpot(unit)
     if not IsHostilePlayer(unit) or UnitIsDeadOrGhost(unit) then return end
     local name = GetFullPlayerName(unit) or UnitNameAndRealm(unit)
     local rival = name and self:GetRival(name)
-    if not rival or not NEMESIS_SPOT_TIERS[self:GetRivalRecordTier(rival) or ""] then return end
+    if not rival or not Tune.NEMESIS_SPOT_TIERS[self:GetRivalRecordTier(rival) or ""] then return end
     local key = NormalizeNameKey(StripRealm(name) or name)
     self.State.NemesisSpotAt = self.State.NemesisSpotAt or {}
     local now = GetTime()
@@ -7033,7 +7092,7 @@ function Engine:HandleNemesisSpotted(ally, rivalName)
     if spoke then self.State.NemesisBackupAt = now end
 end
 
-local ZONE_LINE_CHANCE = 0.5
+Tune.ZONE_LINE_CHANCE = 0.5
 
 -- Lines written for the zone you're in: a profile's or race pack's ZoneLines[zone] first,
 -- then the shared zones/Zones.lua. Returns categoryKey, pool or nil.
@@ -7371,9 +7430,9 @@ function Engine:SayDungeonLine(deckKey, pool, chance, tokens, party, what, retri
     local before = self.State.Pending
     local ok, spoke
     if party then
-        ok, spoke = pcall(self.SayPartyLine, self, deckKey, pool, chance, nil, "dungeon")
+        ok, spoke = self:Try("SayPartyLine", self.SayPartyLine, self, deckKey, pool, chance, nil, "dungeon")
     else
-        ok, spoke = pcall(self.SayIdentityMoment, self, deckKey, pool, chance)
+        ok, spoke = self:Try("SayIdentityMoment", self.SayIdentityMoment, self, deckKey, pool, chance)
     end
     self.State.SituationTokens = nil
     self.State.PendingTag = nil
@@ -7619,7 +7678,7 @@ function Engine:GetJournal()
     j.zones = type(j.zones) == "table" and j.zones or {}
     j.told = type(j.told) == "table" and j.told or {}
     j.nextId = tonumber(j.nextId) or 1
-    if j.adventures == nil then pcall(self.RebuildAdventures, self, j) end
+    if j.adventures == nil then self:Try("RebuildAdventures", self.RebuildAdventures, self, j) end
     -- "Told" marks only for entries still in the journal (once per session)
     if not self.State.JournalPruned then
         self.State.JournalPruned = true
@@ -7646,7 +7705,7 @@ function Engine:JournalAdd(kind, fields)
         if e.k == kind and e.n == fields.n and e.z == z then
             e.t, e.l = time(), level
             e.c = fields.c or ((tonumber(e.c) or 1) + 1)
-            pcall(self.AdventureNote, self, kind, fields, z)
+            self:Try("AdventureNote", self.AdventureNote, self, kind, fields, z)
             return e
         end
     end
@@ -7660,7 +7719,7 @@ function Engine:JournalAdd(kind, fields)
     -- Only kept kinds left and still too many: the oldest go anyway
     while #j.entries > Tune.JOURNAL_MAX do table.remove(j.entries, 1) end
     self:Debug("journal: " .. kind .. " " .. tostring(fields.n or "") .. " @ " .. tostring(z))
-    pcall(self.AdventureNote, self, kind, fields, z)
+    self:Try("AdventureNote", self.AdventureNote, self, kind, fields, z)
     return e
 end
 
@@ -8371,7 +8430,7 @@ function Engine:TellStoryStep(choice)
     self.State.ExplicitLine = true
     self.State.BareLine = true
     self.State.SituationTokens = story.tokens
-    local okSpeak, ok = pcall(self.Speak, self, line, "SAY", nil, { key = "Story", duration = 1 }, nil, true)
+    local okSpeak, ok = self:Try("Speak", self.Speak, self, line, "SAY", nil, { key = "Story", duration = 1 }, nil, true)
     self.State.SituationTokens = nil
     self.State.BareLine = nil
     self.State.ExplicitLine = nil
@@ -8579,6 +8638,11 @@ function Engine:TauntNow(hardware, quiet, gap)
             and self:LeaderFor(Clean(UnitName("target"))) then
             return self:AddressFigure("Taunt", hardware)
         end
+        -- A friendly NPC: a notable one, or any by its role (engine/Awareness.lua)
+        if not quiet and UnitExists("target") and not UnitIsPlayer("target") and not UnitCanAttack("player", "target") then
+            local fig = self:FigureAt()
+            if fig and fig.kind == "npc" and self:AddressFigure("Taunt", hardware, fig) then return true end
+        end
         -- Your own side (or a duel opponent): good-natured ribbing, button / keybind / slash only
         if not quiet and UnitExists("target") and UnitIsPlayer("target") and not UnitIsUnit("target", "player")
             and not IsOpposingFaction("target") then
@@ -8606,7 +8670,7 @@ function Engine:TauntNow(hardware, quiet, gap)
     if not line then return false end
     self.Cooldowns.GlobalBreath = 0
     self.State.ExplicitLine = true
-    local okSpeak, ok = pcall(self.Speak, self, line, "SAY", "target", { key = "Taunt_Manual", duration = 2 }, nil, hardware)
+    local okSpeak, ok = self:Try("Speak", self.Speak, self, line, "SAY", "target", { key = "Taunt_Manual", duration = 2 }, nil, hardware)
     self.State.ExplicitLine = nil
     ok = okSpeak and ok
     if ok then self.State.TauntedAt = now end
@@ -8629,7 +8693,7 @@ function Engine:TauntFriend(hardware)
     self.Cooldowns.GlobalBreath = 0
     self.State.ExplicitLine = true
     self.State.CommOnSay = name and self:CommFor("J", name, "target") or nil
-    local okSpeak, ok = pcall(self.Speak, self, line, "SAY", "target", { key = "Taunt_Manual", duration = 2 }, nil, hardware)
+    local okSpeak, ok = self:Try("Speak", self.Speak, self, line, "SAY", "target", { key = "Taunt_Manual", duration = 2 }, nil, hardware)
     self.State.CommOnSay = nil
     self.State.ExplicitLine = nil
     ok = okSpeak and ok
@@ -8672,7 +8736,7 @@ function Engine:FriendlyContexts(unit)
     if recent.drunkAt and GetTime() - recent.drunkAt <= Tune.SITUATION_DRUNK_WINDOW then add("Drunk") end
     -- Where and when (Engine:Context): the place, the time of day, mounted
     local c = self:Context()
-    if c.place == "Dungeon" or c.place == "Inn" or c.place == "City" or c.place == "Town"
+    if c.place == "Dungeon" or c.place == "Raid" or c.place == "Inn" or c.place == "City" or c.place == "Town"
         or c.place == "Wilds" or c.place == "Indoors" then add(c.place) end
     if c.period == "Night" or c.period == "Morning" or c.period == "Evening" then add(c.period) end
     if c.mounted then add("Mounted") end
@@ -8769,7 +8833,7 @@ function Engine:ChatFriend(hardware)
     if not line then return false end
     self.Cooldowns.GlobalBreath = 0
     self.State.ExplicitLine = true
-    local okSpeak, ok = pcall(self.Speak, self, line, "SAY", "target", { key = "Say_Something", duration = 1 }, nil, hardware)
+    local okSpeak, ok = self:Try("Speak", self.Speak, self, line, "SAY", "target", { key = "Say_Something", duration = 1 }, nil, hardware)
     self.State.ExplicitLine = nil
     return okSpeak and ok
 end
@@ -8831,11 +8895,15 @@ function Engine:TauntCreature(hardware)
             if UsablePool(shared) then deckKey, pool = "DungeonShared_BossTaunt", shared end
         end
     end
+    -- A creature your quest wants dead: the quest's own lines for it, or "you're on my list"
+    if not pool and self.QuestTargetPool and math.random() < Tune.QUEST_TARGET_SHARE then
+        deckKey, pool, tokens = self:QuestTargetPool("target", "Taunt")
+    end
     if not pool then
         local key, name = self:FoeKey("target")
         tokens = { mob = name }
         -- About half the time, the moment: it's hitting your friend, casting, nearly dead...
-        local okCtx, ctxDeck, ctxPool = pcall(self.FoeContextPool, self, "target", tokens, name)
+        local okCtx, ctxDeck, ctxPool = self:Try("FoeContextPool", self.FoeContextPool, self, "target", tokens, name)
         if okCtx and ctxPool then
             deckKey, pool = ctxDeck, ctxPool
         else
@@ -8848,7 +8916,7 @@ function Engine:TauntCreature(hardware)
     self.Cooldowns.GlobalBreath = 0
     self.State.ExplicitLine = true
     self.State.SituationTokens = tokens
-    local okSpeak, ok = pcall(self.Speak, self, line, "SAY", "target", { key = "Taunt_Manual", duration = 2 }, nil, hardware)
+    local okSpeak, ok = self:Try("Speak", self.Speak, self, line, "SAY", "target", { key = "Taunt_Manual", duration = 2 }, nil, hardware)
     self.State.SituationTokens = nil
     self.State.ExplicitLine = nil
     ok = okSpeak and ok
@@ -8863,7 +8931,47 @@ end
 ---------------------------------------------------------------------------
 Tune.BOSS_SCENE_WINDOW = 60          -- seconds a boss's last line keeps the scene going
 Tune.BOSS_LORE_FIGHT_SHARE = 0.6     -- in the fight itself, how often lore beats the boss's plain taunts
-Tune.BOSS_LORE_WEIGHTS = { any = 25, faction = 15, race = 30, class = 30, sharedRace = 15, sharedClass = 15, plain = 10 }
+-- Lines shared by every boss (your race's, your class's) that join one boss's deck: at most this many
+-- from each, so the boss's own lines stay the most of what you hear
+Tune.BOSS_SHARED_IN_DECK = 4
+
+-- One deck from several pools: the lines that fit who you are, each said once before any comes round
+-- again (layers.n counts the layers, as some may be nil). Kept for the session (a deck rebuilt on every press would never run through). A pool given
+-- as { pool = ..., cap = n } adds at most n of its lines, picked at random when the deck is first built.
+function Engine:MixedPool(deckKey, layers)
+    self.State.MixedPools = self.State.MixedPools or {}
+    local cached = self.State.MixedPools[deckKey]
+    if cached then return deckKey, cached end
+    local pool, seen = {}, {}
+    for li = 1, layers.n or #layers do
+        local layer = layers[li]
+        local lines, cap = layer, nil
+        if type(layer) == "table" and type(layer.pool) == "table" then lines, cap = layer.pool, layer.cap end
+        if UsablePool(lines) then
+            local order = {}
+            for i = 1, #lines do order[i] = i end
+            if cap and cap < #lines then
+                for i = #order, 2, -1 do
+                    local j = math.random(i)
+                    order[i], order[j] = order[j], order[i]
+                end
+            end
+            local added = 0
+            for _, i in ipairs(order) do
+                local line = lines[i]
+                if cap and added >= cap then break end
+                if type(line) == "string" and not seen[line] then
+                    seen[line] = true
+                    pool[#pool + 1] = line
+                    added = added + 1
+                end
+            end
+        end
+    end
+    if #pool == 0 then return nil end
+    self.State.MixedPools[deckKey] = pool
+    return deckKey, pool
+end
 
 -- key, data for the dungeon or raid you're in when it has boss lore, else nil
 function Engine:LoreInstance()
@@ -8972,36 +9080,28 @@ function Engine:BossLorePool(key, bossName)
     local _, class = UnitClass("player")
     class = Clean(class)
     local faction = Clean(UnitFactionGroup("player"))
-    local w = Tune.BOSS_LORE_WEIGHTS
-    local options, total = {}, 0
-    local function option(weight, deck, pool)
-        if UsablePool(pool) then
-            options[#options + 1] = { w = weight, deck = deck, pool = pool }
-            total = total + weight
-        end
-    end
     local function sub(t, k) return type(t) == "table" and k and t[k] or nil end
-    local base = "BossLore_" .. bossName .. "_"
-    option(w.any, base .. "Any", entry.Any)
-    if faction == "Alliance" or faction == "Horde" then option(w.faction, base .. faction, entry[faction]) end
-    option(w.race, base .. tostring(race), sub(entry.Races, race))
-    option(w.class, base .. tostring(class), sub(entry.Classes, class))
-    option(w.sharedRace, "BossLoreShared_" .. tostring(race), sub(shared.Races, race))
-    option(w.sharedClass, "BossLoreShared_" .. tostring(class), sub(shared.Classes, class))
-    -- The boss's plain taunts (situations/Foes.lua) still turn up now and then
+    local cap = Tune.BOSS_SHARED_IN_DECK
+    -- The boss's plain taunts (situations/Foes.lua) are in the deck too
     local _, dungeon = self:CurrentDungeon()
     local plain = dungeon and sub(dungeon.Bosses, bossName)
-    option(w.plain, "BossTaunt_" .. bossName, type(plain) == "table" and plain.Taunt or nil)
-    if total <= 0 then
-        option(1, "DungeonShared_BossTaunt", self.Data.DungeonShared and self.Data.DungeonShared.BossTaunt)
-        if total <= 0 then return nil end
-    end
-    local roll = math.random() * total
-    for _, o in ipairs(options) do
-        roll = roll - o.w
-        if roll <= 0 then return o.deck, o.pool end
-    end
-    return options[#options].deck, options[#options].pool
+    plain = type(plain) == "table" and plain.Taunt or nil
+    local layers = {
+        entry.Any,
+        (faction == "Alliance" or faction == "Horde") and entry[faction] or nil,
+        sub(entry.Races, race),
+        sub(entry.Classes, class),
+        { pool = sub(shared.Races, race), cap = cap },
+        { pool = sub(shared.Classes, class), cap = cap },
+        plain,
+        n = 7,
+    }
+    local deckKey = "BossLore_" .. tostring(key) .. "_" .. bossName .. "_" .. tostring(faction) .. "_" .. tostring(race) .. "_" .. tostring(class)
+    local k, pool = self:MixedPool(deckKey, layers)
+    if pool then return k, pool end
+    local fallback = self.Data.DungeonShared and self.Data.DungeonShared.BossTaunt
+    if UsablePool(fallback) then return "DungeonShared_BossTaunt", fallback end
+    return nil
 end
 
 -- Taunt button / keybind / /mono taunt during a boss's scene
@@ -9017,7 +9117,7 @@ function Engine:TauntBossScene(hardware)
     self.Cooldowns.GlobalBreath = 0
     self.State.ExplicitLine = true
     self.State.SituationTokens = { boss = bossName, mob = bossName, dungeon = key }
-    local okSpeak, ok = pcall(self.Speak, self, line, "SAY", nil, { key = "Taunt_Manual", duration = 2 }, nil, hardware)
+    local okSpeak, ok = self:Try("Speak", self.Speak, self, line, "SAY", nil, { key = "Taunt_Manual", duration = 2 }, nil, hardware)
     self.State.SituationTokens = nil
     self.State.ExplicitLine = nil
     ok = okSpeak and ok
@@ -9034,7 +9134,6 @@ end
 -- A boss's Greet / Say pools sit beside its taunt lines; a leader's pools split into Own
 -- (their own faction speaking), Other (the other side) and Any (neutral figures, or anyone).
 ---------------------------------------------------------------------------
-Tune.FIGURE_WEIGHTS = { any = 25, side = 30, faction = 15, race = 30, class = 30 }
 Tune.FIGURE_GAP = 8                  -- seconds before the same button speaks to a figure again
 
 -- The leader a name belongs to: leaderName, entry or nil (any of its names, any case)
@@ -9070,12 +9169,18 @@ function Engine:FigureAt()
     if key then
         local bossName, entry
         if targetName then bossName, entry = self:LoreBossFor(targetName, key) end
+        if bossName then return { kind = "boss", name = bossName, entry = entry, key = key } end
+        local npc = targetName and self.NpcFigure and self:NpcFigure(targetName)
+        if npc then return npc end
         if not bossName then
             bossName = self:SceneBoss()
             if bossName then bossName, entry = self:LoreBossFor(bossName, key) end
         end
         if bossName then return { kind = "boss", name = bossName, entry = entry, key = key } end
+        return nil
     end
+    -- A notable NPC, or any friendly one by its role (innkeeper, guard...)
+    if targetName and self.NpcFigure then return self:NpcFigure(targetName) end
     return nil
 end
 
@@ -9089,36 +9194,29 @@ function Engine:FigurePool(fig, mode)
     local _, class = UnitClass("player")
     class = Clean(class)
     local faction = Clean(UnitFactionGroup("player"))
-    local w = Tune.FIGURE_WEIGHTS
-    local options, total = {}, 0
-    local function option(weight, deck, pool)
-        if UsablePool(pool) then
-            options[#options + 1] = { w = weight, deck = deck, pool = pool }
-            total = total + weight
-        end
-    end
     local function sub(t, k) return type(t) == "table" and k and t[k] or nil end
-    local base = "Figure_" .. fig.name .. "_" .. mode .. "_"
-    option(w.any, base .. "Any", entry.Any)
     local side = type(fig.entry) == "table" and fig.entry.faction
-    if fig.kind == "leader" and (side == "Alliance" or side == "Horde") then
-        if faction == side then option(w.side, base .. "Own", entry.Own)
-        else option(w.side, base .. "Other", entry.Other) end
+    local sideLines
+    if (fig.kind == "leader" or fig.kind == "npc") and (side == "Alliance" or side == "Horde") then
+        sideLines = (faction == side) and entry.Own or entry.Other
     end
-    if faction == "Alliance" or faction == "Horde" then option(w.faction, base .. faction, entry[faction]) end
-    option(w.race, base .. tostring(race), sub(entry.Races, race))
-    option(w.class, base .. tostring(class), sub(entry.Classes, class))
-    if total <= 0 and fig.kind == "boss" then
+    local layers = {
+        entry.Any,
+        sideLines,
+        (faction == "Alliance" or faction == "Horde") and entry[faction] or nil,
+        sub(entry.Races, race),
+        sub(entry.Classes, class),
+        n = 5,
+    }
+    -- Bosses also get a few of the lines any boss can have
+    if fig.kind == "boss" then
         local shared = type(self.Data.BossLoreShared) == "table" and self.Data.BossLoreShared[mode]
-        option(1, "BossLoreShared_" .. mode, shared)
+        layers.n = 6
+        layers[6] = { pool = shared, cap = Tune.BOSS_SHARED_IN_DECK }
     end
-    if total <= 0 then return nil end
-    local roll = math.random() * total
-    for _, o in ipairs(options) do
-        roll = roll - o.w
-        if roll <= 0 then return o.deck, o.pool end
-    end
-    return options[#options].deck, options[#options].pool
+    local deckKey = "Figure_" .. tostring(fig.key) .. "_" .. (fig.deckName or fig.name) .. "_" .. mode .. "_" .. tostring(faction)
+        .. "_" .. tostring(race) .. "_" .. tostring(class)
+    return self:MixedPool(deckKey, layers)
 end
 
 -- Greet, Say something or Taunt aimed at a figure. Returns true if it spoke, true, "gap" if
@@ -9140,12 +9238,13 @@ function Engine:AddressFigure(mode, hardware, fig)
     if not line then return false end
     local onTarget = UnitExists("target") and not UnitIsPlayer("target")
         and Clean(UnitName("target")) ~= nil and (self:LeaderFor(Clean(UnitName("target"))) == fig.name
-        or (fig.key and self:LoreBossFor(Clean(UnitName("target")), fig.key) == fig.name))
+        or (fig.key and self:LoreBossFor(Clean(UnitName("target")), fig.key) == fig.name)
+        or fig.onTarget == true)
     self.Cooldowns.GlobalBreath = 0
     self.State.ExplicitLine = true
     if mode == "Greet" then self.State.OathMoment = "Greet" end
-    self.State.SituationTokens = { boss = fig.name, mob = fig.name, dungeon = fig.key }
-    local okSpeak, ok = pcall(self.Speak, self, line, "SAY", onTarget and "target" or nil,
+    self.State.SituationTokens = { boss = fig.name, mob = fig.name, dungeon = fig.key, npc = fig.name }
+    local okSpeak, ok = self:Try("Speak", self.Speak, self, line, "SAY", onTarget and "target" or nil,
         { key = mode .. "_Manual", duration = 2 }, nil, hardware)
     self.State.SituationTokens = nil
     self.State.OathMoment = nil
@@ -9223,7 +9322,7 @@ function Engine:WatchRescue(spellName)
         return
     end
     C_Timer.After(Tune.RESCUE_CHECK_DELAY, function()
-        pcall(Engine.CheckRescue, Engine, guid, name, mob, single)
+        Engine:Try("CheckRescue", Engine.CheckRescue, Engine, guid, name, mob, single)
     end)
 end
 
@@ -9248,7 +9347,7 @@ function Engine:ConfirmRescue(name, mob)
     mob = type(mob) == "string" and (mob:gsub("%^", "")) or nil
     local comm = self:CommFor("A", name, nil, mob ~= "" and mob or nil)
     if comm and comm.channel ~= "GUILD" then self:SendCommOnSay(comm) end
-    pcall(self.AdventureNote, self, "Rescue", { n = name })
+    self:Try("AdventureNote", self.AdventureNote, self, "Rescue", { n = name })
 end
 
 -- The taunt didn't take: the creature is still on your friend (said on your next key press)
@@ -9269,7 +9368,7 @@ function Engine:HandleTauntResisted(name, mob)
     end
     if not pool then return end
     self.State.ResistedAt = now
-    pcall(self.TalkLog, self, "taunt on " .. tostring(mob or "it") .. " resisted: " .. name .. " still has it")
+    self:Try("TalkLog", self.TalkLog, self, "taunt on " .. tostring(mob or "it") .. " resisted: " .. name .. " still has it")
     self:SayPartyLine(key, pool, 1, name, "reply")
 end
 
@@ -9297,14 +9396,14 @@ function Engine:TryRescueTaunt(spellName, hardware)
     self.Cooldowns.GlobalBreath = 0
     self.State.ExplicitLine = true
     self.State.SituationTokens = { mob = Clean(UnitName("target")), ally = self:PartyDisplayName(name) }
-    local okSpeak, ok = pcall(self.Speak, self, line, "SAY", "target", { key = "Rescue_Taunt", duration = 2 }, nil, hardware)
+    local okSpeak, ok = self:Try("Speak", self.Speak, self, line, "SAY", "target", { key = "Rescue_Taunt", duration = 2 }, nil, hardware)
     self.State.SituationTokens = nil
     self.State.ExplicitLine = nil
     ok = okSpeak and ok
     if ok then
         self.State.RescueTauntAt = now
         self:Debug("rescue taunt: " .. name)
-        pcall(self.NoteFightLine, self, nil, "target")
+        self:Try("NoteFightLine", self.NoteFightLine, self, nil, "target")
     end
     return ok
 end
@@ -9319,7 +9418,7 @@ function Engine:HandleRescued(tank, mob, heard)
     -- For stories: one note per rescue (a comm and a threat drop for the same one count once)
     if now - (self.State.RescueNotedAt or -math.huge) >= 3 then
         self.State.RescueNotedAt = now
-        pcall(self.AdventureNote, self, "Rescued", { n = tank })
+        self:Try("AdventureNote", self.AdventureNote, self, "Rescued", { n = tank })
     end
     if now - (self.State.RescuedAt or -math.huge) < Tune.RESCUED_GAP then return end
     if math.random() >= (heard and Tune.RESCUED_CHANCE or Tune.RESCUED_LOCAL_CHANCE) then return end
@@ -9336,7 +9435,7 @@ function Engine:HandleRescued(tank, mob, heard)
         end
     end
     if not pool then return end
-    pcall(self.TalkLog, self, tank .. " took " .. (mob or "something") .. " off you: thanking them")
+    self:Try("TalkLog", self.TalkLog, self, tank .. " took " .. (mob or "something") .. " off you: thanking them")
     -- Taken now, so a comm and a threat drop for the same rescue never both speak
     self.State.RescuedAt = now
     self:SayPartyLine(key, pool, 1, tank, "reply")
@@ -9419,7 +9518,7 @@ function Engine:CheckAggroLost()
     if status >= 2 then
         if not wasHolding then
             self.State.AggroMobs = nil
-            if status == 3 then pcall(self.CheckPulledAggro, self) end
+            if status == 3 then self:Try("CheckPulledAggro", self.CheckPulledAggro, self) end
         end
         self:NoteAggroMobs()
         return
@@ -9468,7 +9567,7 @@ function Engine:CheckPulledAggro()
     end
     if not pool then return end
     self.State.PulledAt = now
-    pcall(self.TalkLog, self, "pulled aggro off " .. tank .. ": sorry")
+    self:Try("TalkLog", self.TalkLog, self, "pulled aggro off " .. tank .. ": sorry")
     self:SayPartyLine(key, pool, 1, tank, "reply")
 end
 
@@ -9485,7 +9584,7 @@ function Engine:HandleAggroLost(holder, mob)
     end
     if not pool then return end
     self.State.AggroLostAt = now
-    pcall(self.TalkLog, self, holder .. " pulled " .. tostring(mob or "something") .. " off you: grumbling")
+    self:Try("TalkLog", self.TalkLog, self, holder .. " pulled " .. tostring(mob or "something") .. " off you: grumbling")
     self:SayPartyLine(key, pool, 1, holder, "reply")
 end
 
@@ -9505,7 +9604,7 @@ function Engine:HandleTargetChanged()
     if not IsHostilePlayer("target") or UnitIsDeadOrGhost("target") then return end
 
     -- A sworn enemy while grouped: warn the party (once per enemy every 5 minutes)
-    pcall(self.CheckNemesisSpot, self, "target")
+    self:Try("CheckNemesisSpot", self.CheckNemesisSpot, self, "target")
 
     if IsInPvPInstance() then return end
 
@@ -9523,7 +9622,7 @@ function Engine:HandleTargetChanged()
     -- First clashes and repeat-zone fights sometimes use a line written for this zone
     if tier == "FirstClash" or tier == "DejaVu" then
         local zoneKey, zonePool = self:GetZonePool()
-        if zonePool and (not pool or math.random() < ZONE_LINE_CHANCE) then
+        if zonePool and (not pool or math.random() < Tune.ZONE_LINE_CHANCE) then
             pool, categoryKey = zonePool, zoneKey
         end
     end
@@ -9556,7 +9655,7 @@ function Engine:HandleTargetChanged()
         if scorePool then pool, categoryKey = scorePool, scoreDeck end
     end
     if pool then
-        self:ProcessTrigger(3, categoryKey, pool, PVP_CHANCE, "target", PVP_EMOTE_TOKEN)
+        self:ProcessTrigger(3, categoryKey, pool, Tune.PVP_CHANCE, "target", Tune.PVP_EMOTE_TOKEN)
     end
 end
 
@@ -9572,7 +9671,7 @@ function Engine:HandlePlayerHealth()
     local ratio = hp / maxHp
     self:CheckPartyLowHealth(ratio)
     if self.State.LowHealthArmed then
-        if ratio > 0 and ratio <= LOW_HP_THRESHOLD and UnitAffectingCombat("player") then
+        if ratio > 0 and ratio <= Tune.LOW_HP_THRESHOLD and UnitAffectingCombat("player") then
             self.State.LowHealthArmed = false
             local reactions = self.ActiveProfile.SpellReactions
             local classPool = type(reactions) == "table" and reactions.Tier3_LowHP or nil
@@ -9585,11 +9684,11 @@ function Engine:HandlePlayerHealth()
             if buddyPool then deckKey, pool = buddyDeck, buddyPool end
             if pool then
                 self.State.OathMoment = "LowHP"
-                pcall(self.ProcessTrigger, self, REACTION_TIERS.Tier3_LowHP, deckKey, pool, REACTION_CHANCE.Tier3_LowHP, nil)
+                self:Try("ProcessTrigger", self.ProcessTrigger, self, Tune.REACTION_TIERS.Tier3_LowHP, deckKey, pool, Tune.REACTION_CHANCE.Tier3_LowHP, nil)
                 self.State.OathMoment = nil
             end
         end
-    elseif ratio >= LOW_HP_REARM then
+    elseif ratio >= Tune.LOW_HP_REARM then
         self.State.LowHealthArmed = true
     end
 end
@@ -9659,13 +9758,13 @@ local function IsOffensiveSpell(spellID)
     return Clean(harmful) ~= false
 end
 
-local RIVAL_OPENER_TIERS = { BloodFeud = true, Vendetta = true, SwornFoe = true, Nemesis = true }
-local RIVAL_OPENER_TIER_POOLS = { Rematch = "SwornFoe", Dominance = "SwornFoe", Nemesis = "BloodFeud" }
-local RIVAL_OPENER_MIN_ENCOUNTERS = 2
-local RIVAL_OPENER_SPELL_CHANCE = 0.85   -- gap-closer / opener spells
-local RIVAL_OPENER_FIRST_CHANCE = 0.50   -- the first spell of the engagement, whatever it is
+Tune.RIVAL_OPENER_TIERS = { BloodFeud = true, Vendetta = true, SwornFoe = true, Nemesis = true }
+Tune.RIVAL_OPENER_TIER_POOLS = { Rematch = "SwornFoe", Dominance = "SwornFoe", Nemesis = "BloodFeud" }
+Tune.RIVAL_OPENER_MIN_ENCOUNTERS = 2
+Tune.RIVAL_OPENER_SPELL_CHANCE = 0.85   -- gap-closer / opener spells
+Tune.RIVAL_OPENER_FIRST_CHANCE = 0.50   -- the first spell of the engagement, whatever it is
 -- Classic gap-closers and openers, matched by spell name so every rank counts
-local RIVAL_OPENER_SPELLS = {
+Tune.RIVAL_OPENER_SPELLS = {
     ["charge"] = true, ["intercept"] = true, ["feral charge"] = true,
     ["cheap shot"] = true, ["ambush"] = true, ["pyroblast"] = true, ["aimed shot"] = true,
 }
@@ -9689,8 +9788,8 @@ function Engine:TryRivalOpener(spellID, hardware, sigName)
 
     local tier = self:GetRivalRecordTier(rival) or "FirstClash"
     local encounters = (rival.kills or 0) + (rival.deaths or 0)
-    if not (RIVAL_OPENER_TIERS[tier] or RIVAL_OPENER_TIER_POOLS[tier] == "SwornFoe"
-        or encounters >= RIVAL_OPENER_MIN_ENCOUNTERS) then
+    if not (Tune.RIVAL_OPENER_TIERS[tier] or Tune.RIVAL_OPENER_TIER_POOLS[tier] == "SwornFoe"
+        or encounters >= Tune.RIVAL_OPENER_MIN_ENCOUNTERS) then
         self:Debug("rival opener skipped: " .. tostring(fullName) .. " is only tier " .. tier)
         return false
     end
@@ -9698,9 +9797,9 @@ function Engine:TryRivalOpener(spellID, hardware, sigName)
     -- Gap-closers call a rival out most of the time; any other signature move only as your
     -- first attack. Filler moves never do.
     local spellName = sigName or self:GetSignatureName(spellID)
-    local isOpenerSpell = spellName ~= nil and RIVAL_OPENER_SPELLS[spellName:lower()] == true
-    local chance = isOpenerSpell and RIVAL_OPENER_SPELL_CHANCE
-        or ((sigName and isFirstCast) and RIVAL_OPENER_FIRST_CHANCE or nil)
+    local isOpenerSpell = spellName ~= nil and Tune.RIVAL_OPENER_SPELLS[spellName:lower()] == true
+    local chance = isOpenerSpell and Tune.RIVAL_OPENER_SPELL_CHANCE
+        or ((sigName and isFirstCast) and Tune.RIVAL_OPENER_FIRST_CHANCE or nil)
     if not chance then
         local skips, now = self.State.RivalSkipLog, GetTime()
         local skipKey = tostring(spellName)
@@ -9715,7 +9814,7 @@ function Engine:TryRivalOpener(spellID, hardware, sigName)
     local pool, source
     local openers = self.ActiveProfile.RivalOpeners
     if type(openers) == "table" then
-        local alias = RIVAL_OPENER_TIER_POOLS[tier]
+        local alias = Tune.RIVAL_OPENER_TIER_POOLS[tier]
         if UsablePool(openers[tier]) then
             pool, source = openers[tier], "RivalOpeners." .. tier
         elseif alias and UsablePool(openers[alias]) then
@@ -9757,13 +9856,13 @@ end
 -- battle cries, rival call-outs and queued-line flushes are unaffected.
 ---------------------------------------------------------------------------
 
-local PULL_SPEECH_COOLDOWN = 15   -- seconds; the pull line's own category cooldown
+Tune.PULL_SPEECH_COOLDOWN = 15   -- seconds; the pull line's own category cooldown
 Tune.OPENING_SPELL_SHARE = 0.70   -- pull lines that use the spell's own lines
 Tune.OWN_OPENERS_SHARE = 0.80     -- a move without its own lines: pulls that use your CombatOpeners instead of its kind's pool
 Tune.OPENING_SITUATION_SHARE = 0.20 -- pull lines that react to the moment (the last 10%: clan, traits, race...)
-local BIG_SPELL_CHANCE = 0.5      -- a big cooldown (SpellLines[...].big) speaking mid-fight
-local PVP_SPELL_CHANCE = 0.3      -- a signature move used on an enemy player
-local PREPULL_WINDOW = 3          -- seconds in which combat starting belongs to an opening cast
+Tune.BIG_SPELL_CHANCE = 0.5      -- a big cooldown (SpellLines[...].big) speaking mid-fight
+Tune.PVP_SPELL_CHANCE = 0.3      -- a signature move used on an enemy player
+Tune.PREPULL_WINDOW = 3          -- seconds in which combat starting belongs to an opening cast
 
 -- min, max, label for the pull pacing. MonologueDB.pullEvery (Voice Lines tab slider,
 -- 1-10) is the average; each target is rolled one pull either side of it for variety.
@@ -9826,7 +9925,7 @@ function Engine:OnPullStart()
         state.FightFoe = foeName and { key = foeKey, name = foeName } or nil
     end
 
-    if state.PrePullSpokeAt and GetTime() - state.PrePullSpokeAt <= PREPULL_WINDOW then
+    if state.PrePullSpokeAt and GetTime() - state.PrePullSpokeAt <= Tune.PREPULL_WINDOW then
         -- The opening cast already counted this pull and spoke for it
         state.PrePullSpokeAt = nil
         state.SpokeThisPull = true
@@ -9923,20 +10022,20 @@ end
 -- What the signature move is being used on, most specific first: a rare, an elite, an enemy
 -- player, while you're hurt, or in a group. Returns contextKey, share (how often a context
 -- line is used when one applies), or nil.
-local SPELL_CONTEXT_SHARE = { Rare = 0.75, Elite = 0.6, Player = 0.6, Hurt = 0.5, Party = 0.3 }
+Tune.SPELL_CONTEXT_SHARE = { Rare = 0.75, Elite = 0.6, Player = 0.6, Hurt = 0.5, Party = 0.3 }
 function Engine:GetSpellContext(unit)
     unit = unit or "target"
     if UnitExists(unit) and UnitCanAttack("player", unit) and not UnitIsDeadOrGhost(unit) then
-        if UnitIsPlayer(unit) then return "Player", SPELL_CONTEXT_SHARE.Player end
+        if UnitIsPlayer(unit) then return "Player", Tune.SPELL_CONTEXT_SHARE.Player end
         local rank = Clean(UnitClassification(unit))
-        if rank == "rare" or rank == "rareelite" or rank == "worldboss" then return "Rare", SPELL_CONTEXT_SHARE.Rare end
-        if rank == "elite" then return "Elite", SPELL_CONTEXT_SHARE.Elite end
+        if rank == "rare" or rank == "rareelite" or rank == "worldboss" then return "Rare", Tune.SPELL_CONTEXT_SHARE.Rare end
+        if rank == "elite" then return "Elite", Tune.SPELL_CONTEXT_SHARE.Elite end
     end
     local hp, maxHp = Clean(UnitHealth("player")), Clean(UnitHealthMax("player"))
     if type(hp) == "number" and type(maxHp) == "number" and maxHp > 0 and hp / maxHp < 0.35 then
-        return "Hurt", SPELL_CONTEXT_SHARE.Hurt
+        return "Hurt", Tune.SPELL_CONTEXT_SHARE.Hurt
     end
-    if IsInGroup and IsInGroup() then return "Party", SPELL_CONTEXT_SHARE.Party end
+    if IsInGroup and IsInGroup() then return "Party", Tune.SPELL_CONTEXT_SHARE.Party end
     return nil
 end
 
@@ -10128,7 +10227,7 @@ function Engine:SayPullLineFrom(targetUnit, hardware, categoryKey, deckKey, pool
     -- spell's own (a situation or identity reaction) is said bare: no opener or closer.
     self.State.SituationTokens = sitTokens
     self.State.BareLine = (sitKey ~= nil or fromLayer) or nil
-    local ok, route = self:Speak(line, "SAY", targetUnit, { key = categoryKey, duration = PULL_SPEECH_COOLDOWN }, nil, hardware)
+    local ok, route = self:Speak(line, "SAY", targetUnit, { key = categoryKey, duration = Tune.PULL_SPEECH_COOLDOWN }, nil, hardware)
     self.State.SituationTokens = nil
     self.State.BareLine = nil
     if ok and sitKey then self:MarkSituationUsed(sitKey, sitTokens) end
@@ -10161,7 +10260,7 @@ end
 -- lines (no oath), on the cast press when there is one, else as background speech.
 ---------------------------------------------------------------------------
 
-local EAT_DRINK_SPELLS = { food = true, drink = true, refreshment = true, ["food & drink"] = true }
+Tune.EAT_DRINK_SPELLS = { food = true, drink = true, refreshment = true, ["food & drink"] = true }
 
 -- force: said even with Everyday moments switched off (party banter answers)
 function Engine:SayMoment(moment, hardware, name, force)
@@ -10180,7 +10279,7 @@ function Engine:SayMoment(moment, hardware, name, force)
     self.State.BareLine = true
     self.State.TokenTargetName = name
     self.State.BanterTopic = (not banterTopic and Tune.BANTER_TOPICS[moment]) and moment or nil
-    local ok, spoke = pcall(self.ProcessTrigger, self, Tune.IDENTITY_MOMENT_TIER, categoryKey, pool,
+    local ok, spoke = self:Try("ProcessTrigger", self.ProcessTrigger, self, Tune.IDENTITY_MOMENT_TIER, categoryKey, pool,
         settings.chance, nil, nil, nil, hardware)
     self.State.BareLine = nil
     self.State.TokenTargetName = nil
@@ -10197,7 +10296,7 @@ function Engine:TryEverydayMoment(spellID, hardware)
     if not MonologueDB or MonologueDB.momentLines == false then return false end
     local name = GetSpellNameSafe(spellID)
     if type(name) ~= "string" then return false end
-    if EAT_DRINK_SPELLS[name:lower()] then
+    if Tune.EAT_DRINK_SPELLS[name:lower()] then
         return self:SayMoment("EatDrink", hardware)
     end
     local gather = Tune.GATHER_SPELLS[name:lower()]
@@ -10217,6 +10316,8 @@ function Engine:HandleNpcVisit(moment)
     if not MonologueDB or not MonologueCharDB then return end
     if UnitAffectingCombat("player") or UnitIsDeadOrGhost("player") then return end
     local name = UnitExists("npc") and ShortName(Clean(UnitName("npc"))) or nil
+    -- Turning in a quest: the quest's own lines (or any quest's), else the plain moment
+    if moment == "QuestDone" and self.QuestDoneMoment and self:QuestDoneMoment(name) then return end
     -- Lines naming {target} need a name; without one only lines without it are used
     self:SayMoment(moment, nil, name)
 end
@@ -10371,7 +10472,7 @@ function Engine:HandleBanter(topic, sender, hash)
         if not pool then deckKey, pool = Engine:BanterAnswerPool(topic, sender) end
         -- Once said, tell them, so they can have the last word
         Engine.State.CommOnSay = Engine:CommFor("R", sender, nil, topic)
-        local ok, said = pcall(Engine.SayPartyLine, Engine, deckKey, pool, 1, sender, "reply")
+        local ok, said = Engine:Try("SayPartyLine", Engine.SayPartyLine, Engine, deckKey, pool, 1, sender, "reply")
         Engine.State.CommOnSay = nil
         if ok and said then Engine.State[lastKey] = GetTime() end
     end)
@@ -10475,7 +10576,7 @@ end
 
 function Engine:SendCommOnSay(comm)
     if type(comm) ~= "table" or not comm.channel or type(comm.msg) ~= "string" then return end
-    self:QueueAddonMessage(COMM_PREFIX, comm.msg, comm.channel)
+    self:QueueAddonMessage(Tune.COMM_PREFIX, comm.msg, comm.channel)
 end
 
 -- How you stand with another player: "Friend" (marked with /mono friend), "Cool" (your
@@ -10668,7 +10769,7 @@ function Engine:HandleGreetedBy(sender)
     C_Timer.After(1.5 + math.random() * 1.5, function()
         local deckKey, pool = Engine:GreetReplyPool(sender, unit)
         Engine.State.SpeakTongue = Engine:TongueFor("greet", unit)
-        pcall(Engine.SayPartyLine, Engine, deckKey, pool, 1, sender, "reply")
+        Engine:Try("SayPartyLine", Engine.SayPartyLine, Engine, deckKey, pool, 1, sender, "reply")
         Engine.State.SpeakTongue = nil
     end)
 end
@@ -10836,13 +10937,13 @@ function Engine:ThankRezzer()
     if type(rez) ~= "table" or UnitIsDeadOrGhost("player") then return end
     self.State.RezBy = nil
     if not rez.name or GetTime() - rez.at > Tune.REZ_WINDOW then return end
-    pcall(self.AdventureNote, self, "Rez", { n = rez.name })
+    self:Try("AdventureNote", self.AdventureNote, self, "Rez", { n = rez.name })
     if not MonologueDB or MonologueDB.momentLines == false then return end
     local pool, key = self.Data.BanterLines and self.Data.BanterLines.Thanks, "Banter_Thanks"
     local buddyKey, buddyPool = self:BuddyPool(rez.name, "Thanks")
     if buddyPool then key, pool = buddyKey, buddyPool end
     self.State.CommOnSay = self:CommFor("T", rez.name)
-    pcall(self.SayPartyLine, self, key, pool, Tune.REZ_THANKS_CHANCE, rez.name)
+    self:Try("SayPartyLine", self.SayPartyLine, self, key, pool, Tune.REZ_THANKS_CHANCE, rez.name)
     self.State.CommOnSay = nil
 end
 
@@ -10866,7 +10967,7 @@ function Engine:DuelStarting(name, unit, kind)
     if not MonologueDB or MonologueDB.momentLines == false or UnitAffectingCombat("player") then return end
     local pool = self.Data.DuelTalk and self.Data.DuelTalk[kind]
     self.State.PendingTag = "duelopen"
-    pcall(self.SayPartyLine, self, "DuelTalk_" .. kind, pool, Tune.DUEL_OPEN_CHANCE, short, "duel")
+    self:Try("SayPartyLine", self.SayPartyLine, self, "DuelTalk_" .. kind, pool, Tune.DUEL_OPEN_CHANCE, short, "duel")
     self.State.PendingTag = nil
 end
 
@@ -10896,7 +10997,7 @@ function Engine:DuelResultTalk(opponent, won)
     end
     if not won then
         self.State.CommOnSay = self:CommFor("D", ShortName(StripRealm(opponent) or opponent), nil, "E")
-        pcall(self.SpeakDuelLine, self, opponent, false)
+        self:Try("SpeakDuelLine", self.SpeakDuelLine, self, opponent, false)
         self.State.CommOnSay = nil
         return
     end
@@ -10955,7 +11056,7 @@ function Engine:SayOnDemand(kind, chanceText)
     end
     if not UsablePool(pool) then return false end
     self.State.OathMoment = (layer == "Kill" and "Kill") or (layer == "LowHP" and "LowHP") or nil
-    local ok, spoke = pcall(self.SpeakIdentityLine, self, "Say_" .. kind, pool, Tune.SAY_COOLDOWN, true, deckKey)
+    local ok, spoke = self:Try("SpeakIdentityLine", self.SpeakIdentityLine, self, "Say_" .. kind, pool, Tune.SAY_COOLDOWN, true, deckKey)
     self.State.OathMoment = nil
     spoke = ok and spoke
     if spoke and inCombat and kind ~= "kill" then self:NoteFightLine(nil, nil) end
@@ -11019,6 +11120,11 @@ function Engine:PickSomething()
     end
     -- 5. A fight, or a creature you're eyeing: about it, the dungeon, or your combat voice
     if hostile and not dead and not isPlayer then
+        -- A creature your quest wants dead
+        if self.QuestTargetPool and math.random() < Tune.QUEST_TARGET_SHARE then
+            local questDeck, questPool, questTokens = self:QuestTargetPool("target", "Say")
+            if questPool then return questDeck, questPool, questTokens, "quest target" end
+        end
         local key, name = self:FoeKey("target")
         local tokens = { mob = name }
         if key and math.random() < Tune.SAY_SOMETHING_FOE_SHARE then
@@ -11037,6 +11143,16 @@ function Engine:PickSomething()
     -- 6. The dungeon you're in
     local dungeonDeck, dungeonPool = self:DungeonPool("Inside")
     if dungeonPool and math.random() < 0.6 then return dungeonDeck, dungeonPool, { dungeon = (self:CurrentDungeon()) }, "dungeon" end
+    -- The raid you're in (dungeons/Raids.lua)
+    if self.RaidPool then
+        local raidDeck, raidPool = self:RaidPool("Inside")
+        if raidPool and math.random() < 0.6 then return raidDeck, raidPool, { dungeon = (self:CurrentRaid()) }, "raid" end
+    end
+    -- The quest you're on (situations/Quests.lua), out of a fight
+    if not inCombat and self.QuestSayPool and math.random() < Tune.SAY_SOMETHING_QUEST_SHARE then
+        local questDeck, questPool, questTokens = self:QuestSayPool()
+        if questPool then return questDeck, questPool, questTokens, "quest" end
+    end
     -- 7. The moment: swimming, drunk, mounted, the place, the time of day
     if math.random() < Tune.SAY_SOMETHING_MOMENT_SHARE then
         local momentDeck, momentPool, label = self:ContextPool("Idle", true)
@@ -11089,7 +11205,7 @@ function Engine:SaySomething()
     self.State.ExplicitLine = true
     self.State.BareLine = true
     self.State.SituationTokens = tokens
-    local okSpeak, ok = pcall(self.Speak, self, line, "SAY", UnitExists("target") and "target" or nil, { key = "Say_Something", duration = 1 }, nil, true)
+    local okSpeak, ok = self:Try("Speak", self.Speak, self, line, "SAY", UnitExists("target") and "target" or nil, { key = "Say_Something", duration = 1 }, nil, true)
     self.State.SituationTokens = nil
     self.State.BareLine = nil
     self.State.ExplicitLine = nil
@@ -11593,7 +11709,7 @@ function Engine:CheckAllyDown(unit)
     local name = ShortName(Clean(UnitName(unit)))
     if not name then return end
     self:Debug("party: " .. name .. " died")
-    pcall(self.AdventureNote, self, "AllyDeath", { n = name, by = self.State.FightBoss
+    self:Try("AdventureNote", self.AdventureNote, self, "AllyDeath", { n = name, by = self.State.FightBoss
         or (self.State.FightFoe and self.State.FightFoe.name) })
     local buddyKey, buddyPool = self:BuddyPool(name, "AllyDown")
     if buddyPool and MonologueDB.momentLines ~= false then
@@ -11620,10 +11736,10 @@ function Engine:HandleSpellcast(spellID, hardware)
             Print(string.format("Cast: %s (ID %d)", spellName or "?", spellID))
         end
         if UnitAffectingCombat("player") then self:MarkEngaged() end
-        pcall(self.NoteCast, self, spellID)
-        pcall(self.NoteStoryCast, self, spellName)
-        pcall(self.WatchRescue, self, spellName)
-        pcall(self.NoteCompanionCast, self, spellID, spellName)
+        self:Try("NoteCast", self.NoteCast, self, spellID)
+        self:Try("NoteStoryCast", self.NoteStoryCast, self, spellName)
+        self:Try("WatchRescue", self.WatchRescue, self, spellName)
+        self:Try("NoteCompanionCast", self.NoteCompanionCast, self, spellID, spellName)
 
         -- The press already spoke (or chose silence) for this cast: no second pass
         local handled = self.State.PressHandled
@@ -11705,11 +11821,11 @@ function Engine:HandleSpellcast(spellID, hardware)
     local spoke
     self.State.CurrentSpell = sigName
     if isBig then
-        spoke = self:ProcessTrigger(1, deckKey, pool, BIG_SPELL_CHANCE, targetUnit, nil, "SAY", castRoute)
+        spoke = self:ProcessTrigger(1, deckKey, pool, Tune.BIG_SPELL_CHANCE, targetUnit, nil, "SAY", castRoute)
     elseif midChance and not (hostileTarget and not mobTarget) then
         spoke = self:ProcessTrigger(2, deckKey, pool, midChance, targetUnit, nil, "SAY", castRoute)
     else
-        spoke = self:ProcessTrigger(2, deckKey, pool, PVP_SPELL_CHANCE, targetUnit, nil, "SAY", castRoute)
+        spoke = self:ProcessTrigger(2, deckKey, pool, Tune.PVP_SPELL_CHANCE, targetUnit, nil, "SAY", castRoute)
     end
     self.State.CurrentSpell = nil
     if spoke then self:NoteFightLine(sigName, targetUnit) end
@@ -11729,13 +11845,13 @@ end
 -- When a gate says no, the cast falls through to the UNIT_SPELLCAST_SENT path as before.
 ---------------------------------------------------------------------------
 
-local PRESS_PLACE_NAMES = {
+Tune.PRESS_PLACE_NAMES = {
     world = "open world", worldpvp = "world PvP", dungeon = "dungeons", raid = "raids",
     boss = "boss fights", battleground = "battlegrounds",
 }
 
 function Engine:DescribePressPlace(place)
-    return PRESS_PLACE_NAMES[place] or tostring(place)
+    return Tune.PRESS_PLACE_NAMES[place] or tostring(place)
 end
 
 -- The kind of place you are in right now, as a pressVoice key
@@ -11817,12 +11933,12 @@ function Engine:HandleAbilityPress(spellID, source)
 
     -- From here this press owns the cast: the UNIT_SPELLCAST_SENT pass won't speak for it
     state.PressHandled = { spellID = spellID, at = now }
-    pcall(self.NoteCast, self, spellID)
+    self:Try("NoteCast", self.NoteCast, self, spellID)
 
     -- A waiting line (a greeting, a duel or PvP reaction) goes out on this press, spacing or not
     if state.Pending then
         state.PressSource = "press:" .. placeOrReason
-        local okFlush, flushed = pcall(self.FlushPendingSpeech, self, "slash")
+        local okFlush, flushed = self:Try("FlushPendingSpeech", self.FlushPendingSpeech, self, "slash")
         state.PressSource = nil
         if okFlush and flushed then return end
     end
@@ -11842,14 +11958,14 @@ function Engine:HandleAbilityPress(spellID, source)
         if since < gap then return end
         state.PressSource = "press:" .. placeOrReason
         -- Everyday moments first: food, drink, a mount
-        local okMoment, spokeMoment = pcall(self.TryEverydayMoment, self, spellID, true)
+        local okMoment, spokeMoment = self:Try("TryEverydayMoment", self.TryEverydayMoment, self, spellID, true)
         if okMoment and spokeMoment then
             state.PressSource = nil
             state.LastPressLineAt = now
             state.PressQuietLogged = false
             return
         end
-        local okIdle, spokeIdle = pcall(self.TryIdleLine, self, true)
+        local okIdle, spokeIdle = self:Try("TryIdleLine", self.TryIdleLine, self, true)
         state.PressSource = nil
         if not okIdle then
             self:Debug("idle line error: " .. tostring(spokeIdle))
@@ -11872,7 +11988,7 @@ function Engine:HandleAbilityPress(spellID, source)
     local before = state.LastSpeechTime
     state.PressSource = "press:" .. placeOrReason
     state.PressAllowBoss = placeOrReason == "boss"
-    local ok, err = pcall(self.HandleSpellcast, self, spellID, true)
+    local ok, err = self:Try("HandleSpellcast", self.HandleSpellcast, self, spellID, true)
     state.PressSource, state.PressAllowBoss = nil, nil
     if not ok then
         self:Debug("ability press error: " .. tostring(err))
@@ -11998,7 +12114,7 @@ do
     if not okUnits then SafeRegisterEvent(allyFrame, "UNIT_HEALTH") end
     allyFrame:SetScript("OnEvent", function(_, _, unit)
         if type(unit) ~= "string" or unit:sub(1, 5) ~= "party" or not MonologueDB then return end
-        if unit:find("^party%d$") then pcall(Engine.CheckAllyDown, Engine, unit) end
+        if unit:find("^party%d$") then Engine:Try("CheckAllyDown", Engine.CheckAllyDown, Engine, unit) end
     end)
 end
 -- Pets: summoned (UNIT_PET) or fallen (the pet's health). A loading screen resets the
@@ -12013,12 +12129,12 @@ do
         if event == "PLAYER_ENTERING_WORLD" then
             if isLogin == true then MonologueCharDB.companionOut = false end
             Engine.State.PetReady = false
-            pcall(Engine.PruneSessionTables, Engine, true)
+            Engine:Try("PruneSessionTables", Engine.PruneSessionTables, Engine, true)
         end
         if event == "UNIT_HEALTH" then
-            pcall(Engine.HandlePetHealth, Engine)
+            Engine:Try("HandlePetHealth", Engine.HandlePetHealth, Engine)
         else
-            pcall(Engine.HandlePetChanged, Engine)
+            Engine:Try("HandlePetChanged", Engine.HandlePetChanged, Engine)
         end
     end)
 end
@@ -12068,7 +12184,7 @@ function Engine:HandleShieldEvent(event, ...)
         end
         local id = mine and tonumber(message:match("|Hitem:(%d+)")) or nil
         shield = id and self:IsShieldItem(id)
-        if mine then pcall(self.NoteStoryLoot, self, message) end
+        if mine then self:Try("NoteStoryLoot", self.NoteStoryLoot, self, message) end
     end
     if shield and self:ShieldQuirkPool() then self:SayMoment("ShieldEquip") end
 end
@@ -12079,7 +12195,7 @@ do
     SafeRegisterEvent(shieldFrame, "PLAYER_ENTERING_WORLD")
     shieldFrame:SetScript("OnEvent", function(_, event, ...)
         if not MonologueDB or not MonologueCharDB then return end
-        pcall(Engine.HandleShieldEvent, Engine, event, ...)
+        Engine:Try("HandleShieldEvent", Engine.HandleShieldEvent, Engine, event, ...)
     end)
 end
 -- Falling has no event: checked a few times a second
@@ -12091,7 +12207,7 @@ do
         if elapsed < 0.25 then return end
         elapsed = 0
         if MonologueDB and MonologueCharDB and MonologueDB.momentLines ~= false then
-            pcall(Engine.CheckFalling, Engine)
+            Engine:Try("CheckFalling", Engine.CheckFalling, Engine)
         end
     end)
 end
@@ -12103,18 +12219,18 @@ unitFrame:RegisterUnitEvent("UNIT_SPELLCAST_SENT", "player")
 -- Your threat: a groupmate taking a creature off you (not on every client)
 pcall(unitFrame.RegisterUnitEvent, unitFrame, "UNIT_THREAT_SITUATION_UPDATE", "player")
 
-local RESTRICTION_INACTIVE = Enum and Enum.AddOnRestrictionState and Enum.AddOnRestrictionState.Inactive or 0
+Tune.RESTRICTION_INACTIVE = Enum and Enum.AddOnRestrictionState and Enum.AddOnRestrictionState.Inactive or 0
 
 -- Restriction types that actually limit chat. Combat (active during ALL combat) and Map
 -- restrict secret values, not chat, so they must not trigger Safe-Mode. Unknown types are
 -- treated the same way; ENCOUNTER_START and InChatMessagingLockdown cover the rest.
-local CHAT_RESTRICTING_TYPES = {}
+Tune.CHAT_RESTRICTING_TYPES = {}
 do
     local restrictionTypes = Enum and Enum.AddOnRestrictionType
     if type(restrictionTypes) == "table" then
         for _, name in ipairs({ "Encounter", "ChallengeMode", "PvPMatch" }) do
             if restrictionTypes[name] ~= nil then
-                CHAT_RESTRICTING_TYPES[restrictionTypes[name]] = true
+                Tune.CHAT_RESTRICTING_TYPES[restrictionTypes[name]] = true
             end
         end
     end
@@ -12140,9 +12256,9 @@ frame:SetScript("OnEvent", function(_, event, ...)
         Engine:UpdateRestrictionState()
         Engine:BuildActiveProfile()
         Engine:InstallPressHooks()
-        pcall(Engine.HandleZoneChange, Engine, false, true)
-        pcall(Engine.HandleRosterUpdate, Engine)
-        C_Timer.After(10, function() pcall(Engine.AnnounceVersion, Engine) end)
+        Engine:Try("HandleZoneChange", Engine.HandleZoneChange, Engine, false, true)
+        Engine:Try("HandleRosterUpdate", Engine.HandleRosterUpdate, Engine)
+        C_Timer.After(10, function() Engine:Try("AnnounceVersion", Engine.AnnounceVersion, Engine) end)
         if not MonologueCharDB.welcomed then
             C_Timer.After(6, function()
                 if MonologueUI and MonologueUI.ShowWelcome then MonologueUI:ShowWelcome() end
@@ -12160,8 +12276,8 @@ frame:SetScript("OnEvent", function(_, event, ...)
                 pcall(CaptureError, type(err) == "table" and err.message or err)
             end)
         end
-        Engine:PruneRivals(MAX_RIVALS)
-        Engine:PruneSkirmishHistory(MAX_SKIRMISH_ZONES)
+        Engine:PruneRivals(Tune.MAX_RIVALS)
+        Engine:PruneSkirmishHistory(Tune.MAX_SKIRMISH_ZONES)
         -- The story popup follows campfires, inns and invitations
         if C_Timer.NewTicker and not Engine.State.StoryTicker then
             Engine.State.StoryTicker = C_Timer.NewTicker(2, function()
@@ -12176,9 +12292,9 @@ frame:SetScript("OnEvent", function(_, event, ...)
         local recent = Engine:GetRecent()
         recent.levelAt, recent.levelUsed = GetTime(), nil
         if MonologueCharDB and Tune.STORY_LEVELS[tonumber(newLevel) or 0] then
-            pcall(Engine.JournalAdd, Engine, "Level", { n = tostring(newLevel) })
+            Engine:Try("JournalAdd", Engine.JournalAdd, Engine, "Level", { n = tostring(newLevel) })
         end
-        if MonologueDB and IsInGroup and IsInGroup() then pcall(Engine.SendBanterTopic, Engine, "Level") end
+        if MonologueDB and IsInGroup and IsInGroup() then Engine:Try("SendBanterTopic", Engine.SendBanterTopic, Engine, "Level") end
 
     elseif event == "ADDON_RESTRICTION_STATE_CHANGED" then
         local restrictionType, restrictionState = ...
@@ -12188,8 +12304,8 @@ frame:SetScript("OnEvent", function(_, event, ...)
             -- client's own InChatMessagingLockdown answer.
             Engine.State.OtherRestrictions.default = restrictionType
         elseif restrictionState ~= nil then
-            local active = (restrictionState ~= RESTRICTION_INACTIVE and restrictionState ~= false)
-            if CHAT_RESTRICTING_TYPES[restrictionType] then
+            local active = (restrictionState ~= Tune.RESTRICTION_INACTIVE and restrictionState ~= false)
+            if Tune.CHAT_RESTRICTING_TYPES[restrictionType] then
                 Engine.State.Restrictions[restrictionType] = active
             else
                 -- Combat, Map and other types: tracked for /mono status, never block chat
@@ -12197,7 +12313,7 @@ frame:SetScript("OnEvent", function(_, event, ...)
             end
         else
             -- Single-value form: no type given, treated like the untyped boolean above
-            Engine.State.OtherRestrictions.default = (restrictionType ~= nil and restrictionType ~= RESTRICTION_INACTIVE)
+            Engine.State.OtherRestrictions.default = (restrictionType ~= nil and restrictionType ~= Tune.RESTRICTION_INACTIVE)
         end
         Engine:UpdateRestrictionState()
 
@@ -12241,10 +12357,10 @@ frame:SetScript("OnEvent", function(_, event, ...)
         -- Repeat guards count per fight
         Engine.State.CombatLines = 0
         Engine.State.SpellsSaid = nil
-        if MonologueDB and MonologueCharDB then pcall(Engine.OnCombatEndParty, Engine) end
+        if MonologueDB and MonologueCharDB then Engine:Try("OnCombatEndParty", Engine.OnCombatEndParty, Engine) end
 
     elseif event == "PLAYER_UPDATE_RESTING" then
-        pcall(Engine.HandleRestingChanged, Engine)
+        Engine:Try("HandleRestingChanged", Engine.HandleRestingChanged, Engine)
 
     elseif event == "ENCOUNTER_START" then
         Engine.State.BossScene = nil
@@ -12255,7 +12371,7 @@ frame:SetScript("OnEvent", function(_, event, ...)
         local encounterID, encounterName, _, _, success = ...
         Engine.State.InEncounter = false
         Engine.State.BossScene = nil
-        if Clean(success) == 1 then pcall(Engine.NoteBossBeaten, Engine, Clean(encounterName)) end
+        if Clean(success) == 1 then Engine:Try("NoteBossBeaten", Engine.NoteBossBeaten, Engine, Clean(encounterName)) end
         Engine:UpdateRestrictionState()
         encounterID = Clean(encounterID)
         if Clean(success) == 1 and encounterID then
@@ -12264,7 +12380,7 @@ frame:SetScript("OnEvent", function(_, event, ...)
             -- A dungeon boss you know: its own kill line, or the run's last line
             local okBoss, handled = false, false
             if MonologueDB and MonologueCharDB then
-                okBoss, handled = pcall(Engine.OnDungeonBossDown, Engine, Clean(encounterName))
+                okBoss, handled = Engine:Try("OnDungeonBossDown", Engine.OnDungeonBossDown, Engine, Clean(encounterName))
             end
             if okBoss and handled then
                 Engine.State.BossVictorySaid = IsInGroup() and true or nil
@@ -12272,7 +12388,7 @@ frame:SetScript("OnEvent", function(_, event, ...)
             -- A boss down: the party's victory line (the combat-end check then skips it)
             elseif MonologueDB and MonologueCharDB and IsInGroup() then
                 Engine.State.BossVictorySaid = true
-                pcall(Engine.HandleGroupVictory, Engine, "boss")
+                Engine:Try("HandleGroupVictory", Engine.HandleGroupVictory, Engine, "boss")
             end
         end
 
@@ -12297,7 +12413,7 @@ frame:SetScript("OnEvent", function(_, event, ...)
     elseif event == "UPDATE_MOUSEOVER_UNIT" then
         Engine:RefreshStoredNames("mouseover")
         Engine:TrackHostile("mouseover")
-        if MonologueDB and MonologueCharDB then pcall(Engine.CheckNemesisSpot, Engine, "mouseover") end
+        if MonologueDB and MonologueCharDB then Engine:Try("CheckNemesisSpot", Engine.CheckNemesisSpot, Engine, "mouseover") end
 
     elseif event == "PLAYER_PVP_KILLS_CHANGED" then
         Engine:HandlePvPKillsChanged()
@@ -12331,22 +12447,22 @@ frame:SetScript("OnEvent", function(_, event, ...)
         local moment = (event == "TAXIMAP_OPENED" and "FlightMaster") or (event == "MAIL_SHOW" and "Mailbox")
             or (event == "TRAINER_SHOW" and "Trainer") or (event == "MERCHANT_SHOW" and "Merchant")
             or (event == "TRADE_SKILL_SHOW" and "Crafting") or "QuestDone"
-        pcall(Engine.HandleNpcVisit, Engine, moment)
+        Engine:Try("HandleNpcVisit", Engine.HandleNpcVisit, Engine, moment)
 
     elseif event == "UI_ERROR_MESSAGE" then
-        if MonologueDB and MonologueCharDB then pcall(Engine.HandleUiError, Engine, ...) end
+        if MonologueDB and MonologueCharDB then Engine:Try("HandleUiError", Engine.HandleUiError, Engine, ...) end
 
     elseif event == "MIRROR_TIMER_START" or event == "MIRROR_TIMER_STOP" then
-        if MonologueDB and MonologueCharDB then pcall(Engine.HandleMirrorTimer, Engine, event, ...) end
+        if MonologueDB and MonologueCharDB then Engine:Try("HandleMirrorTimer", Engine.HandleMirrorTimer, Engine, event, ...) end
 
     elseif event == "CHAT_MSG_MONSTER_YELL" then
         local _, npcName = ...
-        pcall(Engine.NoteBossScene, Engine, npcName)
-        pcall(Engine.HandleMonsterYell, Engine, npcName)
+        Engine:Try("NoteBossScene", Engine.NoteBossScene, Engine, npcName)
+        Engine:Try("HandleMonsterYell", Engine.HandleMonsterYell, Engine, npcName)
 
     elseif event == "CHAT_MSG_MONSTER_SAY" then
         local _, npcName = ...
-        pcall(Engine.NoteBossScene, Engine, npcName)
+        Engine:Try("NoteBossScene", Engine.NoteBossScene, Engine, npcName)
 
     elseif event == "SKILL_LINES_CHANGED" then
         Engine.State.ProfessionCache = nil
@@ -12359,7 +12475,7 @@ frame:SetScript("OnEvent", function(_, event, ...)
         if inviter then Engine.State.RezBy = { name = inviter, at = GetTime() } end
 
     elseif event == "PLAYER_UNGHOST" or event == "PLAYER_ALIVE" then
-        if MonologueDB and MonologueCharDB then pcall(Engine.ThankRezzer, Engine) end
+        if MonologueDB and MonologueCharDB then Engine:Try("ThankRezzer", Engine.ThankRezzer, Engine) end
 
     elseif event == "GROUP_ROSTER_UPDATE" then
         if MonologueDB and MonologueCharDB then Engine:HandleRosterUpdate() end
@@ -12368,7 +12484,7 @@ frame:SetScript("OnEvent", function(_, event, ...)
         if MonologueDB and MonologueCharDB then
             local prefix, text, channel, sender = ...
             if prefix == "MONO_VER" then
-                pcall(Engine.HandleVersionMessage, Engine, text, channel, sender)
+                Engine:Try("HandleVersionMessage", Engine.HandleVersionMessage, Engine, text, channel, sender)
             else
                 Engine:HandleAddonMessage(...)
             end
@@ -12377,8 +12493,8 @@ frame:SetScript("OnEvent", function(_, event, ...)
     elseif event == "CHAT_MSG_SAY" or event == "CHAT_MSG_YELL" or event == "CHAT_MSG_EMOTE" then
         if MonologueDB and MonologueCharDB then
             local text, sender, language = ...
-            pcall(Engine.HandleGroupChat, Engine, text, sender)
-            if event ~= "CHAT_MSG_EMOTE" then pcall(Engine.HandleHeardTongue, Engine, text, sender, language) end
+            Engine:Try("HandleGroupChat", Engine.HandleGroupChat, Engine, text, sender)
+            if event ~= "CHAT_MSG_EMOTE" then Engine:Try("HandleHeardTongue", Engine.HandleHeardTongue, Engine, text, sender, language) end
         end
 
     elseif event == "LANGUAGE_LIST_CHANGED" then
@@ -12402,7 +12518,7 @@ unitFrame:SetScript("OnEvent", function(_, event, unit, ...)
         Engine:HandleSpellcast(spellID)
 
     elseif event == "UNIT_THREAT_SITUATION_UPDATE" then
-        if unit == "player" then pcall(Engine.CheckAggroLost, Engine) end
+        if unit == "player" then Engine:Try("CheckAggroLost", Engine.CheckAggroLost, Engine) end
     end
 end)
 
@@ -12414,8 +12530,8 @@ end)
 -- SENT or BLOCKED. The hooks do nothing unless a probe is armed.
 ---------------------------------------------------------------------------
 
-local PROBE_LINE = "Right then."
-local PROBE_TIMEOUT = 60
+Tune.PROBE_LINE = "Right then."
+Tune.PROBE_TIMEOUT = 60
 local probeHooks = {}        -- names of the hooks that were installed
 local probeHooksInstalled = false
 
@@ -12423,12 +12539,12 @@ local function ProbeFire(hookName)
     local probe = Engine.State.Probe
     if not probe then return end
     Engine.State.Probe = nil   -- one shot: disarm before anything else
-    if GetTime() - probe.armedAt > PROBE_TIMEOUT then
-        Print("Probe expired (no ability press within " .. PROBE_TIMEOUT .. "s). Type /mono probe again.")
+    if GetTime() - probe.armedAt > Tune.PROBE_TIMEOUT then
+        Print("Probe expired (no ability press within " .. Tune.PROBE_TIMEOUT .. "s). Type /mono probe again.")
         return
     end
 
-    local sent, problem = Engine:TrySend(PROBE_LINE, "SAY", true)
+    local sent, problem = Engine:TrySend(Tune.PROBE_LINE, "SAY", true)
     if problem == "ratelimited" then
         Print("Probe: a line went out less than 6 seconds ago. Wait a moment and type /mono probe again.")
         return
@@ -12483,8 +12599,8 @@ function Engine:ArmProbe()
         return
     end
     self.State.Probe = { armedAt = GetTime() }
-    Print("Probe armed. Press any ability within " .. PROBE_TIMEOUT .. "s; your character will try to /s \""
-        .. PROBE_LINE .. "\" once. If the client refuses, you may see one \"Interface action failed\" warning; that's expected.")
+    Print("Probe armed. Press any ability within " .. Tune.PROBE_TIMEOUT .. "s; your character will try to /s \""
+        .. Tune.PROBE_LINE .. "\" once. If the client refuses, you may see one \"Interface action failed\" warning; that's expected.")
     Print("Hooks installed: " .. table.concat(probeHooks, ", "))
 end
 
@@ -12584,7 +12700,7 @@ local function PrintHelp()
     DEFAULT_CHAT_FRAME:AddMessage("  /mono button - show or hide the Battle Cry button")
     DEFAULT_CHAT_FRAME:AddMessage("  /mono probe - test once whether /s can be sent from an ability press on this client")
     DEFAULT_CHAT_FRAME:AddMessage("  /mono situations - list what your lines could react to right now (target, your state, memory)")
-    DEFAULT_CHAT_FRAME:AddMessage("  /mono context - where and when Monologue thinks you are (time of day, inn, town, wilds, indoors)")
+    DEFAULT_CHAT_FRAME:AddMessage("  /mono context - where and when Monologue thinks you are (time of day, place, zone, whose land, quest)")
     DEFAULT_CHAT_FRAME:AddMessage("  /mono tokens - show the live details lines can use ({weapon}, {spell}, {party}, ...)")
     DEFAULT_CHAT_FRAME:AddMessage("  /mono identity - show your clan, hometown, allegiance and profession (set them on the My Voice tab)")
     DEFAULT_CHAT_FRAME:AddMessage("  /mono party - list party members who run Monologue (party banter)")
@@ -12592,7 +12708,7 @@ local function PrintHelp()
     DEFAULT_CHAT_FRAME:AddMessage("  /mono safemode - Strict Safe-Mode: automated lines only show in your own chat")
     DEFAULT_CHAT_FRAME:AddMessage("  /mono welcome - show the welcome card again   /mono version - show your version")
     DEFAULT_CHAT_FRAME:AddMessage("  /mono castchat [retry] - show (or reset) places where the client blocked ability-press /s lines")
-    DEFAULT_CHAT_FRAME:AddMessage("  /mono greet - say hello to your target now: a friendly player, a boss or a leader (or say a waiting greeting)")
+    DEFAULT_CHAT_FRAME:AddMessage("  /mono greet - say hello to your target now: a friendly player, an NPC, a boss or a leader (or say a waiting greeting)")
     DEFAULT_CHAT_FRAME:AddMessage("  /mono ic | ooc - in character (translate, speak) or out of character (also a keybind)")
     DEFAULT_CHAT_FRAME:AddMessage("  /mono keep <word> | unkeep <word> - words that are never translated (/mono keep lists them)")
     DEFAULT_CHAT_FRAME:AddMessage("  /mono mood <grim|weary|cheerful|fierce|off> - how your character feels today")
@@ -12789,7 +12905,7 @@ SlashCmdList["MONOLOGUE"] = function(msg)
         else
             local status, record = Engine:AddFriend(name, realm, raceFile, arg, guid)
             if status == "full" then
-                Print("Your friends list is full (" .. MAX_FRIENDS .. "). Remove someone with /mono unfriend <name>.")
+                Print("Your friends list is full (" .. Tune.MAX_FRIENDS .. "). Remove someone with /mono unfriend <name>.")
             elseif status then
                 local note = record.note ~= "" and (" Note: " .. record.note) or ""
                 Print(string.format("%s %s as a friend.%s",
