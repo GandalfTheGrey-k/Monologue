@@ -173,7 +173,7 @@ M["Blackrock Spire"] = {
         S = { "He throws axes at range. Close in.", "The Smolderthorn sided with Rend.", "Kill him and the trolls scatter." },
     },
     ["Warchief Rend Blackhand"] = {
-        G = { "Rend. Thrall's Horde sends a message.", "Warchief, they call you. Nobody else does.", "Rend Blackhand. We've heard of you." },
+        G = { "Rend. You've made enemies on both sides of this war. Impressive.", "Warchief, they call you. Nobody else does.", "Rend Blackhand. We've heard of you." },
         S = { "He'll come down from the drake. Be ready.", "Rend and Maim split the Blackrock clan.", "Thrall wants Rend's head." },
     },
 }

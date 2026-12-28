@@ -79,6 +79,40 @@ MonologueEngine = {
 
 local Engine = MonologueEngine
 
+-- The game can hand back "secret" values in restricted moments (boss fights and the like):
+-- testing one as true or false, or comparing it, raises an error. These wrappers return nil
+-- for a secret value instead (read as "unknown"). Each file takes the ones it uses as locals.
+-- The global is looked up on every call, so a replaced function (or a test stub) still works.
+do
+    local function Scrub(n, ...)
+        local isSecret = issecretvalue
+        if not isSecret then return ... end
+        if n == 1 then
+            local v = ...
+            if isSecret(v) then return nil end
+            return v
+        end
+        local t = { ... }
+        for i = 1, n do if isSecret(t[i]) then t[i] = nil end end
+        return unpack(t, 1, n)
+    end
+    local function Pass(...) return Scrub(select("#", ...), ...) end
+    Engine.Safe = {}
+    for _, name in ipairs({ "IsStealthed", "IsFalling", "IsMounted", "IsResting", "IsSwimming", "IsIndoors", "IsEncounterInProgress", "GetShapeshiftForm", "UnitAffectingCombat", "UnitCanAttack", "UnitCastingInfo", "UnitChannelInfo", "UnitClass", "UnitClassification", "UnitCreatureFamily", "UnitCreatureType", "UnitExists", "UnitFactionGroup", "UnitFullName", "UnitGUID", "UnitGroupRolesAssigned", "UnitHealth", "UnitHealthMax", "UnitInParty", "UnitInRaid", "UnitIsAFK", "UnitIsDead", "UnitIsDeadOrGhost", "UnitIsEnemy", "UnitIsFeignDeath", "UnitIsFriend", "UnitIsPlayer", "UnitIsUnit", "UnitIsVisible", "UnitLevel", "UnitName", "UnitOnTaxi", "UnitPower", "UnitPowerMax", "UnitPowerType", "UnitRace", "UnitThreatSituation", "UnitBuff" }) do
+        Engine.Safe[name] = function(...)
+            local f = _G[name]
+            if f == nil then return nil end
+            return Pass(f(...))
+        end
+    end
+end
+local IsStealthed, IsFalling, IsMounted, IsResting, IsSwimming, IsIndoors, IsEncounterInProgress, GetShapeshiftForm = Engine.Safe.IsStealthed, Engine.Safe.IsFalling, Engine.Safe.IsMounted, Engine.Safe.IsResting, Engine.Safe.IsSwimming, Engine.Safe.IsIndoors, Engine.Safe.IsEncounterInProgress, Engine.Safe.GetShapeshiftForm
+local UnitAffectingCombat, UnitCanAttack, UnitCastingInfo, UnitChannelInfo, UnitClass, UnitClassification, UnitCreatureFamily, UnitCreatureType = Engine.Safe.UnitAffectingCombat, Engine.Safe.UnitCanAttack, Engine.Safe.UnitCastingInfo, Engine.Safe.UnitChannelInfo, Engine.Safe.UnitClass, Engine.Safe.UnitClassification, Engine.Safe.UnitCreatureFamily, Engine.Safe.UnitCreatureType
+local UnitExists, UnitFactionGroup, UnitFullName, UnitGUID, UnitGroupRolesAssigned, UnitHealth, UnitHealthMax, UnitInParty = Engine.Safe.UnitExists, Engine.Safe.UnitFactionGroup, Engine.Safe.UnitFullName, Engine.Safe.UnitGUID, Engine.Safe.UnitGroupRolesAssigned, Engine.Safe.UnitHealth, Engine.Safe.UnitHealthMax, Engine.Safe.UnitInParty
+local UnitInRaid, UnitIsAFK, UnitIsDead, UnitIsDeadOrGhost, UnitIsEnemy, UnitIsFeignDeath, UnitIsFriend, UnitIsPlayer = Engine.Safe.UnitInRaid, Engine.Safe.UnitIsAFK, Engine.Safe.UnitIsDead, Engine.Safe.UnitIsDeadOrGhost, Engine.Safe.UnitIsEnemy, Engine.Safe.UnitIsFeignDeath, Engine.Safe.UnitIsFriend, Engine.Safe.UnitIsPlayer
+local UnitIsUnit, UnitIsVisible, UnitLevel, UnitName, UnitOnTaxi, UnitPower, UnitPowerMax, UnitPowerType = Engine.Safe.UnitIsUnit, Engine.Safe.UnitIsVisible, Engine.Safe.UnitLevel, Engine.Safe.UnitName, Engine.Safe.UnitOnTaxi, Engine.Safe.UnitPower, Engine.Safe.UnitPowerMax, Engine.Safe.UnitPowerType
+local UnitRace, UnitThreatSituation, UnitBuff = Engine.Safe.UnitRace, Engine.Safe.UnitThreatSituation, Engine.Safe.UnitBuff
+
 -- Tuning constants for the newer systems (identity, party, situations, alpha tools). Kept in
 -- one table: Lua 5.1 allows at most 200 locals in a file's main chunk.
 local Tune = {}
@@ -304,7 +338,7 @@ end
 -- /mono bug report.
 ---------------------------------------------------------------------------
 
-Engine.VERSION = "0.1.7.0"
+Engine.VERSION = "0.1.7.1"
 Tune.DIAG_MAX = 20
 Tune.MAX_ERRORS = 3
 Engine.DiagnosticLog = {}
@@ -7179,6 +7213,56 @@ function Engine:CurrentDungeon()
     return key, self.Data.Dungeons[key]
 end
 
+-- Two dungeons behind one name: Lower and Upper Blackrock Spire share one instance name, so
+-- a dungeon may list Wings = { Lower = { name, bosses, subzones, Inside, Done, lastBoss }, ... }.
+-- The wing you're in: the client's own name for it, else the hall you're standing in, else the
+-- last boss you targeted or killed there this visit. Returns wingKey, wing or nil (not known yet).
+function Engine:DungeonWing(key, data)
+    data = data or (key and self.Data.Dungeons and self.Data.Dungeons[key])
+    local wings = type(data) == "table" and data.Wings
+    if type(wings) ~= "table" then return nil end
+    local reported = { GetInstanceInfo and Clean((GetInstanceInfo())) or false, Clean(GetRealZoneText()) or false }
+    local sub = Clean(GetSubZoneText())
+    for w, wing in pairs(wings) do
+        local wname = type(wing.name) == "string" and wing.name:lower()
+        for _, n in ipairs(reported) do
+            if wname and type(n) == "string" and n:lower() == wname then return w, wing end
+        end
+    end
+    if type(sub) == "string" and sub ~= "" then
+        for w, wing in pairs(wings) do
+            if type(wing.subzones) == "table" and wing.subzones[sub] then return w, wing end
+        end
+    end
+    local seen = self.State.DungeonWing
+    if type(seen) == "table" and seen.key == key and wings[seen.wing] then return seen.wing, wings[seen.wing] end
+    return nil
+end
+
+-- A boss seen (targeted or killed) tells you which wing you're in. Moving into the other wing
+-- on the same visit is a new run there (LBRS, then UBRS).
+function Engine:NoteDungeonWing(key, bossName)
+    local data = key and self.Data.Dungeons and self.Data.Dungeons[key]
+    local wings = type(data) == "table" and data.Wings
+    if type(wings) ~= "table" or type(bossName) ~= "string" then return end
+    local lower = bossName:lower()
+    for w, wing in pairs(wings) do
+        for _, b in ipairs(type(wing.bosses) == "table" and wing.bosses or {}) do
+            if type(b) == "string" and b:lower() == lower then
+                self.State.DungeonWing = { key = key, wing = w }
+                local rec = self:DungeonRecord(key)
+                if rec.wing and rec.wing ~= w then
+                    rec.runs = (tonumber(rec.runs) or 0) + 1
+                    rec.killed, rec.cleared, rec.runDeaths = {}, nil, 0
+                    self:Debug("dungeon: " .. key .. ", now in " .. tostring(wing.name) .. " (run " .. rec.runs .. ")")
+                end
+                rec.wing = w
+                return
+            end
+        end
+    end
+end
+
 -- Per-character run memory for a dungeon
 function Engine:DungeonRecord(key)
     MonologueCharDB.Dungeons = type(MonologueCharDB.Dungeons) == "table" and MonologueCharDB.Dungeons or {}
@@ -7260,6 +7344,10 @@ function Engine:DungeonTalk(key)
     for kind, list in pairs(type(talk) == "table" and talk or {}) do
         local have = {}
         for _, line in ipairs(type(data[kind]) == "table" and data[kind] or {}) do have[line] = true end
+        -- A wing's own lines (Engine:DungeonWing) open their conversations only in that wing
+        for _, wing in pairs(type(data.Wings) == "table" and data.Wings or {}) do
+            for _, line in ipairs(type(wing[kind]) == "table" and wing[kind] or {}) do have[line] = true end
+        end
         local openers = {}
         for _, entry in ipairs(type(list) == "table" and list or {}) do
             local opener = type(entry) == "table" and entry[1]
@@ -7319,6 +7407,8 @@ function Engine:DungeonSubs(kind, key)
     own = type(own) == "table" and own[key] or nil
     if type(own) == "table" then add("DungeonOwn_" .. key .. "_" .. kind, own[kind], "character sheet in " .. key) end
     add("Dungeon_" .. key .. "_" .. kind, data[kind], key)
+    local wingKey, wing = self:DungeonWing(key, data)
+    if wing then add("Dungeon_" .. key .. "_" .. wingKey .. "_" .. kind, wing[kind], tostring(wing.name)) end
     add("DungeonTalk_" .. key .. "_" .. kind, self:DungeonTalk(key).openers[kind], key .. " (conversation)")
     if kind == "Inside" or kind == "Enter" then
         local faction = Clean(UnitFactionGroup("player"))
@@ -7364,6 +7454,7 @@ function Engine:DungeonBossAt(unit)
         end
     end
     if entry == nil then return nil end
+    self:NoteDungeonWing(key, name)
     return name, type(entry) == "table" and entry or {}
 end
 
@@ -7480,6 +7571,7 @@ end
 -- Zoning in: a new run gets a line (the dungeon's, or one about your runs); coming back in
 -- the same run (after a wipe) only remarks on what killed you
 function Engine:OnDungeonEnter(key, silent)
+    self.State.DungeonWing = nil
     local rec = self:DungeonRecord(key)
     local now = time()
     local newRun = now - (tonumber(rec.lastAt) or 0) >= Tune.DUNGEON_RUN_GAP
@@ -7487,7 +7579,7 @@ function Engine:OnDungeonEnter(key, silent)
     if silent then
         if newRun then
             rec.runs = (tonumber(rec.runs) or 0) + 1
-            rec.killed, rec.cleared, rec.runDeaths = {}, nil, 0
+            rec.killed, rec.cleared, rec.runDeaths, rec.wing = {}, nil, 0, nil
         end
         return
     end
@@ -7499,7 +7591,7 @@ function Engine:OnDungeonEnter(key, silent)
         return
     end
     rec.runs = (tonumber(rec.runs) or 0) + 1
-    rec.killed, rec.cleared, rec.runDeaths = {}, nil, 0
+    rec.killed, rec.cleared, rec.runDeaths, rec.wing = {}, nil, 0, nil
     -- The group zones in together: one entry remark is enough
     if self:DungeonGroupQuiet("Enter", key) then
         self:DungeonStat("entering", "someone in the group just made a remark like it")
@@ -7560,6 +7652,7 @@ function Engine:OnDungeonBossDown(name)
     if type(name) ~= "string" or name == "" or not MonologueCharDB then return false end
     local key, data = self:CurrentDungeon()
     if not key then return false end
+    self:NoteDungeonWing(key, name)
     local rec = self:DungeonRecord(key)
     local lower = name:lower()
     if rec.killed[lower] then return true end
@@ -7569,7 +7662,9 @@ function Engine:OnDungeonBossDown(name)
         if bossName:lower() == lower then name, entry = bossName, bossEntry; break end
     end
     local isLast = false
-    for _, lastName in ipairs(type(data.lastBoss) == "table" and data.lastBoss or { data.lastBoss }) do
+    local _, wing = self:DungeonWing(key, data)
+    local lastBoss = (wing and wing.lastBoss) or data.lastBoss
+    for _, lastName in ipairs(type(lastBoss) == "table" and lastBoss or { lastBoss }) do
         if type(lastName) == "string" and lastName:lower() == lower then isLast = true end
     end
     if isLast then rec.cleared = true end
@@ -7641,9 +7736,16 @@ function Engine:DescribeDungeon()
     for _, field in ipairs({ "Lore", "LoreAlliance", "LoreHorde" }) do
         lore = lore + (type(data[field]) == "table" and #data[field] or 0)
     end
-    return string.format("In '%s' -> %s: %d entry, %d lore, %d inside, %d done lines, %d named bosses. Runs: %d%s.",
+    local wingKey, wing = self:DungeonWing(key, data)
+    local where = Clean(GetSubZoneText())
+    local wingText = ""
+    if type(data.Wings) == "table" then
+        wingText = " Wing: " .. (wing and tostring(wing.name) or "not known yet (target or kill a boss)")
+            .. (type(where) == "string" and where ~= "" and (", in " .. where) or "") .. "."
+    end
+    return string.format("In '%s' -> %s: %d entry, %d lore, %d inside, %d done lines, %d named bosses. Runs: %d%s.%s",
         name, key, type(data.Enter) == "table" and #data.Enter or 0, lore, type(data.Inside) == "table" and #data.Inside or 0,
-        type(data.Done) == "table" and #data.Done or 0, bosses, tonumber(rec.runs) or 0, rec.cleared and " (cleared)" or "")
+        type(data.Done) == "table" and #data.Done or 0, bosses, tonumber(rec.runs) or 0, rec.cleared and " (cleared)" or "", wingText)
 end
 
 ---------------------------------------------------------------------------
@@ -8930,7 +9032,7 @@ end
 -- your race, class and faction, whoever you have targeted (an enemy player still comes first).
 ---------------------------------------------------------------------------
 Tune.BOSS_SCENE_WINDOW = 60          -- seconds a boss's last line keeps the scene going
-Tune.BOSS_LORE_FIGHT_SHARE = 0.6     -- in the fight itself, how often lore beats the boss's plain taunts
+Tune.BOSS_LORE_FIGHT_SHARE = 1       -- in the fight itself, how often lore beats the shared boss taunts (situations/Foes.lua)
 -- Lines shared by every boss (your race's, your class's) that join one boss's deck: at most this many
 -- from each, so the boss's own lines stay the most of what you hear
 Tune.BOSS_SHARED_IN_DECK = 4

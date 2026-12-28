@@ -52,6 +52,9 @@
 MonologueRPBridge = {}
 
 local Bridge = MonologueRPBridge
+-- Game calls that may return secret values (Monologue_Core.lua: Engine.Safe)
+local SAFE = MonologueEngine and MonologueEngine.Safe or _G
+local UnitExists, UnitFullName, UnitIsFriend, UnitIsPlayer, UnitLevel, UnitName, UnitRace = SAFE.UnitExists, SAFE.UnitFullName, SAFE.UnitIsFriend, SAFE.UnitIsPlayer, SAFE.UnitLevel, SAFE.UnitName, SAFE.UnitRace
 
 local TRP3_STATUS_OOC = 2 -- TRP3 character.RP: 1 = IC, 2 = OOC
 local MSP_STATUS_OOC = "1" -- MSP FC field: "1" = OOC, "2" = IC, "3" = LFC, "4" = Storyteller

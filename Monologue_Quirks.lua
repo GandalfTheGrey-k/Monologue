@@ -19,6 +19,10 @@
 --]]
 
 local Engine = MonologueEngine
+-- Game calls that may return secret values (Monologue_Core.lua: Engine.Safe)
+local SAFE = MonologueEngine and MonologueEngine.Safe or _G
+local IsResting, UnitAffectingCombat, UnitClass, UnitCreatureFamily, UnitCreatureType, UnitExists, UnitIsDeadOrGhost, UnitIsPlayer = SAFE.IsResting, SAFE.UnitAffectingCombat, SAFE.UnitClass, SAFE.UnitCreatureFamily, SAFE.UnitCreatureType, SAFE.UnitExists, SAFE.UnitIsDeadOrGhost, SAFE.UnitIsPlayer
+local UnitIsUnit, UnitName, UnitRace = SAFE.UnitIsUnit, SAFE.UnitName, SAFE.UnitRace
 if not Engine then return end
 local Clean = Engine.Clean or function(v) return v end
 

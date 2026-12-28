@@ -21,6 +21,9 @@
 --]]
 
 local Engine = MonologueEngine
+-- Game calls that may return secret values (Monologue_Core.lua: Engine.Safe)
+local SAFE = MonologueEngine and MonologueEngine.Safe or _G
+local UnitAffectingCombat, UnitCanAttack, UnitClass, UnitExists, UnitFactionGroup, UnitIsDeadOrGhost, UnitIsPlayer, UnitName = SAFE.UnitAffectingCombat, SAFE.UnitCanAttack, SAFE.UnitClass, SAFE.UnitExists, SAFE.UnitFactionGroup, SAFE.UnitIsDeadOrGhost, SAFE.UnitIsPlayer, SAFE.UnitName
 local Tune = Engine.Tune
 local Clean = Engine.Clean
 local UsablePool = Engine.UsablePool

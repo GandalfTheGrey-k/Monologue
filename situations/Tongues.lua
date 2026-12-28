@@ -146,7 +146,7 @@ Data.Tongues = {
             "The living smell worse than we do. Don't tell them.",
             "The orcs still flinch when I walk past. I enjoy it.",
             "The Dark Lady has plans. Trust in that.",
-            "I don't miss the Lich King's voice in my head.",
+            "I don't miss that cold voice in my head.",
             "I had a family once, in Lordaeron. I don't remember their faces.",
             "The tauren keep offering me soup. I can't taste it.",
             "Between us, the apothecaries scare me too.",

@@ -481,7 +481,7 @@ MonologueEngine.Data.Races["Scourge"] = {
         "For the Forsaken. For Lady Sylvanas.",
         "I've already been dead. You haven't.",
         "Bones and spite. That's all I need.",
-        "The Lich King lost me. You won't keep me either.",
+        "The Scourge lost me. You won't keep me either.",
         "The Undercity has a cell for you.",
         "No pain left in me. Only patience.",
         "Tirisfal remembers you. Not fondly.",

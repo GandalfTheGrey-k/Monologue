@@ -2,6 +2,13 @@
 
 Every release of Monologue, newest first. Downloads are on the [Releases page](https://github.com/GandalfTheGrey-k/Monologue/releases).
 
+## [0.1.7.1] - 2026-12-28
+
+- **Boss taunts are real taunts now.** Every boss's own taunts were rewritten as insults aimed at it, drawn from its lore: VanCleef hears about the farmers he robbed, Mograine about the father he murdered, Rend that he's a dragon's doorman. In a boss fight, Taunt now always uses these lines instead of the plain shared ones ("Big for nothing.").
+- **Fixed: lines failing in restricted moments.** Since the latest game patch, the game sometimes keeps a few answers secret (whether you're away, whether a creature is targeting you) in moments like boss fights. Monologue tripped over them, and lines and ability-press reactions failed. Every such answer is now read as "unknown" instead.
+- **No more speaking for the other side.** A few lines that either faction could say spoke for one side: a Dwarf could tell Rend "Thrall sends his regards.", and a Horde player could tell Thermaplugg that Mekkatorque sends his. Those now fit whoever says them, and the last mentions of the Lich King are gone.
+- **Lower and Upper Blackrock Spire are told apart.** The game gives both the same name, so lines about Rend's arena and the dragon eggs could come up in the lower halls, and spider and ogre lines in the upper. Monologue now works out which half you're in from the hall you're in and the bosses you target or kill. Each half has its own lines and its own last boss (Wyrmthalak below, Drakkisath above), and going on to the Upper Spire after the Lower counts as a new run. `/mono dungeon` shows which half it thinks you're in.
+
 ## [0.1.7.0] - 2026-12-24
 
 - **Bosses and leaders don't repeat themselves.** Taunt, Greet and Say Something on a boss or a leader now go through every line that fits you (the boss's own, your race's, your class's, your faction's) before any comes round again. Before, a race or class with only a line or two for that boss heard it nearly every third press.

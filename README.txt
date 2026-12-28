@@ -1,4 +1,4 @@
-MONOLOGUE  -  version 0.1.7.0 (alpha)
+MONOLOGUE  -  version 0.1.7.1 (alpha)
 A roleplay voice addon for WoW Forever
 
 Your character talks on their own. They say a line when they pull with a big move (Charge,
@@ -29,6 +29,14 @@ UPDATING
        https://github.com/GandalfTheGrey-k/Monologue/releases/latest
 4. Extract it into AddOns as in INSTALLING, start the game, and type /mono version.
 
+
+NEW IN 0.1.7.1
+--------------
+- Boss taunts are real taunts: every boss is insulted with its own lore, and in a fight
+  Taunt always uses them.
+- Lower and Upper Blackrock Spire are told apart (/mono dungeon shows which half).
+- No line speaks for the other faction any more.
+- Fixed lines failing in boss fights since the latest game patch.
 
 NEW IN 0.1.7.0
 --------------

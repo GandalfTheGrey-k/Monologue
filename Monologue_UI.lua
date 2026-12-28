@@ -12,6 +12,10 @@
 MonologueUI = {}
 
 local UI = MonologueUI
+-- Game calls that may return secret values (Monologue_Core.lua: Engine.Safe)
+local SAFE = MonologueEngine and MonologueEngine.Safe or _G
+local UnitAffectingCombat, UnitExists, UnitGUID, UnitIsFriend, UnitIsPlayer, UnitIsUnit, UnitLevel, UnitName = SAFE.UnitAffectingCombat, SAFE.UnitExists, SAFE.UnitGUID, SAFE.UnitIsFriend, SAFE.UnitIsPlayer, SAFE.UnitIsUnit, SAFE.UnitLevel, SAFE.UnitName
+local UnitRace = SAFE.UnitRace
 
 local PANEL_WIDTH = 560
 local PANEL_HEIGHT = 724

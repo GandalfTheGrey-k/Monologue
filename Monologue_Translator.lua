@@ -50,6 +50,9 @@ MonologueTranslator = {
 }
 
 local Translator = MonologueTranslator
+-- Game calls that may return secret values (Monologue_Core.lua: Engine.Safe)
+local SAFE = MonologueEngine and MonologueEngine.Safe or _G
+local UnitExists, UnitName = SAFE.UnitExists, SAFE.UnitName
 
 local MAX_CHAT_BYTES = 255
 

@@ -75,7 +75,7 @@ S.BurningBlade = {
 S.CultDamned = {
     "Cult of the Damned.",
     "Necromancers. Kill them before the dead get up.",
-    "They serve the Lich King.",
+    "They serve Kel'Thuzad.",
     "Plague cultists. Mind the potions.",
     "They'd make us all into ghouls.",
     "Robes, skulls and bad intentions.",
@@ -391,7 +391,7 @@ Data.FoeLines = {
         Kill = { "The Brotherhood's a man short.", "One less bandit.", "Take off the mask. Oh, too late.", "Defias down.", "No more raids from you.", "Westfall says thanks.",
             "Red bandana, red ground.", "VanCleef can do his own fighting.", "Should've joined the militia.",
             "The masons' grudge ends here.", "Masked and finished.", "Another farm safe tonight." },
-        Taunt = { "Nice bandana.", "Come on, bandit.", "Hiding behind a mask? Brave.", "Your Brotherhood's done.", "Thief.", "Stormwind's coming for you. I'm first." },
+        Taunt = { "Nice bandana.", "Come on, bandit.", "Hiding behind a mask? Brave.", "Your Brotherhood's done.", "Thief.", "Westfall's coming for you. I'm first." },
     },
     Scarlet = {
         Kill = { "Your crusade's over.", "Zealot down.", "One less fanatic.", "So much for the Light.", "Red cloth, red blood.", "Rest, fool.",
@@ -453,12 +453,12 @@ Data.FoeLines = {
     BurningBlade = {
         Kill = { "Burning Blade down.", "One less demon-lover.", "Your masters lost a servant.", "Blade's broken.", "Fire out.", "Back to the dark.",
             "Your demons won't save you.", "Shadow Council's lost another.", "Sold your soul cheap.",
-            "Fire and shadow. Out.", "That's a cultist down in Orgrimmar's shadow.", "Your blade's dull now." },
+            "Fire and shadow. Out.", "That's one less cultist of the Burning Blade.", "Your blade's dull now." },
         Taunt = { "Come on, demon-touched.", "Demon-lover.", "Your masters won't save you.", "Your fire's borrowed.", "Here, warlock.", "Fel-touched fool." },
     },
     CultDamned = {
-        Kill = { "One less cultist.", "The Lich King's a servant short.", "Necromancer down.", "No more raising.", "Done, cultist.", "Stay dead. Properly.",
-            "Kel'Thuzad's lost a student.", "Your Lich King can't hear you.", "Necromancy didn't save you.",
+        Kill = { "One less cultist.", "Kel'Thuzad's a servant short.", "Necromancer down.", "No more raising.", "Done, cultist.", "Stay dead. Properly.",
+            "Kel'Thuzad's lost a student.", "Your master can't hear you.", "Necromancy didn't save you.",
             "Lie down and stay there.", "The Cult's one shorter.", "That's your dark arts finished." },
         Taunt = { "Come on, cultist.", "Raise this.", "Your master's far away.", "Necromancer.", "Here, ghoul-maker.", "Damned is right." },
     },
@@ -590,7 +590,7 @@ local BOSS_TAUNTS = {
     ["Blackrock Depths"] = { ["Emperor Dagran Thaurissan"] = { "Your throne's mine, Thaurissan.", "Ragnaros won't save you.", "Moira's leaving. With us.", "Come on, emperor." } },
     ["Blackrock Spire"] = {
         ["General Drakkisath"] = { "Your guards are dead, general.", "Come on, Drakkisath.", "Nefarian's lapdog.", "The spire's ours." },
-        ["Warchief Rend Blackhand"] = { "Warchief? Don't make me laugh.", "Thrall sends his regards.", "Get off your drake.", "Your father would spit on you." },
+        ["Warchief Rend Blackhand"] = { "Warchief? Don't make me laugh.", "The real Horde wants your head. So do I.", "Get off your drake.", "Your father would spit on you." },
     },
     ["Dire Maul"] = { ["King Gordok"] = { "Your crown looks better on me.", "Come on, king.", "Big ogre, small crown.", "Your guards ran." } },
     ["Stratholme"] = {
