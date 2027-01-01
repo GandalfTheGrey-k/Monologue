@@ -4,6 +4,11 @@ Every release of Monologue, newest first. Downloads are on the [Releases page](h
 
 ## [Unreleased]
 
+## [0.1.8.1] - 2027-01-01
+
+- **New allegiance: the Earthen Ring,** with its own lines about the elements and the spirits, for fights, greetings, quiet moments, and elementals, the Twilight's Hammer, demons and naga.
+- "Cenarion Circle / Earthen Ring" is now just "Cenarion Circle": they're two separate groups. If you'd picked it, you still have it.
+
 ## [0.1.8.0] - 2027-01-01
 
 - **Far more to say about places, quests and people.** About 1,900 new lines. Every zone and capital now has at least 12 lines for Say Something and 6 greetings, and every named place at least 6. The 36 famous quests have at least 6 lines while you're on them and 4 each for taking them and handing them in, and the well-known NPCs at least 6 per button from their own side. Lines for one faction, race or class come in threes at least.

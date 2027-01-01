@@ -1,4 +1,4 @@
-MONOLOGUE  -  version 0.1.8.0 (alpha)
+MONOLOGUE  -  version 0.1.8.1 (alpha)
 A roleplay voice addon for WoW Forever
 
 Your character talks on their own. They say a line when they pull with a big move (Charge,
@@ -29,6 +29,10 @@ UPDATING
        https://github.com/GandalfTheGrey-k/Monologue/releases/latest
 4. Extract it into AddOns as in INSTALLING, start the game, and type /mono version.
 
+
+NEW IN 0.1.8.1
+--------------
+- The Earthen Ring is its own allegiance now, apart from the Cenarion Circle.
 
 NEW IN 0.1.8.0
 --------------

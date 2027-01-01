@@ -120,6 +120,19 @@ Extend(A.CenarionCircle, {
     Idle = { "Listen. The trees are talking.", "Moonglade calls me home soon." },
     Flavor = { wordSwaps = { ["forest"] = "grove", ["world"] = "land" } },
 })
+Extend(A.EarthenRing, {
+    LowHP = { "Water, mend me.", "Earth, don't let me fall.", "Ancestors, not yet.", "The stone's cracked. Not broken.",
+        "One more breath of wind. That's all I need.", "The spirits are shouting. I hear them." },
+    Kill = { "Ash to earth. Rest.", "The storm's passed.", "Quiet again. Listen.", "The ground takes you back.",
+        "I'll tell the spirits your name.", "No joy in it. It's done." },
+    Loot = { "The earth gave. I'll give back.", "A totem carver could use this.", "I'll leave the spirits a share.",
+        "The Ring will want to see this.", "Thank you, old stone.", "Water-worn. I'll keep it." },
+    Idle = { "The wind's from the south. It's worried.", "I owe the river an offering.",
+        "The stones in Silithus won't sleep.", "A totem's split. Never a good sign.",
+        "Fire's in a good mood tonight.", "Tauren, troll, dwarf. The spirits never ask.",
+        "My elders could hear rain a day away.", "Hush. The ground's humming." },
+    Flavor = { wordSwaps = { ["luck"] = "the spirits' favor", ["weather"] = "the sky's mood" } },
+})
 Extend(A.Steamwheedle, {
     LowHP = { "This is costing me money.", "Bad investment, this fight." },
     Kill = { "Profitable.", "That's a write-off." },

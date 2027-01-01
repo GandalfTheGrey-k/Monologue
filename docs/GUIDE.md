@@ -119,7 +119,7 @@ Everything here is saved **per character** and sits on top of your race and clas
 **Azeroth Identity**
 - **Clan / Lineage:** only your race's clans are listed (for example Bronzebeard, Wildhammer, Dark Iron and Clanless for dwarves; Frostwolf, Warsong and others for orcs). An optional **Custom name** box overrides the display name.
 - **Hometown / Origin:** grouped by region (Eastern Kingdoms, Kalimdor & Skies, Horde Homelands, Neutral Ports), or **type your own**. Coming home earns a homecoming line, a fallen home (Gnomeregan, Lordaeron, Stromgarde…) earns a "reclaim it" line, and being far away can make you homesick.
-- **Allegiance / Order:** Independent, Scarlet Crusade, Defias Brotherhood, Argent Dawn, Stormwind Crown / SI:7, Explorers' League, Cenarion Circle / Earthen Ring, Steamwheedle Cartel, Bloodsail Buccaneers, Thorium Brotherhood, Horde War-Council. Each brings its own combat lines, greetings and reactions to its enemies (the Scarlet Crusade has opinions about undead).
+- **Allegiance / Order:** Independent, Scarlet Crusade, Defias Brotherhood, Argent Dawn, Stormwind Crown / SI:7, Explorers' League, Cenarion Circle, Earthen Ring, Steamwheedle Cartel, Bloodsail Buccaneers, Thorium Brotherhood, Horde War-Council. Each brings its own combat lines, greetings and reactions to its enemies (the Scarlet Crusade has opinions about undead).
 - **Profession / Trade:** **Auto-Detect** reads your learned professions, or pick one yourself, including *Scribe / Cartographer* and *Sellsword / Caravan Guard*. Trade lines come out in cities, at the repair vendor and in quiet moments.
 
 **Character Builder**

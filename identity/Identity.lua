@@ -36,7 +36,7 @@ local P = Data.Professions
 
 Data.AllegianceOrder = {
     "Independent", "ScarletCrusade", "Defias", "ArgentDawn", "SI7", "ExplorersLeague",
-    "CenarionCircle", "Steamwheedle", "Bloodsail", "ThoriumBrotherhood", "HordeWarCouncil",
+    "CenarionCircle", "EarthenRing", "Steamwheedle", "Bloodsail", "ThoriumBrotherhood", "HordeWarCouncil",
 }
 
 A.Independent = { name = "Independent" }
@@ -269,7 +269,7 @@ A.ExplorersLeague = {
 }
 
 A.CenarionCircle = {
-    name = "Cenarion Circle / Earthen Ring",
+    name = "Cenarion Circle",
     Combat = {
         "The balance must hold.",
         "For the land.",
@@ -319,6 +319,63 @@ A.CenarionCircle = {
             "The forest isn't for sale.",
             "Goblins with axes. The worst kind.",
             "Leave the trees alone.",
+        },
+    },
+}
+
+-- Shaman of both factions, keeping the peace between the elements
+A.EarthenRing = {
+    name = "Earthen Ring",
+    Combat = {
+        "Earth, hold me steady.",
+        "The storm answers when I ask.",
+        "Fire listens. Briefly.",
+        "I asked the spirits about you. They shrugged.",
+        "Stone under me, sky behind me.",
+        "The elements lend me this.",
+        "Wind at my back. Bad news for you.",
+        "My totems are down. I'm staying.",
+    },
+    Greet = {
+        "The winds said you were near, {target}.",
+        "Earth and water keep you, {target}.",
+        "The spirits are calm around you. That's rare.",
+        "The Ring has a place by the fire for you, {target}.",
+        "Walk well, {target}. The ground likes you.",
+        "Storm's far off today. Good day to meet.",
+    },
+    Hostile = {
+        Elemental = {
+            "Easy, spirit. Who hurt you?",
+            "I'd rather talk than fight, old one.",
+            "You've forgotten your own name, spirit.",
+            "Somebody bound you. I'll undo it.",
+            "Go home to the stone and sleep.",
+            "The Ring will sing for you after.",
+        },
+        Twilight = {
+            "You'd hand the elements back to their jailers.",
+            "I've seen the spirits you broke, cultist.",
+            "The Old Gods won't thank you.",
+            "Your hammer breaks things. We mend them.",
+            "The Ring has hunted your kind since Blackfathom.",
+            "The wind told me where you camp.",
+        },
+        Demon = {
+            "No spirit here will answer you.",
+            "The ground won't even hold your footprints.",
+            "Fel burns. It never warms.",
+            "You drain the land. I've come to stop it.",
+            "Even fire wants nothing to do with you.",
+            "The earth remembers the last Legion too.",
+        },
+        Naga = {
+            "The water never wanted you.",
+            "You force the tide. I ask it.",
+            "The sea's tired of your voice.",
+            "Water answers me too, snake.",
+            "Leave the deep spirits alone.",
+            "I'll give the tide its shore back.",
         },
     },
 }
