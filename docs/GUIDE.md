@@ -45,7 +45,7 @@ If a group or guild member runs a newer version, Monologue tells you once in cha
 
 ## The /mono window
 
-**New to Monologue?** `/mono` opens the **simple view**: one page with just the essentials. It covers who you are (personality, temperament, accent, mood, companion), how you talk (how chatty, out loud or only in your own chat, taunts, the on-screen buttons) and a box to try your accent. **Show all options...** opens the full menu below, and **Simple view** (bottom of the General tab) brings you back. Both views change the same settings, so switching never loses anything. If you played before the simple view existed, you start on the full menu. `/mono simple` and `/mono full` switch from chat.
+**New to Monologue?** `/mono` opens the **simple view**: one page with just the essentials. It covers who you are (personality, temperament, accent, mood, companion), your story (upbringing, trait, clan, hometown, allegiance), how you talk (how chatty, out loud or only in your own chat, taunts, the on-screen buttons) and a box to try your accent. **Show all options...** opens the full menu below, and **Simple view** (bottom of the General tab) brings you back. Both views change the same settings, so switching never loses anything. If you played before the simple view existed, you start on the full menu. `/mono simple` and `/mono full` switch from chat.
 
 The full menu has five tabs (**General**, **Voice Lines**, **My Voice**, **Abilities**, **Stories**) and a **Report Bug** button in the header.
 
@@ -84,6 +84,7 @@ Where and how often your character speaks in `/s`.
 | **Chance of other reactions** | Scales how often greetings, duel lines, PvP lines and other reactions fire (off → double). |
 | **React to the world** | How often a pull line reacts to the moment instead (an undead target, a rare, low mana, the mob that killed you…). Your spell's own lines still lead on most pulls. |
 | **Battle Cry / Greet / Taunt / Say buttons** | Optional on-screen buttons. **Battle Cry** shouts a line. **Greet** says hello to your target, and glows when a greeting or reply is waiting to be said. **Taunt** jeers at your target: an enemy player (at your Enemy Faction level), a boss, a creature (with lines for what it is, and often for the moment: it's hitting your friend, casting, nearly dead, far above you...), or (in good fun) someone on your own side. In a dungeon or raid, while a boss talks before its fight (VanCleef on his ship, Rend on his drake, Majordomo calling up Ragnaros), **Taunt** answers the boss whatever you have targeted, with lines from its lore and your race, class and faction. Bosses and the world's leaders (Bolvar, Magni, Mekkatorque, Tyrande, Jaina, Thrall, Vol'jin, Cairne, Sylvanas, Tirion and others) answer to all three buttons: **Greet** addresses them, **Say Something** remarks on them, **Taunt** mocks them. Your own leader gets respect and loyal ribbing, the other side's gets the cold shoulder, and your race and class change what you say (a Gnome thanks Magni for taking in Gnomeregan's people, a Human reminds Thrall of Durnholde). Friendly NPCs answer too: well-known ones by name (Gryan Stoutmantle, Marshal Dughan, Mankrik, Neeru Fireblade, Rexxar, Hemet Nesingwary and others), and anyone else by what they do (innkeepers, flight masters, trainers, merchants, guards, bankers, auctioneers, stable masters, battlemasters, the people who gave you quests). A Taunt at a friendly NPC is ribbing ("Your ale tastes like dishwater."). **Say Something** otherwise picks a line that fits the moment. Right-drag to move them. Rather not have buttons? Each one is also a keybind (*Key Bindings → AddOns → Monologue*) and a slash command for macros: `/mono cry`, `/mono greet`, `/mono taunt`, `/mono say`. |
+| **Pick from three** | A keybind (*Key Bindings → AddOns → Monologue*) or `/mono pick`, no button. A small window shows three lines for your target or the moment: a greeting, a remark and a taunt where they fit. Click one to say exactly that. **Three others** deals again, and looking doesn't use a line up. Drag the window to move it. |
 | **Reply when players emote at me** | Answers `/wave`, `/bow`, `/cheer`, `/hug` and the like. |
 | **Everyday moments** | Now and then a short line when you sit down to eat or drink, mount up, walk into an inn or city, talk to a flight master, trainer or merchant, open a mailbox or your profession window, hand in a quest, mine, pick herbs, skin or fish, run out of bag space or air, take a long fall, summon your pet or lose it, or see a party member fall. |
 | **Talk about my quests** | Now and then a line when you take a quest, finish a step ("That's the last of them.") or hand one in. Say Something may mention the quest you're on ("Only 4 more, then I'm done here."), and Taunt and Say Something know the creatures your quests want ("You're on my list, Defias Trapper."). About 35 well-known quests have their own lines: the Defias Brotherhood, Mankrik's wife, Hidden Enemies, the Green Hills of Stranglethorn, Onyxia's chains, the Scepter of the Shifting Sands and more. Needs **Everyday moments** on. |
@@ -99,6 +100,9 @@ Where and how often your character speaks in `/s`.
 | **Aggro slips** | Pull something off the tank and you may apologise. As the tank, lose one to a groupmate and you may grumble. If your taunt doesn't take, you may say so. Each is said on your next key press. |
 | **Answer NPCs who yell** | Now and then your character answers a creature or NPC yelling close by ("Big words, Hogger. Come say them closer."). Never in a boss fight. |
 | **Talk with other Monologue users** | When you say a line aloud in a group, another party member who runs Monologue may answer you a moment later, and you may have the last word. Greetings get greeted back and ribbing gets a comeback. Only one person answers each time. `/mono talk` shows the back-and-forth. |
+| **Quiet party bubbles** | Off by default. When it's on, the lines your character says on their own (reactions, ability presses, moments) never go to public chat. They show in a bubble on your screen, and on the screens of group members who run Monologue 0.1.8.0 or newer. Greet, Taunt, Say Something, Battle Cry and a picked line still speak aloud. In a boss fight where the game blocks addon messages, only you see them. Right-drag a bubble to move them all. |
+| **Show others' bubbles** | Show the quiet bubbles of group members who use them. |
+| **Remember used lines** | A line you've said doesn't come back until the others like it have had their turn, even after a reload or logging out. |
 | **Right Now** | Live status: is speech on here, when the next line is possible, pull progress, and what your lines could react to. |
 
 The engine also keeps a fixed **45-second "breath"** between any two automatic lines, and never sends more than one automatic `/s`, `/y` or `/e` line every 6 seconds. In a fight it says **at most 2 lines**, each move speaks **once per fight**, and the same mob or player won't get a second pull line for 10 minutes.
@@ -133,6 +137,8 @@ Everything here is saved **per character** and sits on top of your race and clas
 **Mood today**
 Grim, Weary, Cheerful or Fierce (or Normal). A share of your greetings, idle chatter, kill lines and low-health lines take on the mood, and Weary or Grim characters speak a little less, Cheerful ones a little more. Same as `/mono mood`.
 
+**Let it drift** leaves it to how the day goes. Dying or a long time without rest makes your character Weary. Resting, eating, a new level or a good find makes them Cheerful. A run of kills or a boss down makes them Fierce. A death in your group, or losing to an enemy player, makes them Grim. It changes at most once every five minutes and wears off in about twenty. `/mono context` shows the mood and why. A mood you pick yourself never changes on its own.
+
 **Role in a group**
 Auto (default), Tank, Healer or Damage. Auto works it out from a tank stance or form, your group role, your character sheet, then your talents. The note beside it shows what Monologue thinks right now. Same as `/mono role`.
 
@@ -140,7 +146,7 @@ Auto (default), Tank, Healer or Damage. Auto works it out from a tank stance or 
 Off, With my own race (default) or Sometimes in public too. Which lines go out in your race's own language. Sometimes also says the odd aside and battle cry in it where anyone can hear the garble. The note beside it says which tongue you speak. Same as `/mono tongue`.
 
 **Cross-Race Stances**
-Pick a race and a stance (warm, admiring, playful, wary, gruff, disdainful) to set how you greet friendly players of that race.
+Every race has its own dropdown: default, warm, admiring, playful, wary, gruff or disdainful. It sets how you greet friendly players of that race, and is saved as you pick it.
 
 **Enemy Faction**
 - **Taunts:** Off (default), Civil, Rough or Savage. Said when you target an enemy player you have no grudge with yet, and now and then as you open a fight. Savage uses the race nicknames. The other faction sees /say as gibberish; your own side hears every word. Same as `/mono taunts`.
@@ -250,7 +256,9 @@ All commands start with `/mono` (`/mono help` lists them in game).
 | `/mono sendkey <enter\|shift\|ctrl>` | Translate typed chat on Enter, or only on Shift+Enter / Ctrl+Enter |
 | `/mono ic` · `/mono ooc` | In character, or out of character (no translation, no automatic lines; the minimap book goes grey). Also a keybind: *Key Bindings → AddOns → Monologue* |
 | `/mono keep <word>` · `/mono unkeep <word>` | Add or remove a word that is never translated (`/mono keep` lists them) |
-| `/mono mood <grim\|weary\|cheerful\|fierce\|off>` | How your character feels today |
+| `/mono mood <grim\|weary\|cheerful\|fierce\|drift\|off>` | How your character feels today, or let it drift with how the day goes |
+| `/mono pick` | Choose from three lines for your target or the moment (also a keybind) |
+| `/mono bubbles <on\|off>` | Quiet party bubbles: automatic lines only for you and Monologue users in your group |
 | `/mono map <spell> <attack\|burst\|defend\|interrupt\|heal\|none\|auto>` | What kind of move a spell is (`/mono map` lists your choices) |
 | `/mono test <text>` | Show what a message would turn into (accent and typo fixes), without sending it |
 | `/mono say <kind> [chance %]` | A line on demand, for your own macros. Kinds: `idle`, `kill`, `pull`, `hurt`, `interrupt`, `heal`, `defend`, `greet`, `cry`. See the example below. |

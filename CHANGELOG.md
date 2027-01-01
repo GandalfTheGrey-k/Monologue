@@ -2,6 +2,26 @@
 
 Every release of Monologue, newest first. Downloads are on the [Releases page](https://github.com/GandalfTheGrey-k/Monologue/releases).
 
+## [Unreleased]
+
+## [0.1.8.0] - 2027-01-01
+
+- **Far more to say about places, quests and people.** About 1,900 new lines. Every zone and capital now has at least 12 lines for Say Something and 6 greetings, and every named place at least 6. The 36 famous quests have at least 6 lines while you're on them and 4 each for taking them and handing them in, and the well-known NPCs at least 6 per button from their own side. Lines for one faction, race or class come in threes at least.
+- **Pick from three lines.** A new keybind (Key Bindings > AddOns > Monologue) and `/mono pick` open a small window with three lines for your target or the moment: a greeting, a remark and a taunt where they fit. Click one to say exactly that line, or ask for three others.
+- **Moods that drift.** "Let it drift" is a new choice for Mood today (also `/mono mood drift`). Deaths and a long road make your character weary, rest, food, a level or a good find cheer them up, a run of kills or a boss makes them fierce, and losing someone in your group or a fight with an enemy player makes them grim. It wears off in about twenty minutes. A mood you pick yourself stays as you set it. 80 new mood lines.
+- **Quiet party bubbles.** Optional, off by default (Voice Lines tab, `/mono bubbles on`). Lines your character says on their own never go to public chat: they show in a bubble on your screen, and on the screens of group members who run this version. The buttons still speak aloud. You can hide other people's bubbles.
+- **No repeats after a reload.** Monologue now remembers which lines you've used across reloads and logging out, so a line doesn't come back until the others like it have had their turn.
+- **Fixed: quests you'd finished.** With a quest's objectives done, Say Something could still ask where the last wolf was. It now moves on to a quest with work left, or talks about handing it in.
+- **Fixed: lines for taking a quest** never used the ones written for hunting, gathering or exploring.
+- **Fixed: ability lines switched off for good.** If the game once refused a line in a kind of place, such as boss fights, ability lines stayed off there. Each game update now earns those places another try.
+- **Fixed: raids during restricted fights.** When the game kept the raid's name secret, Monologue forgot which raid you were in. It now goes by the zone. A duel request with a secret name no longer causes an error.
+- **Fixed: loading screens.** Leaving in the middle of a boss fight could leave Monologue thinking it was still going, and a fall could carry over into the next place.
+- **Bug reports** now include errors from every part of Monologue, and no longer list old ones from earlier versions. Messages for a group you've left are dropped.
+- **Fixed: Greet and Say Something on a stranger.** On a friendly player you hadn't marked as a friend, set a stance toward or greeted before, Greet often had nothing to say and printed "No greeting lines fit". Say Something greets first, so it failed the same way. There are now greetings for someone you don't know yet, with lines for their race and for your own kin. Your character sheet's own greetings still come first. Pressing Greet again on someone you just greeted now gives a word of small talk instead of "You greeted them a moment ago."
+- **Make a character in the simple view.** It now has Your Story: upbringing, defining trait, clan, hometown and allegiance. "Follow Growth Arc" reads "None (just my race and class)" there unless you've set personalities by level. Brand-new players start with the Greet and Say Something buttons on.
+- **Race stances in one list.** Cross-Race Stances on My Voice now shows every race with its own dropdown. Your choice is saved as you pick it, with no Add / Set button.
+- **Fixed: menu text outside its boxes.** The window is a little wider, buttons grow to fit their words, and the status text on General and Voice Lines stays inside the window. Long story titles, names and notes end in "..." instead of running over their neighbours. A mood picked in the simple view now shows on My Voice too.
+
 ## [0.1.7.1] - 2026-12-28
 
 - **Boss taunts are real taunts now.** Every boss's own taunts were rewritten as insults aimed at it, drawn from its lore: VanCleef hears about the farmers he robbed, Mograine about the father he murdered, Rend that he's a dragon's doorman. In a boss fight, Taunt now always uses these lines instead of the plain shared ones ("Big for nothing.").

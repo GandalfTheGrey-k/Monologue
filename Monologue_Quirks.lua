@@ -235,6 +235,6 @@ do
     end
     frame:SetScript("OnEvent", function(_, event, ...)
         if not MonologueDB or not MonologueCharDB then return end
-        pcall(Engine.HandleQuirkEvent, Engine, event, ...)
+        Engine:Try("HandleQuirkEvent", Engine.HandleQuirkEvent, Engine, event, ...)
     end)
 end

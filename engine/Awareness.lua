@@ -138,7 +138,7 @@ function Engine:CurrentRaid()
     if Clean(instanceType) ~= "raid" then return nil end
     local raids = self.Data.Raids
     if type(raids) ~= "table" then return nil end
-    local names = { GetInstanceInfo and Clean((GetInstanceInfo())) or nil, Clean(GetRealZoneText()) }
+    local names = { GetInstanceInfo and Clean((GetInstanceInfo())) or false, Clean(GetRealZoneText()) or false }   -- false, not nil: ipairs stops at nil
     for _, name in ipairs(names) do
         if type(name) == "string" and name ~= "" then
             if raids[name] then return name, raids[name] end
@@ -189,6 +189,7 @@ end
 ---------------------------------------------------------------------------
 -- Quests: the log, the quest you're on, and their lines (situations/Quests.lua)
 ---------------------------------------------------------------------------
+Tune.QUEST_ACCEPT_WAIT = 0.7          -- seconds after taking a quest before its line
 Tune.QUEST_SCAN_GAP = 2               -- seconds between quest log reads
 Tune.QUEST_PROGRESS_WINDOW = 900      -- a quest you just made progress on stays "current"
 Tune.SAY_SOMETHING_QUEST_SHARE = 0.25 -- Say something, out of a fight: about your quest
@@ -231,7 +232,7 @@ function Engine:QuestLog(fresh)
         count = Clean((ql.GetNumQuestLogEntries())) or 0
         for i = 1, count do
             local ok, info = pcall(ql.GetInfo, i)
-            if ok and type(info) == "table" and type(info.title) == "string" then
+            if ok and type(info) == "table" and type(Clean(info.title)) == "string" then
                 if info.isHeader then
                     zone = info.title
                 else
@@ -241,7 +242,7 @@ function Engine:QuestLog(fresh)
                     if info.questID and type(ql.GetQuestObjectives) == "function" then okObj, objs = pcall(ql.GetQuestObjectives, info.questID) end
                     if okObj and type(objs) == "table" then
                         for _, o in ipairs(objs) do
-                            if type(o) == "table" and type(o.text) == "string" then
+                            if type(o) == "table" and type(Clean(o.text)) == "string" then
                                 quest.objectives[#quest.objectives + 1] = NewObjective(o.text, o.type, o.finished)
                             end
                         end
@@ -254,7 +255,7 @@ function Engine:QuestLog(fresh)
         count = Clean((GetNumQuestLogEntries())) or 0
         for i = 1, count do
             local ok, title, _, _, isHeader, _, isComplete, _, questID = pcall(GetQuestLogTitle, i)
-            if ok and type(title) == "string" then
+            if ok and type(Clean(title)) == "string" then
                 if isHeader then
                     zone = title
                 else
@@ -265,7 +266,7 @@ function Engine:QuestLog(fresh)
                     if okN and type(n) == "number" and type(GetQuestLogLeaderBoard) == "function" then
                         for j = 1, n do
                             local okL, text, kind, finished = pcall(GetQuestLogLeaderBoard, j, i)
-                            if okL and type(text) == "string" then
+                            if okL and type(Clean(text)) == "string" then
                                 quest.objectives[#quest.objectives + 1] = NewObjective(text, kind, finished)
                             end
                         end
@@ -279,20 +280,36 @@ function Engine:QuestLog(fresh)
     return log
 end
 
--- The quest you're on: the one you last made progress on, else one for this zone
+-- Nothing left to do but hand it in
+function Engine:QuestFinished(quest)
+    if quest.complete then return true end
+    if #quest.objectives == 0 then return false end
+    for _, o in ipairs(quest.objectives) do
+        if not o.finished then return false end
+    end
+    return true
+end
+
+-- The quest you're on: the one you last made progress on, else one for this zone. One with
+-- something left to do always comes before one that's ready to hand in.
 function Engine:CurrentQuest(zone)
     local log = self:QuestLog()
     local q = self.State.Quest or {}
     local last = q.progress
-    if last and log[last.title] and GetTime() - last.at <= Tune.QUEST_PROGRESS_WINDOW then return log[last.title] end
+    local recent = last and log[last.title] and GetTime() - last.at <= Tune.QUEST_PROGRESS_WINDOW and log[last.title] or nil
+    if recent and not self:QuestFinished(recent) then return recent end
     zone = zone or Clean(GetRealZoneText())
-    local best
+    local best, ready = nil, recent
     for title, quest in pairs(log) do
-        if quest.zone == zone and not quest.complete then
-            if not best or title < best.title then best = quest end
+        if quest.zone == zone then
+            if self:QuestFinished(quest) then
+                if not ready or (ready ~= recent and title < ready.title) then ready = quest end
+            elseif not best or title < best.title then
+                best = quest
+            end
         end
     end
-    return best
+    return best or ready
 end
 
 -- The first objective still to do, or the first one
@@ -333,6 +350,13 @@ function Engine:QuestPool(kind, quest, giver, objective)
     local data = self.Data.QuestLines
     if type(data) ~= "table" or type(quest) ~= "table" then return nil end
     local tokens = self:QuestTokens(quest, objective, giver)
+    -- Finished: nothing about what's left to do, only about handing it in
+    if kind == "Idle" and self:QuestFinished(quest) then
+        local ready = type(data.Generic) == "table" and data.Generic.Ready
+        ready = type(ready) == "table" and ready.Any or nil
+        if not UsablePool(ready) then return nil end
+        return "QuestGeneric_Ready", ready, tokens
+    end
     local named = self:NamedQuest(quest.title)
     if named and UsablePool(named[kind]) and (math.random() < Tune.QUEST_NAMED_SHARE or not data.Generic) then
         return "QuestNamed_" .. quest.title .. "_" .. kind, named[kind], tokens
@@ -458,7 +482,11 @@ function Engine:HandleQuestEvent(event, ...)
         local w = q.window
         local title = w and GetTime() - w.at < 60 and w.title or nil
         if title then
-            self:SayQuestMoment("Accept", { title = title, zone = Clean(GetRealZoneText()), objectives = {} }, w.giver)
+            -- The log fills in a moment later: wait for it, so the line knows what kind of job it is
+            self:After(Tune.QUEST_ACCEPT_WAIT, function()
+                local quest = Engine:QuestLog(true)[title] or { title = title, zone = Clean(GetRealZoneText()), objectives = {} }
+                Engine:SayQuestMoment("Accept", quest, w.giver)
+            end)
         end
     elseif event == "UI_INFO_MESSAGE" then
         local _, message = ...

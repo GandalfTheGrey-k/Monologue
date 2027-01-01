@@ -125,6 +125,7 @@ BINDING_NAME_MONOLOGUE_TOGGLE_IC = "Toggle in character / out of character"
 BINDING_NAME_MONOLOGUE_BATTLECRY = "Battle cry"
 BINDING_NAME_MONOLOGUE_TAUNT = "Taunt your target (enemy player, friend, NPC, boss, leader or creature, or a boss mid-scene)"
 BINDING_NAME_MONOLOGUE_STORY = "Tell a story (press again for the next line)"
+BINDING_NAME_MONOLOGUE_PICK = "Pick from three lines (for your target or the moment)"
 BINDING_NAME_MONOLOGUE_SAY = "Say something (a line that fits the moment, or about the NPC, boss or leader you target)"
 
 local frame = CreateFrame("Frame", "MonologueCoreFrame")
@@ -274,6 +275,9 @@ Tune.DEFAULT_CONFIG = {
     minimapAngle = 215,        -- Minimap button position, in degrees around the minimap
     chatPreview = true,        -- Preview of the translation just above the chat box while typing (General tab)
     speechEffects = true,      -- Slurred when drunk, shaky when badly hurt (General tab)
+    lineMemory = true,         -- Remember used lines across logins (engine/Memory.lua, Voice Lines tab)
+    partyBubbles = false,      -- Automatic lines only show in bubbles to you and Monologue users in your group
+    showPartyBubbles = true,   -- Show other people's quiet bubbles
     questLines = true,         -- Lines about the quests you're on (Voice Lines tab)
     momentLines = true,        -- Everyday moments: eating, mounting, resting, an ally falling (Voice Lines tab)
     outOfCharacter = false,    -- In-character toggle (keybind, /mono ic, /mono ooc): true = no translation, no automatic lines
@@ -284,7 +288,7 @@ Tune.DEFAULT_CONFIG = {
     abilityAuto = true,        -- Spells without their own lines speak from a shared pool for their kind (Abilities tab)
     dungeonQuiet = false,      -- Automatic lines a quarter as often in dungeons, none in raids (Abilities tab)
     tauntButtonShown = false,  -- Taunt HUD button: opt-in (Voice Lines tab)
-    sayButtonShown = false,    -- Say Something HUD button: opt-in (Voice Lines tab)
+    sayButtonShown = false,    -- Say Something HUD button (Voice Lines tab); on, with Greet, for brand-new players
     storyPopup = true,         -- Story popup at campfires and inns (Stories tab; also a keybind, /mono story)
     ownStoryShare = 30,        -- % of random stories that are your own written ones, when you have some (Stories tab)
     translateKey = "ENTER",    -- Typed chat is translated on: "ENTER" (always), "SHIFT" or "CTRL" + Enter only (General tab)
@@ -303,6 +307,7 @@ Tune.CHAR_DB_KEYS = {
     "CustomVoice",     -- My Voice: { persona, oaths, wordSwaps, phraseSwaps, battleCries, guildGreeting }
     "AbilityMap",      -- Abilities tab: [spell name] = Attack | Burst | Defend | Interrupt | Heal | None
     "RecentLines",     -- The last lines drawn, kept across logins so they aren't said again soon: { { k, t }, ... }
+    "UsedLines",       -- Lines already used per pool, so none repeats after a relog (engine/Memory.lua)
     "AbilityEvery",    -- Abilities tab: [spell name] = N (speaks on every Nth cast only)
     "SeenSpells",      -- Abilities tab: [spell name] = { id, at } for spells you have cast
 }
@@ -321,6 +326,7 @@ end
 Engine.Clean = Clean
 
 local function Print(msg)
+    if Engine.State.Choosing then return end   -- only looking (engine/Choices.lua)
     DEFAULT_CHAT_FRAME:AddMessage(CHAT_PREFIX .. tostring(msg))
 end
 Engine.Print = Print
@@ -338,7 +344,7 @@ end
 -- /mono bug report.
 ---------------------------------------------------------------------------
 
-Engine.VERSION = "0.1.7.1"
+Engine.VERSION = "0.1.8.0"
 Tune.DIAG_MAX = 20
 Tune.MAX_ERRORS = 3
 Engine.DiagnosticLog = {}
@@ -397,6 +403,28 @@ end
 -- pcall that remembers what failed: Engine:Try("HandleZoneChange", Engine.HandleZoneChange, Engine)
 function Engine:Try(label, fn, ...)
     return TryResult(label, pcall(fn, ...))
+end
+-- C_Timer.After whose errors are remembered the same way
+function Engine:After(delay, fn)
+    C_Timer.After(delay, function() Engine:Try("delayed", fn) end)
+end
+
+-- Once per login: errors saved by other versions are history, and a new game build earns
+-- every place where the client once refused a /s line another try
+function Engine:ForgetStale()
+    local log = MonologueDB.errorLog
+    if type(log) == "table" then
+        for i = #log, 1, -1 do
+            if type(log[i]) ~= "table" or log[i].version ~= self.VERSION then table.remove(log, i) end
+        end
+    end
+    local _, build
+    if type(GetBuildInfo) == "function" then _, build = GetBuildInfo() end
+    build = Clean(build)
+    if build ~= nil and tostring(build) ~= MonologueDB.gameBuild then
+        MonologueDB.gameBuild = tostring(build)
+        MonologueDB.pressVoiceBlocked = {}
+    end
 end
 
 -- Wraps the current error handler (Blizzard's or BugGrabber's) and always hands the error on,
@@ -673,6 +701,8 @@ function Engine:InitializeDB()
     if MonologueDB.menuMode ~= "SIMPLE" and MonologueDB.menuMode ~= "FULL" then
         MonologueDB.menuMode = firstTime and "SIMPLE" or "FULL"
     end
+    -- ...and with two buttons out, so they find out their character can talk on demand
+    if firstTime then MonologueDB.greetButtonShown, MonologueDB.sayButtonShown = true, true end
     if type(MonologueCharDB) ~= "table" then MonologueCharDB = {} end
 
     -- Progression data saved account-wide by earlier builds moves to the first
@@ -724,6 +754,7 @@ function Engine:InitializeDB()
     end
     MonologueDB.pressVoice.gap = Clamp(MonologueDB.pressVoice.gap, 30, 900)
     if type(MonologueDB.pressVoiceBlocked) ~= "table" then MonologueDB.pressVoiceBlocked = {} end
+    self:ForgetStale()
     MonologueDB.enabled = MonologueDB.enabled ~= false
     MonologueDB.channelStepdown = MonologueDB.channelStepdown ~= false
     -- Which chat channels the translator works in (General tab, "Translate In"). New installs
@@ -870,6 +901,25 @@ function Engine:GetShuffledLine(categoryKey, linesTable)
     if type(linesTable) ~= "table" or #linesTable == 0 then return nil end
     categoryKey = categoryKey or "default"
 
+    -- Only looking (engine/Choices.lua): draw from copies and put everything back
+    local choosing = self.State.Choosing
+    if choosing and not choosing.peeking then
+        local deck, last = self.ShuffledPools[categoryKey], self.LastDrawn[categoryKey]
+        self.ShuffledPools[categoryKey], self.LastDrawn[categoryKey] = DeepCopy(deck), DeepCopy(last)
+        choosing.peeking = true
+        local line = self:GetShuffledLine(categoryKey, linesTable)
+        -- Only lines already on offer are left in this deck: look through the whole pool
+        if line and choosing.taken[line] then
+            self.ShuffledPools[categoryKey], choosing.whole = nil, true
+            line = self:GetShuffledLine(categoryKey, linesTable)
+            choosing.whole = nil
+        end
+        choosing.peeking = nil
+        self.ShuffledPools[categoryKey], self.LastDrawn[categoryKey] = deck, last
+        choosing.deck, choosing.line = categoryKey, line
+        return line
+    end
+
     local deck = self.ShuffledPools[categoryKey]
     local signature = PoolSignature(linesTable)
 
@@ -884,9 +934,20 @@ function Engine:GetShuffledLine(categoryKey, linesTable)
             end
         end
 
-        local fresh, held = {}, {}
+        -- Lines already used, this session or an earlier one, stay out until the rest have
+        -- had their turn (engine/Memory.lua)
+        local source = {}
         for i = 1, #linesTable do
-            local line = linesTable[i]
+            if (choosing and (choosing.whole or self.State.Redealing)) or not self:IsLineUsed(categoryKey, linesTable[i]) then source[#source + 1] = linesTable[i] end
+        end
+        if #source == 0 then
+            if not choosing then self:ForgetUsed(categoryKey) end
+            source = linesTable
+        end
+
+        local fresh, held = {}, {}
+        for i = 1, #source do
+            local line = source[i]
             if avoid[line] then held[#held + 1] = line else fresh[#fresh + 1] = line end
         end
         -- Fisher-Yates shuffle of the fresh lines
@@ -940,6 +1001,7 @@ function Engine:GetShuffledLine(categoryKey, linesTable)
             if #deck < #linesTable and not self.State.Redealing then
                 self.State.Redealing = true
                 self.ShuffledPools[categoryKey] = nil
+                if not choosing then self:ForgetUsed(categoryKey) end
                 local again = self:GetShuffledLine(categoryKey, linesTable)
                 self.State.Redealing = nil
                 return again
@@ -949,6 +1011,12 @@ function Engine:GetShuffledLine(categoryKey, linesTable)
         end
     end
     self.State.DrawingDeck = nil
+    if not choosing then self:NoteLineDrawn(categoryKey, line) end
+    return line
+end
+
+-- A line is being said: remembered as the latest, as said recently, and as used
+function Engine:NoteLineDrawn(categoryKey, line)
     local recent = self.LastDrawn[categoryKey]
     if type(recent) ~= "table" then
         recent = {}
@@ -957,7 +1025,7 @@ function Engine:GetShuffledLine(categoryKey, linesTable)
     recent[#recent + 1] = line
     if #recent > 3 then table.remove(recent, 1) end
     if self.NoteRecentLine then self:Try("NoteRecentLine", self.NoteRecentLine, self, line) end
-    return line
+    self:Try("NoteUsed", self.NoteUsed, self, categoryKey, line)
 end
 
 ---------------------------------------------------------------------------
@@ -2765,6 +2833,7 @@ local function ShortName(name)
     end
     return (name:gsub("%-.*$", ""))
 end
+Engine.ShortName = ShortName
 
 -- Addon messages go only to PARTY, RAID or GUILD (never instance, whisper or numbered
 -- channels), at most one every Tune.ADDON_MIN_GAP seconds across both prefixes, payload under
@@ -2793,7 +2862,7 @@ function Engine:PumpAddonQueue()
     if wait > 0 then
         if not self.State.AddonPumpScheduled then
             self.State.AddonPumpScheduled = true
-            C_Timer.After(wait + 0.05, function()
+            Engine:After(wait + 0.05, function()
                 Engine.State.AddonPumpScheduled = false
                 Engine:PumpAddonQueue()
             end)
@@ -2801,6 +2870,8 @@ function Engine:PumpAddonQueue()
         return
     end
     local item = table.remove(queue, 1)
+    -- You left the group while it waited: drop it
+    if item.channel ~= "GUILD" and item.channel ~= CommChannel() then return self:PumpAddonQueue() end
     self.State.LastAddonSendAt = now
     pcall(C_ChatInfo.SendAddonMessage, item.prefix, item.message, item.channel)
     if #queue > 0 then self:PumpAddonQueue() end
@@ -2866,6 +2937,16 @@ function Engine:PruneSessionTables(full)
     end
 end
 
+-- A loading screen: nothing that was going on before it still is. An encounter you left has
+-- no ENCOUNTER_END, and a fall or a held breath ended somewhere else.
+function Engine:ResyncAfterLoading()
+    local state = self.State
+    state.FallStart, state.FallHealth, state.BreathToken = nil, nil, nil
+    state.InEncounter = IsEncounterInProgress() and true or false
+    if not state.InEncounter then state.BossScene = nil end
+    self:UpdateRestrictionState()
+end
+
 function Engine:HandleRosterUpdate()
     local inGroup = IsInGroup and IsInGroup()
     local party = self.State.PartyIdentities or {}
@@ -2884,7 +2965,7 @@ function Engine:HandleRosterUpdate()
     self.State.WasInGroup = true
     if self.State.CommPending then return end
     self.State.CommPending = true
-    C_Timer.After(3, function()
+    Engine:After(3, function()
         Engine.State.CommPending = false
         Engine:Try("AnnounceVersion", Engine.AnnounceVersion, Engine)
         Engine:BroadcastIdentity()
@@ -2893,6 +2974,7 @@ function Engine:HandleRosterUpdate()
 end
 
 function Engine:HandleAddonMessage(prefix, text, channel, sender)
+    prefix, text, channel = Clean(prefix), Clean(text), Clean(channel)
     if prefix ~= Tune.COMM_PREFIX or type(text) ~= "string" then return end
     local name = ShortName(sender)
     if not name then return end
@@ -2949,6 +3031,8 @@ function Engine:HandleAddonMessage(prefix, text, channel, sender)
         local topic, hash = text:match("^B%^(%a+)$"), nil
         if not topic then topic, hash = text:match("^B%^(%a+)%^(%x+)$") end
         if topic then self:Try("HandleBanter", self.HandleBanter, self, topic, name, hash) end
+    elseif kind == "U" then
+        self:Try("HandleQuietLine", self.HandleQuietLine, self, name, text)
     elseif kind == "Y" then
         self:Try("HandleStoryHeard", self.HandleStoryHeard, self, name)
     elseif kind == "A" then
@@ -3053,7 +3137,7 @@ end
 function Engine:HandleAllyVictory(name)
     if math.random() >= Tune.VICTORY_REPLY_CHANCE then return end
     local delay = 2 + math.random()
-    C_Timer.After(delay, function()
+    Engine:After(delay, function()
         local pool, deckKey = Engine:GetTraitPool("Reply")
         Engine:SayPartyLine(deckKey, pool, 1, name)
     end)
@@ -3128,6 +3212,8 @@ function Engine:OnCombatEndParty()
     -- The boss-kill event (ENCOUNTER_END) may already have said this fight's line
     local bossSaid = state.BossVictorySaid
     state.PullRank, state.FightBoss, state.BossVictorySaid = nil, nil, nil
+    self:Try("MoodAfterFight", self.MoodAfterFight, self, UnitExists("target") and UnitIsDead("target")
+        and UnitCanAttack("player", "target") and not UnitIsDeadOrGhost("player"))
     self:Try("JournalCombatEnd", self.JournalCombatEnd, self, rank)
     -- A dungeon boss you pulled, dead on your target: its own kill line (or the run's last)
     if boss and not UnitIsDeadOrGhost("player") and UnitExists("target") and UnitIsDead("target")
@@ -3187,6 +3273,7 @@ local function LineHash(text)
     end
     return string.format("%08x", h)
 end
+Engine.LineHash = LineHash
 
 function Engine:AddPartyLine(hash, text)
     if hash then self:Try("NoteDungeonLine", self.NoteDungeonLine, self, hash) end
@@ -3212,6 +3299,11 @@ local function WallClock()
 end
 
 function Engine:IsRecentlySaid(line)
+    local choosing = self.State.Choosing
+    if choosing then
+        if choosing.taken[line] then return true end   -- already on offer
+        if choosing.whole then return false end
+    end
     local list, key = self:RecentLineList(), NormalizeLine(line)
     if not list or not key then return false end
     local now = WallClock()
@@ -3786,7 +3878,9 @@ function Engine:BuildActiveProfile(levelOverride)
 
     self.ActiveProfile = merged
     self.ActiveContext = context
-    -- Shuffle decks are kept: GetShuffledLine notices when a pool's contents change
+    -- Shuffle decks are kept: GetShuffledLine notices when a pool's contents change.
+    -- Mixed decks (Engine:MixedPool) were built for who you were: build them again.
+    self.State.MixedPools = nil
     if MonologueUI and MonologueUI.OnVoiceChanged then MonologueUI:OnVoiceChanged() end
 end
 
@@ -3895,6 +3989,7 @@ Tune.SEND_MIN_GAP = 6
 -- Seconds until /s, /y or an emote can be sent again (0 = now). Lines said sooner are only
 -- shown in your own chat, so the story card counts down instead.
 function Engine:PublicSendWait()
+    if self.State.Choosing then return 0 end
     local last = self.State.LastPublicSendAt
     if not last then return 0 end
     return math.max(0, Tune.SEND_MIN_GAP - (GetTime() - last))
@@ -4006,6 +4101,7 @@ end
 -- Any line waiting to be said (greeting, emote reply, duel or PvP reaction); returns its kind
 -- ("greeting" or nil for other lines) as the second value. Lights up the Greet button.
 function Engine:HasPendingLine()
+    if self.State.Choosing then return false end
     local pending = self.State.Pending
     if pending and GetTime() - pending.queuedAt <= (pending.maxAge or Tune.PENDING_MAX_AGE) then
         return true, pending.kind
@@ -4147,8 +4243,10 @@ function Engine:Speak(text, chatType, targetUnit, categoryCooldown, emoteToken, 
         return false, "names you"
     end
 
+    local choosing = self.State.Choosing   -- only looking (engine/Choices.lua): nothing is spent or sent
     local catKey = categoryCooldown and (categoryCooldown.key or "default") or nil
-    local allowed, reason = self:CanSpeak(catKey)
+    local allowed, reason = true, nil
+    if not choosing then allowed, reason = self:CanSpeak(catKey) end
     if not allowed then
         self:Debug("speech skipped (" .. tostring(reason) .. (catKey and (", " .. catKey) or "") .. ")")
         return false, reason
@@ -4161,17 +4259,20 @@ function Engine:Speak(text, chatType, targetUnit, categoryCooldown, emoteToken, 
         return false, "channel"
     end
 
-    local now = GetTime()
-    if catKey then
-        self.Cooldowns.Categories[catKey] = now + (categoryCooldown.duration or 30)
+    local template = text
+    if not choosing then
+        local now = GetTime()
+        if catKey then
+            self.Cooldowns.Categories[catKey] = now + (categoryCooldown.duration or 30)
+        end
+
+        -- Enforce Global Breath Lock
+        self.Cooldowns.GlobalBreath = now + (MonologueDB.globalBreath or 45)
+        self.State.LastSpeechTime = now
+
+        -- Party members with Monologue skip this line for a while (echo suppression)
+        self:Try("NoteSpokenLine", self.NoteSpokenLine, self, text)
     end
-
-    -- Enforce Global Breath Lock
-    self.Cooldowns.GlobalBreath = now + (MonologueDB.globalBreath or 45)
-    self.State.LastSpeechTime = now
-
-    -- Party members with Monologue skip this line for a while (echo suppression)
-    self:Try("NoteSpokenLine", self.NoteSpokenLine, self, text)
 
     -- Dialect Translation Pass (party lines respect channel stepdown).
     -- Runs BEFORE token replacement: the translator masks {tokens}, so zone and
@@ -4179,7 +4280,9 @@ function Engine:Speak(text, chatType, targetUnit, categoryCooldown, emoteToken, 
     -- (a Troll's th->d rule must not turn "Thrall" into "Drall").
     -- In your own tongue there's no accent to put on: the accent is how you sound in Common
     local tongue = chatType ~= "EMOTE" and self.State.SpeakTongue or nil
-    if MonologueTranslator and MonologueTranslator.Translate and chatType ~= "EMOTE" and not tongue then
+    -- A line picked from the window is said exactly as it was shown there
+    local final = not choosing and self.State.FinalText or nil
+    if not final and MonologueTranslator and MonologueTranslator.Translate and chatType ~= "EMOTE" and not tongue then
         -- Channel rules, the temperament shift and My Voice Dialect Strength all apply
         local intensity
         if MonologueTranslator.GetChannelIntensity then
@@ -4195,17 +4298,28 @@ function Engine:Speak(text, chatType, targetUnit, categoryCooldown, emoteToken, 
     end
 
     -- Process Dynamic RP Tokens
-    if MonologueRPBridge and MonologueRPBridge.ProcessTokens then
+    if not final and MonologueRPBridge and MonologueRPBridge.ProcessTokens then
         local ok, processed = pcall(MonologueRPBridge.ProcessTokens, MonologueRPBridge, text, targetUnit)
         if ok and type(processed) == "string" then text = processed end
     end
 
-    text = SanitizeLine(text)
+    text = SanitizeLine(final or text)
     if text == "" then
         self:Debug("speech skipped: the line was empty after translation and tokens")
         return false, "empty"
     end
+    if choosing then
+        local state = self.State
+        choosing.result = { text = text, template = template, chatType = chatType, unit = targetUnit,
+            cooldown = categoryCooldown, emote = emoteToken, state = { SpeakTongue = state.SpeakTongue, CommOnSay = state.CommOnSay } }
+        return false, "choosing"
+    end
 
+    -- Quiet party bubbles (engine/Bubbles.lua): what your character says on their own never
+    -- reaches public chat. Buttons, keybinds and commands still speak aloud.
+    if self:QuietLines() and (isHardwareEvent ~= true or self.State.PressSource) then
+        return self:SpeakQuietly(text, chatType)
+    end
 
     -- Strict Safe-Mode (General tab, /mono safemode): automated speech (ability presses and
     -- background events) only prints in your own chat. Explicit clicks and commands (Battle
@@ -4444,6 +4558,7 @@ function Engine:RecordPvPInteraction(targetName, isKill, guid, trusted)
         self:Try("JournalAdd", self.JournalAdd, self, "PvPWin", { n = displayName, c = rival.kills })
     else
         rival.deaths = (rival.deaths or 0) + 1
+        self:Try("MoodEvent", self.MoodEvent, self, "rival")
     end
 
     local zone = GetRealZoneText()
@@ -4806,7 +4921,10 @@ function Engine:MarkEngaged()
 end
 
 function Engine:HandlePlayerDeath()
-    if MonologueCharDB then MonologueCharDB.companionOut = false end
+    if MonologueCharDB then
+        MonologueCharDB.companionOut = false
+        self:Try("MoodEvent", self.MoodEvent, self, "death")
+    end
     -- Remember what killed you (a creature) for the Revenge / AfterDeath situations
     local recent = self:GetRecent()
     recent.diedAt, recent.deathUsed = GetTime(), nil
@@ -4882,11 +5000,11 @@ end
 
 function Engine:HandleDuelEvent(event, ...)
     self.State.LastDuelActivity = GetTime()
-    local who = (...)
+    local who = Clean((...))
     self:Debug("duel event " .. tostring(event) .. (who and (" (" .. tostring(who) .. ")") or ""))
     if event == "DUEL_REQUESTED" then
-        self:SetDuelOpponent((...), false)
-        self:Try("DuelStarting", self.DuelStarting, self, (...), nil, "Accept")
+        self:SetDuelOpponent(who, false)
+        self:Try("DuelStarting", self.DuelStarting, self, who, nil, "Accept")
     elseif event == "DUEL_INBOUNDS" then
         if not self.State.Duel and UnitExists("target") and UnitIsPlayer("target") then
             self:SetDuelOpponent(UnitNameAndRealm("target"), true)
@@ -5222,6 +5340,21 @@ function Engine:GetRaceGreetingPool(unit)
     return nil
 end
 
+-- Someone you don't know yet (situations/Strangers.lua): lines for anyone, for their race, and
+-- for your own kin. The last step for a friendly player, so Greet always has something to say.
+function Engine:StrangerGreetingPool(unit)
+    local data = self.Data.StrangerGreetings
+    if type(data) ~= "table" then return nil end
+    local _, theirRace = UnitRace(unit)
+    local _, ownRace = UnitRace("player")
+    theirRace, ownRace = Clean(theirRace), Clean(ownRace)
+    local kin = theirRace ~= nil and theirRace == ownRace
+    local races = type(data.Races) == "table" and data.Races or {}
+    local byRace = (not kin and theirRace) and races[theirRace] or nil
+    local deckKey = "Greet_Stranger_" .. (kin and "Kin" or tostring(theirRace))
+    return self:MixedPool(deckKey, { kin and data.Kin or nil, byRace, data.Any, n = 3 })
+end
+
 ---------------------------------------------------------------------------
 -- Marked Friends (per character, MonologueCharDB.Friends)
 -- Keyed by the normalized player name (lower case, no spaces, hyphens or apostrophes;
@@ -5553,6 +5686,11 @@ function Engine:PickGreeting(unit)
             return "Profile_Greet", sheet, chance
         end
     end
+    -- Someone you don't know yet: a plain hello, after your sheet's own greetings (situations/Strangers.lua)
+    if not pool then
+        local key, strangerPool = self:StrangerGreetingPool(unit)
+        if strangerPool then categoryKey, pool, chance = key, strangerPool, Tune.RACE_GREET_CHANCE end
+    end
     -- Your mood now and then (never over a dedicated friend note or your own guild greeting)
     if pool and not categoryKey:find("^Friend_Note_") and categoryKey ~= "Guild_MyVoice" then
         local moodKey, moodPool = self:MoodPool("Greet")
@@ -5637,6 +5775,8 @@ function Engine:GreetNow()
     local name = GetFullPlayerName("target") or "them"
     local greeted = self.State.GreetedAt
     if who and greeted[who] and GetTime() - greeted[who] < Tune.GUILD_GREET_COOLDOWN then
+        -- Already said hello: a word of small talk instead of a second hello
+        if self:ChatFriend(true) then return true end
         Print("You greeted " .. name .. " a moment ago.")
         return false
     end
@@ -6666,6 +6806,10 @@ function Engine:DescribeContext()
     if c.landmark then parts[#parts + 1] = "at " .. c.landmark end
     if c.raid then parts[#parts + 1] = "raid: " .. c.raid end
     if type(c.quest) == "table" then parts[#parts + 1] = "quest: " .. tostring(c.quest.title) end
+    if self:MoodDrifts() then
+        local mood, why = self:DriftingMood()
+        parts[#parts + 1] = "mood: " .. (mood and (mood:lower() .. " (" .. tostring(why) .. ")") or "normal (drifting)")
+    end
     local text = table.concat(parts, ", ") .. " |cff888888(zone " .. (c.zone ~= "" and c.zone or "?")
         .. ", subzone " .. (c.subzone ~= "" and c.subzone or "-") .. ")|r"
     if UnitExists("target") and UnitIsPlayer("target") and UnitIsFriend("player", "target") then
@@ -7504,7 +7648,7 @@ function Engine:SayDungeonLine(deckKey, pool, chance, tokens, party, what, retri
         if reason == "breath" and not retried and wait > 0 and wait <= Tune.DUNGEON_RETRY_WAIT then
             self:DungeonStat(what, "waiting " .. math.ceil(wait) .. "s for the quiet gap")
             local key = self:CurrentDungeon()
-            C_Timer.After(wait + 0.5, function()
+            Engine:After(wait + 0.5, function()
                 if UnitAffectingCombat("player") or Engine:CurrentDungeon() ~= key then
                     Engine:DungeonStat(what, "dropped: the moment passed")
                     return
@@ -7976,6 +8120,7 @@ function Engine:NoteStoryLoot(message)
     local color, name = message:match("|cff(%x%x%x%x%x%x)|Hitem:[^|]*|h%[([^%]]+)%]|h")
     if color and Tune.STORY_LOOT_COLORS[color:lower()] then
         self:JournalAdd("Loot", { n = name })
+        self:Try("MoodEvent", self.MoodEvent, self, "loot")
     end
 end
 
@@ -8951,7 +9096,7 @@ function Engine:HandleJested(sender)
     if now - (self.State.JestReplyAt or -math.huge) < Tune.JEST_REPLY_GAP then return end
     if math.random() >= Tune.JEST_REPLY_CHANCE then return end
     self.State.JestReplyAt = now
-    C_Timer.After(1.5 + math.random() * 1.5, function()
+    Engine:After(1.5 + math.random() * 1.5, function()
         local friendly = Engine.Data.Taunts and Engine.Data.Taunts.Friendly
         local pool, key = type(friendly) == "table" and friendly.Comeback, "Taunt_Comeback"
         -- Half the time, aimed at their race
@@ -9095,7 +9240,7 @@ function Engine:LoreInstance()
         end
         self.State.BossLoreIndex = index
     end
-    local names = { GetInstanceInfo and Clean((GetInstanceInfo())) or nil, Clean(GetRealZoneText()) }
+    local names = { GetInstanceInfo and Clean((GetInstanceInfo())) or false, Clean(GetRealZoneText()) or false }   -- false, not nil: ipairs stops at nil
     for _, name in ipairs(names) do
         local k = type(name) == "string" and self:DungeonNameKey(name)
         local key = k and index.names[k]
@@ -9423,7 +9568,7 @@ function Engine:WatchRescue(spellName)
         self:ConfirmRescue(name, mob)
         return
     end
-    C_Timer.After(Tune.RESCUE_CHECK_DELAY, function()
+    Engine:After(Tune.RESCUE_CHECK_DELAY, function()
         Engine:Try("CheckRescue", Engine.CheckRescue, Engine, guid, name, mob, single)
     end)
 end
@@ -10399,6 +10544,7 @@ function Engine:TryEverydayMoment(spellID, hardware)
     local name = GetSpellNameSafe(spellID)
     if type(name) ~= "string" then return false end
     if Tune.EAT_DRINK_SPELLS[name:lower()] then
+        self:Try("MoodEvent", self.MoodEvent, self, "meal")
         return self:SayMoment("EatDrink", hardware)
     end
     local gather = Tune.GATHER_SPELLS[name:lower()]
@@ -10468,6 +10614,7 @@ Tune.MOOD_ORDER = { "Grim", "Weary", "Cheerful", "Fierce" }
 
 function Engine:GetMood()
     local mood = MonologueCharDB and MonologueCharDB.Mood
+    if mood == "Drift" then return (self:DriftingMood()) end   -- engine/Mood.lua
     if type(mood) == "string" and Tune.MOODS[mood] then return mood end
     return nil
 end
@@ -10480,6 +10627,10 @@ function Engine:SetMood(name)
         MonologueCharDB.Mood = nil
         return nil
     end
+    if wanted == "drift" then
+        MonologueCharDB.Mood = "Drift"
+        return "Drift"
+    end
     for _, mood in ipairs(Tune.MOOD_ORDER) do
         if mood:lower() == wanted then
             MonologueCharDB.Mood = mood
@@ -10487,6 +10638,12 @@ function Engine:SetMood(name)
         end
     end
     return false
+end
+
+-- What the mood is set to: a mood, "Drift", or nil
+function Engine:MoodSetting()
+    if self:MoodDrifts() then return "Drift" end
+    return self:GetMood()
 end
 
 function Engine:MoodChattiness()
@@ -10568,7 +10725,7 @@ function Engine:HandleBanter(topic, sender, hash)
     end
     if math.random() >= chance then return skip("not this time, " .. math.floor(chance * 100) .. "% chance") end
     self:TalkLog(sender .. " said a " .. topic .. " line: answering")
-    C_Timer.After(1.5 + math.random() * 2, function()
+    Engine:After(1.5 + math.random() * 2, function()
         local deckKey, pool
         if dungeon then deckKey, pool = Engine:DungeonAnswerPool(sender, hash) end
         if not pool then deckKey, pool = Engine:BanterAnswerPool(topic, sender) end
@@ -10868,7 +11025,7 @@ function Engine:HandleGreetedBy(sender)
     end
     self.State.GreetReplyAt[key] = now
     self:TalkLog(sender .. " greeted you: greeting back")
-    C_Timer.After(1.5 + math.random() * 1.5, function()
+    Engine:After(1.5 + math.random() * 1.5, function()
         local deckKey, pool = Engine:GreetReplyPool(sender, unit)
         Engine.State.SpeakTongue = Engine:TongueFor("greet", unit)
         Engine:Try("SayPartyLine", Engine.SayPartyLine, Engine, deckKey, pool, 1, sender, "reply")
@@ -11023,7 +11180,7 @@ function Engine:HandleBanterReply(answerer, topic)
     if math.random() >= Tune.BANTER_CLOSE_CHANCE then return skip("not this time, " .. math.floor(Tune.BANTER_CLOSE_CHANCE * 100) .. "% chance") end
     self:TalkLog(answerer .. " answered you: having the last word")
     self.State.BanterCloseAt = now
-    C_Timer.After(2 + math.random() * 1.5, function()
+    Engine:After(2 + math.random() * 1.5, function()
         local close = Engine.Data.BanterLines and Engine.Data.BanterLines.Close or {}
         local pool, key = close[topic], "Banter_Close_" .. tostring(topic)
         if not UsablePool(pool) then pool, key = close.Any, "Banter_Close_Any" end
@@ -11052,7 +11209,7 @@ end
 function Engine:HandleThanked(sender)
     if not MonologueDB or MonologueDB.partyBanter == false or UnitAffectingCombat("player") then return end
     if math.random() >= Tune.THANKS_REPLY_CHANCE then return end
-    C_Timer.After(1.5 + math.random(), function()
+    Engine:After(1.5 + math.random(), function()
         local pool = Engine.Data.BanterLines and Engine.Data.BanterLines.ThanksReply
         Engine:TalkLog(sender .. " thanked you: answering")
         Engine:SayPartyLine("Banter_ThanksReply", pool, 1, sender, "reply")
@@ -11082,7 +11239,7 @@ function Engine:HandleDuelComm(sender, phase)
         local wait = self.State.DuelAwait
         if not wait or wait.key ~= key then return end
         self.State.DuelAwait = nil
-        C_Timer.After(1.5 + math.random(), function()
+        Engine:After(1.5 + math.random(), function()
             local pool = Engine.Data.DuelTalk and Engine.Data.DuelTalk.WinReply
             Engine:SayPartyLine("DuelTalk_WinReply", pool, 1, sender, "duel")
         end)
@@ -11105,7 +11262,7 @@ function Engine:DuelResultTalk(opponent, won)
     end
     local wait = { key = key, at = GetTime() }
     self.State.DuelAwait = wait
-    C_Timer.After(Tune.DUEL_REPLY_WAIT, function()
+    Engine:After(Tune.DUEL_REPLY_WAIT, function()
         if Engine.State.DuelAwait == wait then
             Engine.State.DuelAwait = nil
             Engine:SpeakDuelLine(opponent, true)
@@ -11213,7 +11370,7 @@ function Engine:PickSomething()
     if isPlayer and not dead then
         if hostile and IsHostilePlayer("target") then return function(hw) return Engine:TauntNow(hw) end, nil, nil, "taunt" end
         if not hostile then
-            if self:GreetBlocked("target") or (self.State.GreetedAt or {})[Clean(UnitGUID("target")) or ""] then
+            if self.State.Choosing or self:GreetBlocked("target") or (self.State.GreetedAt or {})[Clean(UnitGUID("target")) or ""] then
                 -- Already met: friendly small talk. Ribbing is the Taunt button's job, never this.
                 return function(hw) return Engine:ChatFriend(hw) end, nil, nil, "friendly chat"
             end
@@ -11264,6 +11421,9 @@ function Engine:PickSomething()
     local deckKey, pool = self:PickIdentityPool("Idle")
     if pool then return deckKey, pool, nil, "idle" end
     if dungeonPool then return dungeonDeck, dungeonPool, nil, "dungeon" end
+    -- Nothing of your own: the moment after all, so a press is never silent
+    local momentDeck, momentPool, label = self:ContextPool("Idle", true)
+    if momentPool then return momentDeck, momentPool, nil, "moment: " .. tostring(label) end
     return nil
 end
 
@@ -11276,7 +11436,7 @@ function Engine:SaySomething()
         return false
     end
     local inCombat = UnitAffectingCombat("player") and true or false
-    if inCombat then
+    if inCombat and not self.State.Choosing then
         local allowed, why = self:FightLineAllowed(nil, nil, false)
         if not allowed then
             Print("Saving your breath: " .. why .. ".")
@@ -11607,7 +11767,7 @@ function Engine:HandleMirrorTimer(event, timerName, value, _, scale)
     local token = {}
     state.BreathToken = token
     local left = (tonumber(Clean(value)) or 60000) / 1000
-    C_Timer.After(math.max(1, left * 0.5), function()
+    Engine:After(math.max(1, left * 0.5), function()
         if state.BreathToken ~= token then return end
         state.BreathToken = nil
         if UnitIsDeadOrGhost("player") then return end
@@ -11634,7 +11794,7 @@ function Engine:CheckFalling()
     state.FallStart, state.FallHealth = nil, nil
     if GetTime() - started < Tune.FALL_MIN_TIME or not before then return end
     -- The damage lands a moment after you do
-    C_Timer.After(0.4, function()
+    Engine:After(0.4, function()
         local hp, maxHp = Clean(UnitHealth("player")), Clean(UnitHealthMax("player"))
         if type(hp) ~= "number" or type(maxHp) ~= "number" or maxHp <= 0 or hp <= 0 then return end
         if UnitIsDeadOrGhost("player") then return end
@@ -11789,6 +11949,7 @@ function Engine:HandleRestingChanged()
     local was = self.State.WasResting
     self.State.WasResting = resting
     if was == nil or not resting or was then return end
+    self:Try("MoodRested", self.MoodRested, self)
     if UnitAffectingCombat("player") or UnitIsDeadOrGhost("player") then return end
     -- An inn only: walking onto a city's streets is not sitting down by the fire
     if self:Context(true).place ~= "Inn" then return end
@@ -11811,6 +11972,7 @@ function Engine:CheckAllyDown(unit)
     local name = ShortName(Clean(UnitName(unit)))
     if not name then return end
     self:Debug("party: " .. name .. " died")
+    self:Try("MoodEvent", self.MoodEvent, self, "allydeath")
     self:Try("AdventureNote", self.AdventureNote, self, "AllyDeath", { n = name, by = self.State.FightBoss
         or (self.State.FightFoe and self.State.FightFoe.name) })
     local buddyKey, buddyPool = self:BuddyPool(name, "AllyDown")
@@ -12232,6 +12394,7 @@ do
             if isLogin == true then MonologueCharDB.companionOut = false end
             Engine.State.PetReady = false
             Engine:Try("PruneSessionTables", Engine.PruneSessionTables, Engine, true)
+            Engine:Try("ResyncAfterLoading", Engine.ResyncAfterLoading, Engine)
         end
         if event == "UNIT_HEALTH" then
             Engine:Try("HandlePetHealth", Engine.HandlePetHealth, Engine)
@@ -12338,7 +12501,7 @@ do
     end
 end
 
-frame:SetScript("OnEvent", function(_, event, ...)
+function Engine:OnGameEvent(event, ...)
     if event == "ADDON_LOADED" then
         local addonName = ...
         if addonName == ADDON_NAME then
@@ -12350,7 +12513,7 @@ frame:SetScript("OnEvent", function(_, event, ...)
         if not MonologueDB or not MonologueCharDB then Engine:InitializeDB() end
         Engine.State.WasResting = Clean(IsResting()) and true or false
         if MonologueDB and MonologueDB.outOfCharacter then
-            C_Timer.After(8, function()
+            Engine:After(8, function()
                 Print("|cffaaaaaaYou're out of character|r (no translation, no automatic lines). /mono ic or the keybind turns it back on.")
             end)
         end
@@ -12360,15 +12523,15 @@ frame:SetScript("OnEvent", function(_, event, ...)
         Engine:InstallPressHooks()
         Engine:Try("HandleZoneChange", Engine.HandleZoneChange, Engine, false, true)
         Engine:Try("HandleRosterUpdate", Engine.HandleRosterUpdate, Engine)
-        C_Timer.After(10, function() Engine:Try("AnnounceVersion", Engine.AnnounceVersion, Engine) end)
+        Engine:After(10, function() Engine:Try("AnnounceVersion", Engine.AnnounceVersion, Engine) end)
         if not MonologueCharDB.welcomed then
-            C_Timer.After(6, function()
+            Engine:After(6, function()
                 if MonologueUI and MonologueUI.ShowWelcome then MonologueUI:ShowWelcome() end
             end)
         elseif not MonologueDB.simpleIntroShown then
             -- Players from before the simple menu: one card (per account) to try it and say
             -- what they think. Brand-new players get the welcome card instead.
-            C_Timer.After(6, function()
+            Engine:After(6, function()
                 if MonologueUI and MonologueUI.ShowSimpleIntro then MonologueUI:ShowSimpleIntro() end
             end)
         end
@@ -12393,6 +12556,7 @@ frame:SetScript("OnEvent", function(_, event, ...)
         Engine:BuildActiveProfile(newLevel)
         local recent = Engine:GetRecent()
         recent.levelAt, recent.levelUsed = GetTime(), nil
+        if MonologueCharDB then Engine:Try("MoodEvent", Engine.MoodEvent, Engine, "level") end
         if MonologueCharDB and Tune.STORY_LEVELS[tonumber(newLevel) or 0] then
             Engine:Try("JournalAdd", Engine.JournalAdd, Engine, "Level", { n = tostring(newLevel) })
         end
@@ -12400,6 +12564,7 @@ frame:SetScript("OnEvent", function(_, event, ...)
 
     elseif event == "ADDON_RESTRICTION_STATE_CHANGED" then
         local restrictionType, restrictionState = ...
+        restrictionType, restrictionState = Clean(restrictionType), Clean(restrictionState)
         if type(restrictionType) == "boolean" then
             -- Untyped form: it also fires for ordinary combat, so it can't tell us chat is
             -- blocked. Informational only; encounters come from ENCOUNTER_START and the
@@ -12442,7 +12607,7 @@ frame:SetScript("OnEvent", function(_, event, ...)
             -- exact trigger is caught live
             if MonologueDB and MonologueDB.debugMode then
                 Engine:Debug(event .. ": " .. tostring(blockedFunction) .. " was blocked")
-                local stack = debugstack(2, 4, 0)
+                local stack = debugstack(5, 4, 0)   -- past this handler, Engine:Try and the event script
                 if type(stack) == "string" then
                     for line in stack:gmatch("[^\n]+") do
                         Engine:Debug("  " .. line)
@@ -12473,7 +12638,10 @@ frame:SetScript("OnEvent", function(_, event, ...)
         local encounterID, encounterName, _, _, success = ...
         Engine.State.InEncounter = false
         Engine.State.BossScene = nil
-        if Clean(success) == 1 then Engine:Try("NoteBossBeaten", Engine.NoteBossBeaten, Engine, Clean(encounterName)) end
+        if Clean(success) == 1 then
+            Engine:Try("NoteBossBeaten", Engine.NoteBossBeaten, Engine, Clean(encounterName))
+            Engine:Try("MoodEvent", Engine.MoodEvent, Engine, "boss")
+        end
         Engine:UpdateRestrictionState()
         encounterID = Clean(encounterID)
         if Clean(success) == 1 and encounterID then
@@ -12585,8 +12753,8 @@ frame:SetScript("OnEvent", function(_, event, ...)
     elseif event == "CHAT_MSG_ADDON" then
         if MonologueDB and MonologueCharDB then
             local prefix, text, channel, sender = ...
-            if prefix == "MONO_VER" then
-                Engine:Try("HandleVersionMessage", Engine.HandleVersionMessage, Engine, text, channel, sender)
+            if Clean(prefix) == "MONO_VER" then
+                Engine:Try("HandleVersionMessage", Engine.HandleVersionMessage, Engine, Clean(text), Clean(channel), sender)
             else
                 Engine:HandleAddonMessage(...)
             end
@@ -12602,9 +12770,10 @@ frame:SetScript("OnEvent", function(_, event, ...)
     elseif event == "LANGUAGE_LIST_CHANGED" then
         Engine.State.TongueAt = nil
     end
-end)
+end
+frame:SetScript("OnEvent", function(_, event, ...) Engine:Try(event, Engine.OnGameEvent, Engine, event, ...) end)
 
-unitFrame:SetScript("OnEvent", function(_, event, unit, ...)
+function Engine:OnUnitEvent(event, unit, ...)
     if not MonologueDB or not MonologueCharDB then return end
 
     if event == "UNIT_HEALTH" then
@@ -12622,7 +12791,8 @@ unitFrame:SetScript("OnEvent", function(_, event, unit, ...)
     elseif event == "UNIT_THREAT_SITUATION_UPDATE" then
         if unit == "player" then Engine:Try("CheckAggroLost", Engine.CheckAggroLost, Engine) end
     end
-end)
+end
+unitFrame:SetScript("OnEvent", function(_, event, ...) Engine:Try(event, Engine.OnUnitEvent, Engine, event, ...) end)
 
 ---------------------------------------------------------------------------
 -- Ability-press probe (/mono probe)
@@ -12653,7 +12823,7 @@ local function ProbeFire(hookName)
     end
     Engine.State.LastSendSource = "probe:" .. hookName
     -- ADDON_ACTION_BLOCKED may arrive a moment after the call, so report shortly after
-    C_Timer.After(0.5, function()
+    Engine:After(0.5, function()
         local blockedBy = Engine.State.SendBlockedBy
         if sent and not blockedBy then
             Print("|cff00ff00Probe: /s from " .. hookName .. " was SENT.|r This key counts as a key press for /s lines.")
@@ -12813,7 +12983,9 @@ local function PrintHelp()
     DEFAULT_CHAT_FRAME:AddMessage("  /mono greet - say hello to your target now: a friendly player, an NPC, a boss or a leader (or say a waiting greeting)")
     DEFAULT_CHAT_FRAME:AddMessage("  /mono ic | ooc - in character (translate, speak) or out of character (also a keybind)")
     DEFAULT_CHAT_FRAME:AddMessage("  /mono keep <word> | unkeep <word> - words that are never translated (/mono keep lists them)")
-    DEFAULT_CHAT_FRAME:AddMessage("  /mono mood <grim|weary|cheerful|fierce|off> - how your character feels today")
+    DEFAULT_CHAT_FRAME:AddMessage("  /mono mood <grim|weary|cheerful|fierce|drift|off> - how your character feels today (drift: it follows how the day goes)")
+    DEFAULT_CHAT_FRAME:AddMessage("  /mono pick - choose from three lines for your target or the moment (also a keybind)")
+    DEFAULT_CHAT_FRAME:AddMessage("  /mono bubbles <on|off> - automatic lines only as bubbles for you and Monologue users in your group")
     DEFAULT_CHAT_FRAME:AddMessage("  /mono say - say something that fits the moment, or about the boss or leader you target (also a button and a keybind)")
     DEFAULT_CHAT_FRAME:AddMessage("  /mono talk - what's been said back and forth with other Monologue users, and why a reply didn't come")
     DEFAULT_CHAT_FRAME:AddMessage("  /mono say <idle|kill|pull|hurt|interrupt|heal|defend|greet|cry> [chance %] - a line on demand, for macros")
@@ -13332,15 +13504,26 @@ SlashCmdList["MONOLOGUE"] = function(msg)
             Print("Translate on: " .. tostring(MonologueDB.translateKey or "ENTER"):lower() .. ". /mono sendkey <enter|shift|ctrl>")
         end
 
+    elseif cmd == "pick" then
+        if MonologueUI and MonologueUI.ToggleChoices then MonologueUI:ToggleChoices() end
+
+    elseif cmd == "bubbles" then
+        if arg == "on" or arg == "off" then MonologueDB.partyBubbles = arg == "on" end
+        Print(MonologueDB.partyBubbles and "Quiet party bubbles are on: automatic lines show only to you and group members who run Monologue."
+            or "Quiet party bubbles are off. /mono bubbles on")
+        if MonologueUI and MonologueUI.RefreshLines then MonologueUI:RefreshLines() end
+
     elseif cmd == "mood" then
         if not arg or arg == "" then
-            Print("Mood: " .. (Engine:GetMood() or "normal") .. ". /mono mood <grim|weary|cheerful|fierce|off>")
+            Print("Mood: " .. (Engine:GetMood() or "normal") .. (Engine:MoodDrifts() and " (drifting)" or "")
+                .. ". /mono mood <grim|weary|cheerful|fierce|drift|off>")
         else
             local mood = Engine:SetMood(arg)
             if mood == false then
-                Print("Moods: grim, weary, cheerful, fierce (or off).")
+                Print("Moods: grim, weary, cheerful, fierce, drift (or off).")
             else
-                Print("Mood: " .. (mood or "normal") .. ".")
+                Print(mood == "Drift" and "Your mood now drifts with how the day goes. /mono context shows it."
+                    or ("Mood: " .. (mood or "normal") .. "."))
                 if MonologueUI and MonologueUI.OnVoiceChanged then pcall(MonologueUI.OnVoiceChanged, MonologueUI) end
             end
         end

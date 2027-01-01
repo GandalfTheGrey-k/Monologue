@@ -43,13 +43,33 @@ R["Molten Core"] = {
         "Even the air tastes of ash.",
     },
     Races = {
-        Dwarf = { "My cousins' greed lit this fire. We'll be the ones to put it out." },
-        Tauren = { "The earth mother weeps for what burns here." },
+        Dwarf = {
+            "My cousins' greed lit this fire. We'll be the ones to put it out.",
+            "Thaurissan wanted a weapon, and he got a master. Serves him right.",
+            "I've stood by forges all my life, and I've never felt heat that hated me.",
+        },
+        Tauren = {
+            "The earth mother weeps for what burns here.",
+            "Fire has its place in the world. This is not it.",
+            "I left my totem by the door. It did not want to come in.",
+        },
     },
     Classes = {
-        SHAMAN = { "The fire here isn't wild. It's been enslaved. Can you feel it?" },
-        MAGE = { "Frost spells are worth their weight in gold down here." },
-        WARLOCK = { "Imps would feel right at home. I don't." },
+        SHAMAN = {
+            "The fire here isn't wild. It's been enslaved. Can you feel it?",
+            "Every flame in here bends toward him. They haven't any choice.",
+            "I asked the fire to let us pass. It screamed.",
+        },
+        MAGE = {
+            "Frost spells are worth their weight in gold down here.",
+            "I'm freezing things as fast as I can, and they're still melting.",
+            "Don't anybody ask me for a fire spell. Look around you.",
+        },
+        WARLOCK = {
+            "Imps would feel right at home. I don't.",
+            "My imp wants to stay. We're going to have words about that.",
+            "I know a thing or two about burning, and I'd still like to leave.",
+        },
     },
 }
 
@@ -85,12 +105,28 @@ R["Onyxia's Lair"] = {
         "Her kin in the marsh have been raiding our outposts. That ends here.",
     },
     Races = {
-        Human = { "She sat in our king's court and whispered in Bolvar's ear. I want her gone." },
-        Orc = { "Her father's schemes helped chain the red dragons to my clan's old masters. I remember." },
+        Human = {
+            "She sat in our king's court and whispered in Bolvar's ear. I want her gone.",
+            "I bowed to her once, in the keep. I've felt sick about it ever since.",
+            "She smiled at all of us while Westfall starved.",
+        },
+        Orc = {
+            "Her father's schemes helped chain the red dragons to my clan's old masters. I remember.",
+            "My people were sold to dragons before. Never again.",
+            "Hang her head over the gate at home, and let every orc walk under it.",
+        },
     },
     Classes = {
-        WARRIOR = { "Keep her facing the wall. Whatever happens, keep her facing the wall." },
-        ROGUE = { "Treasure piles everywhere. I'm not touching any of it. Probably." },
+        WARRIOR = {
+            "Keep her facing the wall. Whatever happens, keep her facing the wall.",
+            "If she turns round, that's my fault. So she's not turning round.",
+            "Let her look at me. Only at me.",
+        },
+        ROGUE = {
+            "Treasure piles everywhere. I'm not touching any of it. Probably.",
+            "I've found the soft spot behind the knee. Everything's got one.",
+            "There's a tail on this end, and I've met it once already.",
+        },
     },
 }
 
@@ -117,13 +153,33 @@ R["Blackwing Lair"] = {
         "There's chromatic blood on the floor. Don't step in it.",
     },
     Races = {
-        Dwarf = { "Dark Irons below, dragons above. This mountain was ours once." },
-        Orc = { "The Blackrock clan held these halls. Now dragons rule them." },
+        Dwarf = {
+            "Dark Irons below, dragons above. This mountain was ours once.",
+            "My people cut these stairs. Look what's walking on them.",
+            "I don't mind the dragons so much as what they've done to the stonework.",
+        },
+        Orc = {
+            "The Blackrock clan held these halls. Now dragons rule them.",
+            "Those orcs up here bred dragons for him and called it honor.",
+            "My clan wore chains like these. I'd know the sound anywhere.",
+        },
     },
     Classes = {
-        PRIEST = { "He calls out each of our classes. Be ready when he says 'priest'." },
-        HUNTER = { "He'll break my bow when he calls on hunters. I've got spares." },
-        DRUID = { "When he calls on druids, I turn into a cat. He thinks that's funny." },
+        PRIEST = {
+            "He calls out each of our classes. Be ready when he says 'priest'.",
+            "If my healing starts to hurt, tell me fast. He can do that.",
+            "I've never prayed on top of a volcano before. It focuses the mind.",
+        },
+        HUNTER = {
+            "He'll break my bow when he calls on hunters. I've got spares.",
+            "My pet doesn't like the smell up here, and she's fond of bad smells.",
+            "That's a lot of wings. I'll start with the closest.",
+        },
+        DRUID = {
+            "When he calls on druids, I turn into a cat. He thinks that's funny.",
+            "Nature never made anything with five colours of scale. He did.",
+            "There's nothing growing up here. Not even moss.",
+        },
     },
 }
 
@@ -149,12 +205,28 @@ R["Zul'Gurub"] = {
         "This was the greatest troll city in the south. Look at it now.",
     },
     Races = {
-        Troll = { "My people's oldest gods are chained here. We'll set them free." },
-        NightElf = { "The trolls once held most of this world. This is what's left of their empire." },
+        Troll = {
+            "My people's oldest gods are chained here. We'll set them free.",
+            "My grandmother would spit if she saw what they feed him in here.",
+            "These stones know my blood. I'd like them not to taste it.",
+        },
+        NightElf = {
+            "The trolls once held most of this world. This is what's left of their empire.",
+            "We fought their empires when the world was young. I'd hoped it was finished.",
+            "They carved serpents over every door. Nobody thought to ask why.",
+        },
     },
     Classes = {
-        PRIEST = { "Hakkar's priests serve blood. Mine serve the Light. We'll see who wins." },
-        SHAMAN = { "The loa are crying out. Can't you hear them?" },
+        PRIEST = {
+            "Hakkar's priests serve blood. Mine serve the Light. We'll see who wins.",
+            "They bleed for him, and he only ever gets thirstier.",
+            "I know what real faith sounds like, and it isn't that chanting.",
+        },
+        SHAMAN = {
+            "The loa are crying out. Can't you hear them?",
+            "Bat, snake, spider, tiger, panther. They're tied up in there like dogs.",
+            "The spirits here are so old that they've forgotten how to be asked nicely.",
+        },
     },
 }
 
@@ -181,12 +253,28 @@ R["Ruins of Ahn'Qiraj"] = {
         "The War of the Shifting Sands started here. We'll end it here.",
     },
     Races = {
-        NightElf = { "My people sealed this place behind the Scarab Wall a thousand years ago. Fandral's son died in that war." },
-        Tauren = { "The Cenarion Circle sent us. The earth here is sick." },
+        NightElf = {
+            "My people sealed this place behind the Scarab Wall a thousand years ago. Fandral's son died in that war.",
+            "I know some of the names carved by that wall.",
+            "Valstann Staghelm was torn apart in front of his father. I was told that as a child.",
+        },
+        Tauren = {
+            "The Cenarion Circle sent us. The earth here is sick.",
+            "The silithid eat the land from underneath, where it can't cry out.",
+            "I walk with the Circle on this one. The earth asked us to.",
+        },
     },
     Classes = {
-        DRUID = { "The Cenarion Circle remembers this war. Every druid does." },
-        MAGE = { "Moam eats magic. I'm keeping my distance." },
+        DRUID = {
+            "The Cenarion Circle remembers this war. Every druid does.",
+            "I've looked for one green thing since we came in. There isn't one.",
+            "We sealed this once, with roots and stone. Roots don't hold forever.",
+        },
+        MAGE = {
+            "Moam eats magic. I'm keeping my distance.",
+            "That obsidian's soaking up every spark I throw at it.",
+            "I've read about this city. The books were far too cheerful.",
+        },
     },
 }
 
@@ -213,13 +301,33 @@ R["Temple of Ahn'Qiraj"] = {
         "My head aches just from being down here.",
     },
     Races = {
-        NightElf = { "My ancestors sealed this evil away. We came back to finish it." },
-        Troll = { "Even the oldest loa would fear what's under this temple." },
+        NightElf = {
+            "My ancestors sealed this evil away. We came back to finish it.",
+            "They sang about this war to me when I was little. It wasn't a lullaby.",
+            "Ten thousand years of watching the wrong things, and this was under us all along.",
+        },
+        Troll = {
+            "Even the oldest loa would fear what's under this temple.",
+            "The loa went quiet when we came down the stairs. All of them.",
+            "My people fought these bugs when we had an empire. We didn't tell nice stories about it.",
+        },
     },
     Classes = {
-        PRIEST = { "The whispers tug at my mind. The Light keeps them out. Mostly." },
-        PALADIN = { "There's no Light down here. I'll have to bring my own." },
-        WARLOCK = { "I've heard demons whisper. This is something older." },
+        PRIEST = {
+            "The whispers tug at my mind. The Light keeps them out. Mostly.",
+            "It knows my name, and it uses my mother's voice to say it.",
+            "If I start talking and it isn't to you, shake me.",
+        },
+        PALADIN = {
+            "There's no Light down here. I'll have to bring my own.",
+            "I've said the same prayer four times, and something keeps answering. It isn't the Light.",
+            "Stay close to me. I'll hold this little bit of light as long as I can.",
+        },
+        WARLOCK = {
+            "I've heard demons whisper. This is something older.",
+            "My demons won't go any further. I've never seen them frightened before.",
+            "It made me an offer just now. I didn't like how good it was.",
+        },
     },
 }
 
@@ -244,15 +352,43 @@ R["Naxxramas"] = {
         "The constructs are stitched from the dead of Lordaeron.",
         "When the necropolis falls, the Plaguelands breathe easier.",
     },
-    Alliance = { "Lordaeron was ours. This floating tomb is what's left of it." },
-    Horde = { "The Forsaken want this place torn down stone by stone." },
+    Alliance = {
+        "Lordaeron was ours. This floating tomb is what's left of it.",
+        "These were our neighbours. They deserve better than stitches and straw.",
+        "We left Lordaeron to this. I'd like to start putting it right.",
+    },
+    Horde = {
+        "The Forsaken want this place torn down stone by stone.",
+        "The Dark Lady broke free of this place's masters. We've come to settle it for her.",
+        "They'd put every one of us on a slab in here. Burn it down.",
+    },
     Races = {
-        Scourge = { "I know these halls. Kel'Thuzad's power made me what I am. Now I'll unmake him." },
-        Human = { "Stratholme is just below us. I can't forget what happened there." },
+        Scourge = {
+            "I know these halls. Kel'Thuzad's power made me what I am. Now I'll unmake him.",
+            "Somewhere in here there's a table with my name on it. I want to break it.",
+            "He's whispering to me. I've told him I'm busy.",
+        },
+        Human = {
+            "Stratholme is just below us. I can't forget what happened there.",
+            "I keep checking the faces. I can't stop myself.",
+            "My father was a farmer up here. He ate the bread.",
+        },
     },
     Classes = {
-        PALADIN = { "The Light burns bright here. The dead don't like it." },
-        PRIEST = { "The Light has never been needed so much as here." },
-        MAGE = { "Kel'Thuzad was one of Dalaran's best. I'd rather not end like him." },
+        PALADIN = {
+            "The Light burns bright here. The dead don't like it.",
+            "Those four carried hammers like mine. It could have been any of us.",
+            "The Ashbringer's in here somewhere, and it's been turned.",
+        },
+        PRIEST = {
+            "The Light has never been needed so much as here.",
+            "I can't save them. I can let them go. That'll have to do.",
+            "There's someone weeping behind that wall, and I don't think they're alive.",
+        },
+        MAGE = {
+            "Kel'Thuzad was one of Dalaran's best. I'd rather not end like him.",
+            "He told Dalaran it was research. That's how it always starts.",
+            "It's his cold, not winter's. I can't turn it the way I'm used to.",
+        },
     },
 }

@@ -99,6 +99,7 @@ engine (`engine/Awareness.lua`) picks them when they fit:
 | `dungeons/Raids.lua` | Each raid's `Enter` and `Inside` lines | Zoning in; Say Something inside |
 | `situations/Quests.lua` | Lines for any quest (`Generic`) and for well-known ones (`Named`, by exact title) | Taking, working on, finishing and handing in a quest; the creatures it wants |
 | `situations/NPCs.lua` | Notable NPCs by name, any other by role (innkeeper, guard, flight master...) | Greet, Say Something and Taunt on a friendly NPC |
+| `situations/Strangers.lua` | A friendly player you don't know yet: anyone, their race, your own kin | Greet, and Say Something's first hello, when no friend note, guild, stance or sheet greeting fits |
 
 How to write them:
 
@@ -111,8 +112,14 @@ How to write them:
   its fallback is "the one who sent me".
 - **NPC Taunts are ribbing**, never a threat: "Your ale tastes like dishwater."
 - **"safe here" and "home ground"** are held back on hostile or contested ground (`MomentWords.safehere`).
-- Each zone needs at least 6 idle and 3 greet lines, each territory 8 and 4, each NPC role 6 per
-  button, each raid 6 entry and 10 inside lines. The scratchpad's `lint_aware.py` checks them.
+- **Minimum sizes:**
+  - Zones: 12 idle and 6 greet lines. Named places: 6 idle, and 3 greet where they have any.
+  - Named quests: 6 idle, 4 for taking it, 4 for handing it in, 4 per target. Generic quest lists: 6.
+  - Named NPCs: 6 per button for `Own` or `Any`, 4 for `Other`. NPC roles: 6 per button.
+  - Territories: 8 idle and 4 greet lines. Raids: 6 entry and 10 inside lines.
+  - Any list for one faction, race or class: 3.
+- **Name something true of the place or person**: who lives there, what happened, what you can see.
+  A line that would fit anywhere doesn't count.
 
 ## Pool sizes
 

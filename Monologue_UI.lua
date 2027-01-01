@@ -17,11 +17,11 @@ local SAFE = MonologueEngine and MonologueEngine.Safe or _G
 local UnitAffectingCombat, UnitExists, UnitGUID, UnitIsFriend, UnitIsPlayer, UnitIsUnit, UnitLevel, UnitName = SAFE.UnitAffectingCombat, SAFE.UnitExists, SAFE.UnitGUID, SAFE.UnitIsFriend, SAFE.UnitIsPlayer, SAFE.UnitIsUnit, SAFE.UnitLevel, SAFE.UnitName
 local UnitRace = SAFE.UnitRace
 
-local PANEL_WIDTH = 560
+local PANEL_WIDTH = 660
 local PANEL_HEIGHT = 724
 local LEFT = 22
 local CONTROL_X = 210
-local DROPDOWN_WIDTH = 220
+local DROPDOWN_WIDTH = 250
 
 local INTENSITY_OPTIONS = {
     { value = 0, text = "Off" },
@@ -59,6 +59,20 @@ local function CreateLabel(parent, text, template)
     label:SetJustifyH("LEFT")
     label:SetText(text)
     return label
+end
+
+-- The game never clips or wraps a button's text, so a button is at least as wide as its words
+local BUTTON_PAD = 20
+local function FitButton(button, width)
+    local label = button.Text or (button.GetFontString and button:GetFontString())
+    local text = label and label.GetStringWidth and label:GetStringWidth() or 0
+    button:SetWidth(math.max(width, math.ceil(text) + BUTTON_PAD))
+end
+
+-- One line in the space it has; the game ends it with "..." when it's longer
+local function OneLine(label, width)
+    label:SetWidth(width)
+    label:SetWordWrap(false)
 end
 
 local function CreateSectionHeader(parent, text, y)
@@ -296,7 +310,7 @@ function UI:CreatePanel()
     local outText = CreateLabel(f, "|cff888888Type a line and press Translate to hear it in your character's accent.|r", "GameFontHighlightSmall")
     outText:SetPoint("TOPLEFT", LEFT, -426)
     outText:SetWidth(PANEL_WIDTH - LEFT * 2)
-    outText:SetHeight(48)
+    outText:SetHeight(36)
     outText:SetJustifyV("TOP")
     outText:SetWordWrap(true)
 
@@ -323,7 +337,7 @@ function UI:CreatePanel()
     -----------------------------------------------------------------------
     -- Debug Mode (MonologueDB.debugMode, also /mono debug)
     -----------------------------------------------------------------------
-    controls.debug = CreateCheckbox(f, "Debug Mode: OFF", -480,
+    controls.debug = CreateCheckbox(f, "Debug Mode: OFF", -466,
         function() return MonologueDB.debugMode end,
         function(value) MonologueEngine:SetDebugMode(value) end)
     local baseDebugRefresh = controls.debug.Refresh
@@ -340,7 +354,7 @@ function UI:CreatePanel()
     controls.debug:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
     -- Strict Safe-Mode (MonologueDB.strictSafeMode, also /mono safemode)
-    controls.strict = CreateCheckbox(f, "Strict Safe-Mode (Manual & Local Only)", -506,
+    controls.strict = CreateCheckbox(f, "Strict Safe-Mode (Manual & Local Only)", -492,
         function() return MonologueDB.strictSafeMode end,
         function(value) MonologueDB.strictSafeMode = value and true or false end)
     controls.strict:SetScript("OnEnter", function(self)
@@ -353,7 +367,7 @@ function UI:CreatePanel()
 
     -- Translate In (MonologueDB.translateChannels): which chat channels get the accent
     local channelLabel = CreateLabel(f, "Translate in:", "GameFontNormal")
-    channelLabel:SetPoint("TOPLEFT", LEFT, -540)
+    channelLabel:SetPoint("TOPLEFT", LEFT, -526)
     local channelHint = CreateLabel(f, "|cff888888your typed chat and Monologue's own lines|r", "GameFontHighlightSmall")
     channelHint:SetPoint("LEFT", channelLabel, "RIGHT", 8, 0)
     controls.channels = {}
@@ -366,7 +380,7 @@ function UI:CreatePanel()
         local col, row = (i - 1) % 4, math.floor((i - 1) / 4)
         local cb = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
         cb:SetSize(24, 24)
-        cb:SetPoint("TOPLEFT", LEFT - 4 + col * 108, -556 - row * 24)
+        cb:SetPoint("TOPLEFT", LEFT - 4 + col * 108, -542 - row * 24)
         local label = cb.Text or cb.text
         if not label then
             label = cb:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
@@ -386,7 +400,7 @@ function UI:CreatePanel()
     end
 
     -- Live preview and speech effects (MonologueDB.chatPreview / speechEffects)
-    controls.preview = CreateCheckbox(f, "Preview above the chat box", -608,
+    controls.preview = CreateCheckbox(f, "Preview above the chat box", -594,
         function() return MonologueDB.chatPreview ~= false end,
         function(value) MonologueDB.chatPreview = value and true or false end)
     controls.preview:SetScript("OnEnter", function(self)
@@ -396,11 +410,11 @@ function UI:CreatePanel()
         GameTooltip:Show()
     end)
     controls.preview:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    controls.effects = CreateCheckbox(f, "Speech effects", -608,
+    controls.effects = CreateCheckbox(f, "Speech effects", -594,
         function() return MonologueDB.speechEffects ~= false end,
         function(value) MonologueDB.speechEffects = value and true or false end)
     controls.effects:ClearAllPoints()
-    controls.effects:SetPoint("TOPLEFT", LEFT + 212, -608)
+    controls.effects:SetPoint("TOPLEFT", LEFT + 212, -594)
     controls.effects:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:AddLine("Speech effects", 1, 0.82, 0)
@@ -408,7 +422,7 @@ function UI:CreatePanel()
         GameTooltip:Show()
     end)
     controls.effects:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    controls.typos = CreateCheckbox(f, "Fix common typos", -632,
+    controls.typos = CreateCheckbox(f, "Fix common typos", -620,
         function() return MonologueDB.fixTypos == true end,
         function(value) MonologueDB.fixTypos = value and true or false end)
     controls.typos:SetScript("OnEnter", function(self)
@@ -422,7 +436,7 @@ function UI:CreatePanel()
 
     -- Send key (MonologueDB.translateKey, also /mono sendkey)
     local sendKeyLabel = CreateLabel(f, "Translate on:")
-    sendKeyLabel:SetPoint("TOPLEFT", LEFT + 212, -637)
+    sendKeyLabel:SetPoint("TOPLEFT", LEFT + 212, -627)
     controls.sendKey = CreateDropdown(f, 150, {
             { value = "ENTER", text = "Enter" },
             { value = "SHIFT", text = "Shift+Enter only" },
@@ -457,9 +471,8 @@ function UI:CreatePanel()
     simpleBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
     local status = CreateLabel(f, "", "GameFontDisableSmall")
-    status:SetPoint("BOTTOMLEFT", LEFT + 104, 26)
-    status:SetWidth(PANEL_WIDTH - LEFT * 2 - 384)
-    status:SetWordWrap(true)
+    status:SetPoint("BOTTOMLEFT", LEFT, 54)
+    OneLine(status, PANEL_WIDTH - LEFT * 2)
     controls.status = status
 
     local closeBtn = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
@@ -486,7 +499,8 @@ end
 
 function UI:Refresh()
     if self.RefreshSimple then pcall(self.RefreshSimple, self) end
-    if not self.Frame or not MonologueDB or not MonologueCharDB then return end
+    -- Hidden: opening the tab refreshes it
+    if not self.Frame or not self.Frame:IsShown() or not MonologueDB or not MonologueCharDB then return end
     local controls = self.Controls
 
     controls.enabled:Refresh()
@@ -613,9 +627,10 @@ function UI:AddTabs(frame, active)
         if previous then
             button:SetPoint("RIGHT", previous, "LEFT", -3, 0)
         else
-            button:SetPoint("TOPRIGHT", -36, -18)
+            button:SetPoint("TOPRIGHT", -42, -18)
         end
         button:SetText(tab.text)
+        FitButton(button, tab.width)
         button:SetScript("OnClick", function() UI:ShowTab(tab.key) end)
         -- The current tab is shown pressed and can't be clicked
         if tab.key == active then button:Disable() end
@@ -626,6 +641,7 @@ function UI:AddTabs(frame, active)
     bug:SetSize(68, 22)
     bug:SetPoint("RIGHT", previous, "LEFT", -10, 0)
     bug:SetText("Report Bug")
+    FitButton(bug, 68)
     bug:SetScript("OnClick", function() UI:ShowBugReport() end)
     bug:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
@@ -786,18 +802,18 @@ function UI:CreateLinesPanel()
     -- Where
     CreateSectionHeader(f, "Where to Speak in /s", -52)
     Hint("When you use an ability, your character now and then says a line in /s. The spell you use picks the line.", -70)
-    l.master = Box("enabled", "Speak in /s when I use abilities", LEFT - 4, -96)
+    l.master = Box("enabled", "Speak in /s when I use abilities", LEFT - 4, -86)
     l.places = {
-        Box("world", "Open world (mobs)", LEFT + 16, -124),
-        Box("worldpvp", "World PvP (players)", LEFT + 216, -124),
-        Box("dungeon", "Dungeons", LEFT + 16, -150),
-        Box("raid", "Raids", LEFT + 216, -150),
-        Box("battleground", "Battlegrounds", LEFT + 16, -176),
-        Box("boss", "Boss fights", LEFT + 216, -176),
+        Box("world", "Open world (mobs)", LEFT + 16, -114),
+        Box("worldpvp", "World PvP (players)", LEFT + 216, -114),
+        Box("dungeon", "Dungeons", LEFT + 16, -140),
+        Box("raid", "Raids", LEFT + 216, -140),
+        Box("battleground", "Battlegrounds", LEFT + 16, -166),
+        Box("boss", "Boss fights", LEFT + 216, -166),
     }
 
     -- How often
-    CreateSectionHeader(f, "How Often", -214)
+    CreateSectionHeader(f, "How Often", -204)
     l.pullSlider = CreateSlider(f, "Against mobs, say a line about every...", 230, 1, 10, 1,
         function() return MonologueDB.pullEvery end,
         function(value)
@@ -807,7 +823,7 @@ function UI:CreateLinesPanel()
         end,
         function(value) return value == 1 and "every pull" or (value .. " pulls") end,
         "every pull", "10 pulls")
-    l.pullSlider:SetPoint("TOPLEFT", LEFT, -232)
+    l.pullSlider:SetPoint("TOPLEFT", LEFT, -222)
 
     l.gapSlider = CreateSlider(f, "Wait at least this long between lines...", 230, 30, 600, 30,
         function() return MonologueDB.pressVoice.gap end,
@@ -816,7 +832,7 @@ function UI:CreateLinesPanel()
             UI:RefreshLines(true)
         end,
         FormatDuration, "30 sec", "10 min")
-    l.gapSlider:SetPoint("TOPLEFT", LEFT, -286)
+    l.gapSlider:SetPoint("TOPLEFT", LEFT, -276)
 
     l.chatSlider = CreateSlider(f, "Chance of other reactions (spells, greetings, duels, PvP)", 230, 0, 2, 0.25,
         function() return MonologueDB.chattiness end,
@@ -829,7 +845,7 @@ function UI:CreateLinesPanel()
             return string.format("%d%%", value * 100)
         end,
         "off", "double")
-    l.chatSlider:SetPoint("TOPLEFT", LEFT, -340)
+    l.chatSlider:SetPoint("TOPLEFT", LEFT, -330)
 
     l.sitSlider = CreateSlider(f, "React to the world (undead, rares, low mana, revenge...)", 230, 0, 100, 10,
         function() return MonologueDB.situationChance end,
@@ -842,26 +858,26 @@ function UI:CreateLinesPanel()
             return string.format("%d%% of lines", value)
         end,
         "off", "always")
-    l.sitSlider:SetPoint("TOPLEFT", LEFT, -394)
+    l.sitSlider:SetPoint("TOPLEFT", LEFT, -384)
 
     -- Battle Cry button
-    CreateSectionHeader(f, "Buttons & Replies", -450)
-    l.cry = Box(nil, "Battle Cry button", LEFT - 4, -466, function(self)
+    CreateSectionHeader(f, "Buttons & Replies", -440)
+    l.cry = Box(nil, "Battle Cry button", LEFT - 4, -456, function(self)
         UI:SetCryButtonShown(self:GetChecked())
     end)
-    l.greet = Box(nil, "Greet button", LEFT + 136, -466, function(self)
+    l.greet = Box(nil, "Greet button", LEFT + 136, -456, function(self)
         UI:SetGreetButtonShown(self:GetChecked())
     end)
-    l.taunt = Box(nil, "Taunt button", LEFT + 256, -466, function(self)
+    l.taunt = Box(nil, "Taunt button", LEFT + 276, -456, function(self)
         UI:SetTauntButtonShown(self:GetChecked())
     end)
-    l.say = Box(nil, "Say button", LEFT + 376, -466, function(self)
+    l.say = Box(nil, "Say button", LEFT + 416, -456, function(self)
         UI:SetSayButtonShown(self:GetChecked())
     end)
-    l.emotes = Box(nil, "Reply when players emote at me (/wave, /bow, /cheer...)", LEFT - 4, -490, function(self)
+    l.emotes = Box(nil, "Reply when players emote at me (/wave, /bow, /cheer...)", LEFT - 4, -480, function(self)
         MonologueDB.emoteReplies = self:GetChecked() and true or false
     end)
-    l.moments = Box(nil, "Everyday moments", LEFT - 4, -514, function(self)
+    l.moments = Box(nil, "Everyday moments", LEFT - 4, -504, function(self)
         MonologueDB.momentLines = self:GetChecked() and true or false
     end)
     l.moments:SetScript("OnEnter", function(self)
@@ -875,7 +891,7 @@ function UI:CreateLinesPanel()
         GameTooltip:Show()
     end)
     l.moments:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    l.quests = Box(nil, "Talk about my quests", LEFT + 216, -514, function(self)
+    l.quests = Box(nil, "Talk about my quests", LEFT + 216, -504, function(self)
         MonologueDB.questLines = self:GetChecked() and true or false
     end)
     l.quests:SetScript("OnEnter", function(self)
@@ -888,13 +904,13 @@ function UI:CreateLinesPanel()
         GameTooltip:Show()
     end)
     l.quests:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    l.bubble = Box(nil, "Show the waiting line", LEFT - 4, -538, function(self)
+    l.bubble = Box(nil, "Show the waiting line", LEFT - 4, -528, function(self)
         MonologueDB.queueBubble = self:GetChecked() and true or false
     end)
-    l.yells = Box(nil, "Answer NPCs who yell", LEFT + 216, -538, function(self)
+    l.yells = Box(nil, "Answer NPCs who yell", LEFT + 216, -528, function(self)
         MonologueDB.npcYells = self:GetChecked() and true or false
     end)
-    l.story = Box(nil, "Story popup", LEFT + 376, -538, function(self)
+    l.story = Box(nil, "Story popup", LEFT + 416, -528, function(self)
         MonologueDB.storyPopup = self:GetChecked() and true or false
         UI:RefreshStoryPopup()
     end)
@@ -907,7 +923,7 @@ function UI:CreateLinesPanel()
         GameTooltip:Show()
     end)
     l.story:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    l.banter = Box(nil, "Talk with other Monologue users (banter, greetings back, thanks)", LEFT - 4, -562, function(self)
+    l.banter = Box(nil, "Talk with other Monologue users (banter, greetings back, thanks)", LEFT - 4, -552, function(self)
         MonologueDB.partyBanter = self:GetChecked() and true or false
     end)
     l.banter:SetScript("OnEnter", function(self)
@@ -921,16 +937,43 @@ function UI:CreateLinesPanel()
         GameTooltip:Show()
     end)
     l.banter:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    l.quiet = Box(nil, "Quiet party bubbles", LEFT - 4, -576, function(self)
+        MonologueDB.partyBubbles = self:GetChecked() and true or false
+    end)
+    l.quiet:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:AddLine("Quiet party bubbles", 1, 0.82, 0)
+        GameTooltip:AddLine("Lines your character says on their own never go to public chat. They show in a bubble on your "
+            .. "screen, and on the screens of group members who run Monologue.", 1, 1, 1, true)
+        GameTooltip:AddLine("Greet, Taunt, Say Something, Battle Cry and a picked line still speak aloud. Right-drag a bubble to move them.", 0.7, 0.7, 0.7, true)
+        GameTooltip:Show()
+    end)
+    l.quiet:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    l.others = Box(nil, "Show others' bubbles", LEFT + 166, -576, function(self)
+        MonologueDB.showPartyBubbles = self:GetChecked() and true or false
+    end)
+    l.memory = Box(nil, "Remember used lines", LEFT + 366, -576, function(self)
+        MonologueDB.lineMemory = self:GetChecked() and true or false
+    end)
+    l.memory:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:AddLine("Remember used lines", 1, 0.82, 0)
+        GameTooltip:AddLine("A line you've already said doesn't come back until the others like it have had their turn, "
+            .. "even after a reload or logging out.", 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    l.memory:SetScript("OnLeave", function() GameTooltip:Hide() end)
     Hint("Battle Cry shouts, Greet says hello (it glows when a line is waiting), Taunt jeers at an enemy, a boss "
         .. "or a creature, Say Something picks a line for the moment. Right-drag to move. Rather not have buttons? "
-        .. "Key Bindings > AddOns > Monologue, or /mono cry, /mono greet, /mono taunt, /mono say in a macro.", -590)
+        .. "Key Bindings > AddOns > Monologue, or a macro with /mono cry, greet, taunt, say or pick.", -604)
 
     -- Live status
-    CreateSectionHeader(f, "Right Now", -622)
+    CreateSectionHeader(f, "Right Now", -640)
     l.status = CreateLabel(f, "", "GameFontHighlightSmall")
-    l.status:SetPoint("TOPLEFT", LEFT, -640)
+    l.status:SetPoint("TOPLEFT", LEFT, -656)
     l.status:SetWidth(width - 110)
     l.status:SetWordWrap(true)
+    l.status:SetHeight(56)  -- never past the bottom of the window
     l.status:SetJustifyV("TOP")
 
     local closeBtn = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
@@ -967,6 +1010,9 @@ function UI:RefreshLines(skipSliders)
     l.yells:SetChecked(MonologueDB.npcYells ~= false)
     l.story:SetChecked(MonologueDB.storyPopup ~= false)
     l.banter:SetChecked(MonologueDB.partyBanter ~= false)
+    l.quiet:SetChecked(MonologueDB.partyBubbles == true)
+    l.others:SetChecked(MonologueDB.showPartyBubbles ~= false)
+    l.memory:SetChecked(MonologueDB.lineMemory ~= false)
     if not skipSliders then
         l.pullSlider.Refresh()
         l.gapSlider.Refresh()
@@ -975,22 +1021,19 @@ function UI:RefreshLines(skipSliders)
     end
 
     local ok, info = engine:PressVoiceAllowed()
-    local lines = {}
+    local now, lines = {}, {}
     if ok then
-        lines[#lines + 1] = "|cff00ff00On|r here (" .. engine:DescribePressPlace(info) .. ")."
+        now[#now + 1] = "|cff00ff00On|r here (" .. engine:DescribePressPlace(info) .. ")."
         local state = engine.State
         local wait = (settings.gap or 120) - (GetTime() - (state.LastPressLineAt or -math.huge))
         if wait > 0 then
-            lines[#lines + 1] = "Next line possible in " .. FormatDuration(wait) .. "."
+            now[#now + 1] = "Next line possible in " .. FormatDuration(wait) .. "."
         end
     else
-        lines[#lines + 1] = "|cffff8800Off|r here: " .. info .. "."
+        now[#now + 1] = "|cffff8800Off|r here: " .. info .. "."
     end
-    lines[#lines + 1] = "Mobs: " .. engine:DescribePullProgress() .. "."
-    if engine.DescribeSituations then
-        local unit = UnitExists("target") and "target" or nil
-        lines[#lines + 1] = "Could react to: " .. engine:DescribeSituations(unit) .. "."
-    end
+    now[#now + 1] = "Mobs: " .. engine:DescribePullProgress() .. "."
+    lines[1] = table.concat(now, "  ")
     local blocked = {}
     for place, isBlocked in pairs(MonologueDB.pressVoiceBlocked or {}) do
         if isBlocked then blocked[#blocked + 1] = engine:DescribePressPlace(place) end
@@ -1002,6 +1045,10 @@ function UI:RefreshLines(skipSliders)
     end
     if settings.boss then
         lines[#lines + 1] = "|cff888888Boss fights: the game may still block chat during some encounters.|r"
+    end
+    if engine.DescribeSituations then
+        local unit = UnitExists("target") and "target" or nil
+        lines[#lines + 1] = "Could react to: " .. engine:DescribeSituations(unit) .. "."
     end
     l.status:SetText(table.concat(lines, "\n"))
 end
@@ -1036,6 +1083,7 @@ local function CreateButton(parent, text, width, onClick)
     local b = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
     b:SetSize(width, 22)
     b:SetText(text)
+    FitButton(b, width)
     b:SetScript("OnClick", onClick)
     return b
 end
@@ -1060,19 +1108,51 @@ local STANCE_OPTIONS = {
     { value = "GRUFF", text = "Gruff / Rivalry" },
     { value = "DISDAINFUL", text = "Disdainful / Haughty" },
 }
-local function StanceLabel(value)
-    for _, option in ipairs(STANCE_OPTIONS) do
-        if option.value == value then return option.text end
-    end
-    return tostring(value)
-end
-
 local function SortedKeys(t)
     local keys = {}
     for k in pairs(t) do keys[#keys + 1] = k end
     table.sort(keys)
     return keys
 end
+
+-- Who your character is: the choices on My Voice and in the simple view
+function UI.ClanOptions()
+    local options = { { value = "", text = "None" } }
+    for _, option in ipairs(MonologueEngine:GetClanOptions()) do
+        options[#options + 1] = { value = option.key, text = option.name }
+    end
+    return options
+end
+
+function UI.HometownGroups()
+    local groups = { { value = "", text = "None" } }
+    for _, group in ipairs(MonologueEngine.Data.Hometowns or {}) do
+        local options = {}
+        for _, option in ipairs(group.list or {}) do
+            options[#options + 1] = { value = option.name, text = option.name .. (option.fallen and " |cff888888(fallen)|r" or "") }
+        end
+        groups[#groups + 1] = { text = group.region, options = options }
+    end
+    return groups
+end
+
+function UI.AllegianceOptions()
+    local options, data = {}, MonologueEngine.Data
+    for _, key in ipairs(data.AllegianceOrder or {}) do
+        if data.Allegiances[key] then options[#options + 1] = { value = key, text = data.Allegiances[key].name } end
+    end
+    return options
+end
+
+local function NamedOptions(order, list)
+    local options = { { value = "", text = "None" } }
+    for _, key in ipairs(order or {}) do
+        if list and list[key] then options[#options + 1] = { value = key, text = list[key].name } end
+    end
+    return options
+end
+function UI.UpbringingOptions() return NamedOptions(MonologueEngine.Data.UpbringingOrder, MonologueEngine.Data.Upbringings) end
+function UI.TraitOptions() return NamedOptions(MonologueEngine.Data.TraitOrder, MonologueEngine.Data.Traits) end
 
 function UI:CreateVoicePanel()
     if self.VoiceFrame then return end
@@ -1188,13 +1268,7 @@ function UI:CreateVoicePanel()
 
     v.clanLabel = CreateLabel(content, "Clan / Lineage:")
     v.clanDD = CreateDropdown(content, 200,
-        function()
-            local options = { { value = "", text = "None" } }
-            for _, option in ipairs(engine:GetClanOptions()) do
-                options[#options + 1] = { value = option.key, text = option.name }
-            end
-            return options
-        end,
+        UI.ClanOptions,
         function() return CurrentCV().clan or "" end,
         function(value) SetIdentity("clan", value) end)
     v.clanNameLabel = CreateLabel(content, "|cff888888Custom name:|r", "GameFontHighlightSmall")
@@ -1204,17 +1278,7 @@ function UI:CreateVoicePanel()
 
     v.homeLabel = CreateLabel(content, "Hometown / Origin:")
     v.homeDD = CreateGroupedDropdown(content, 200,
-        function()
-            local groups = { { value = "", text = "None" } }
-            for _, group in ipairs(engine.Data.Hometowns or {}) do
-                local options = {}
-                for _, option in ipairs(group.list or {}) do
-                    options[#options + 1] = { value = option.name, text = option.name .. (option.fallen and " |cff888888(fallen)|r" or "") }
-                end
-                groups[#groups + 1] = { text = group.region, options = options }
-            end
-            return groups
-        end,
+        UI.HometownGroups,
         function() return CurrentCV().hometown or "" end,
         function(value) SetIdentity("hometown", value) end)
     v.homeInputLabel = CreateLabel(content, "|cff888888Or type one:|r", "GameFontHighlightSmall")
@@ -1224,14 +1288,7 @@ function UI:CreateVoicePanel()
 
     v.allegianceLabel = CreateLabel(content, "Allegiance / Order:")
     v.allegianceDD = CreateDropdown(content, 200,
-        function()
-            local options = {}
-            for _, key in ipairs(engine.Data.AllegianceOrder or {}) do
-                local data = engine.Data.Allegiances[key]
-                if data then options[#options + 1] = { value = key, text = data.name } end
-            end
-            return options
-        end,
+        UI.AllegianceOptions,
         function() return CurrentCV().allegiance or "Independent" end,
         function(value) SetIdentity("allegiance", value ~= "Independent" and value or nil) end)
 
@@ -1250,27 +1307,19 @@ function UI:CreateVoicePanel()
     v.professionNote = Note("")
 
     -- Character Builder: upbringing, defining trait, dialect strength
-    local function OrderedOptions(order, data, noneText)
-        local options = { { value = "", text = noneText } }
-        for _, key in ipairs(order or {}) do
-            local entry = data and data[key]
-            if entry then options[#options + 1] = { value = key, text = entry.name } end
-        end
-        return options
-    end
     v.upbringingLabel = CreateLabel(content, "Upbringing:")
     v.upbringingDD = CreateDropdown(content, 230,
-        function() return OrderedOptions(engine.Data.UpbringingOrder, engine.Data.Upbringings, "None") end,
+        UI.UpbringingOptions,
         function() return CurrentCV().upbringing or "" end,
         function(value) SetIdentity("upbringing", value) end)
     v.traitLabel = CreateLabel(content, "Defining Trait:")
     v.traitDD = CreateDropdown(content, 230,
-        function() return OrderedOptions(engine.Data.TraitOrder, engine.Data.Traits, "None") end,
+        UI.TraitOptions,
         function() return CurrentCV().trait or "" end,
         function(value) SetIdentity("trait", value) end)
     v.trait2Label = CreateLabel(content, "Secondary Trait:")
     v.trait2DD = CreateDropdown(content, 230,
-        function() return OrderedOptions(engine.Data.TraitOrder, engine.Data.Traits, "None") end,
+        UI.TraitOptions,
         function() return CurrentCV().trait2 or "" end,
         function(value) SetIdentity("trait2", value) end)
     v.builderNote = Note("")
@@ -1307,11 +1356,13 @@ function UI:CreateVoicePanel()
             { value = "Weary", text = "Weary" },
             { value = "Cheerful", text = "Cheerful" },
             { value = "Fierce", text = "Fierce" },
+            { value = "Drift", text = "Let it drift" },
         },
-        function() return MonologueEngine:GetMood() or "NORMAL" end,
+        function() return MonologueEngine:MoodSetting() or "NORMAL" end,
         function(value) MonologueEngine:SetMood(value ~= "NORMAL" and value or nil) end)
     v.moodNote = Note("|cff888888How your character feels today (also /mono mood). Some greetings, idle, kill and "
-        .. "low-health lines take on the mood; Weary and Grim speak a little less, Cheerful a little more.|r")
+        .. "low-health lines take on the mood; Weary and Grim speak a little less, Cheerful a little more. "
+        .. "Let it drift: deaths, rest, kills and finds change it as you play.|r")
 
     v.roleLabel = CreateLabel(content, "Role in a group:")
     v.roleDD = CreateDropdown(content, 230, {
@@ -1336,31 +1387,20 @@ function UI:CreateVoicePanel()
 
     -- Cross-race stances
     v.hStance = Header("Cross-Race Stances")
-    v.stanceHint = Note("|cff888888How you greet friendly players of each race: from warm or admiring, through playful or wary, to gruff or disdainful. A friend note like Duo still wins. Pick a race and a stance, then Add / Set.|r")
-    v.stanceRace, v.stanceValue = nil, "DEFAULT"
-    v.stanceRaceDD = CreateDropdown(content, 130,
-        function()
-            local options = {}
-            for _, key in ipairs(MonologueEngine:GetStanceRaceKeys()) do
-                options[#options + 1] = { value = key, text = RaceLabel(key) }
-            end
-            return options
-        end,
-        function() return v.stanceRace end,
-        function(value)
-            v.stanceRace = value
-            local cv = MonologueEngine:GetCustomVoice()
-            v.stanceValue = cv and cv.raceStances[value] or "DEFAULT"
-            C_Timer.After(0, function() v.stanceDD:GenerateMenu() end)
-        end)
-    v.stanceRaceDD:SetDefaultText("Target race")
-    v.stanceDD = CreateDropdown(content, 175, STANCE_OPTIONS,
-        function() return v.stanceValue end,
-        function(value) v.stanceValue = value end)
-    v.setStance = CreateButton(content, "Add / Set", 70, function()
-        if not v.stanceRace then Report(false, "Pick a target race first."); return end
-        MonologueEngine:CustomVoiceSetStance(v.stanceRace, v.stanceValue)
-    end)
+    v.stanceHint = Note("|cff888888How you greet friendly players of each race: from warm or admiring, through playful or wary, to gruff or disdainful. Your choice is saved as you pick it. A friend note like Duo still wins.|r")
+    -- One dropdown per race, made the first time each race is listed
+    v.stanceRows = {}
+    function v.StanceRow(race)
+        local row = v.stanceRows[race]
+        if not row then
+            row = { label = CreateLabel(content, RaceLabel(race)) }
+            row.dropdown = CreateDropdown(content, 185, STANCE_OPTIONS,
+                function() return CurrentCV().raceStances and CurrentCV().raceStances[race] or "DEFAULT" end,
+                function(value) engine:CustomVoiceSetStance(race, value) end)
+            v.stanceRows[race] = row
+        end
+        return row
+    end
 
     -- Enemy Faction: taunts and race nicknames (stored on the custom voice, per character)
     v.hEnemy = Header("Enemy Faction")
@@ -1482,7 +1522,7 @@ local function GetVoiceRow(v, index)
     row:SetSize(VOICE_CONTENT_WIDTH - 8, 20)
     row.text = CreateLabel(row, "", "GameFontHighlightSmall")
     row.text:SetPoint("LEFT", 2, 0)
-    row.text:SetWidth(VOICE_CONTENT_WIDTH - 130)
+    row.text:SetWidth(VOICE_CONTENT_WIDTH - 140)
     row.text:SetWordWrap(false)
     row.remove = CreateButton(row, "x", 22, nil)
     row.remove:SetPoint("RIGHT", -2, 0)
@@ -1501,10 +1541,9 @@ function UI:LayoutVoice()
     if not cv then return end
 
     -- Keep dropdown labels in step with the saved data (after import, reset, slash commands)
-    if v.stanceRace then v.stanceValue = cv.raceStances[v.stanceRace] or "DEFAULT" end
-    for _, dropdown in ipairs({ v.persona, v.temper, v.stanceRaceDD, v.stanceDD,
+    for _, dropdown in ipairs({ v.persona, v.temper,
         v.clanDD, v.homeDD, v.allegianceDD, v.professionDD, v.upbringingDD, v.traitDD, v.trait2DD, v.strengthDD,
-        v.tauntDD, v.nickDD, v.roleDD, v.tongueDD }) do
+        v.tauntDD, v.nickDD, v.roleDD, v.tongueDD, v.moodDD }) do
         dropdown:GenerateMenu()
     end
 
@@ -1555,8 +1594,8 @@ function UI:LayoutVoice()
         ctx.race or "no race pack", ctx.class or "no class pack", table.concat(source, "   ")))
     at(v.hWelcome, 0); y = y + 22
     noteAt(v.info)
-    at(v.personaLabel, 4, 5); at(v.persona, 130, 0); y = y + 30
-    at(v.tempLabel, 4, 5); at(v.temper, 130, 0); y = y + 30
+    at(v.personaLabel, 4, 5); at(v.persona, 150, 0); y = y + 30
+    at(v.tempLabel, 4, 5); at(v.temper, 150, 0); y = y + 30
     local options = engine:GetRacePresetOptions()
     local blurb = ""
     for _, option in ipairs(options) do
@@ -1571,22 +1610,22 @@ function UI:LayoutVoice()
     at(v.hIdentity, 0); y = y + 22
     noteAt(v.identityHint)
     local hasClans = #engine:GetClanOptions() > 0
-    at(v.clanLabel, 4, 5); at(v.clanDD, 130, 0)
+    at(v.clanLabel, 4, 5); at(v.clanDD, 150, 0)
     v.clanDD:SetEnabled(hasClans)
     if not hasClans then v.clanDD:SetDefaultText("No clans for this race") end
     y = y + 28
-    at(v.clanNameLabel, 20, 5); at(v.clanNameInput, 130, 0); after(v.clanNameSet, v.clanNameInput, 4)
+    at(v.clanNameLabel, 20, 5); at(v.clanNameInput, 150, 0); after(v.clanNameSet, v.clanNameInput, 4)
     if not v.clanNameInput:HasFocus() then v.clanNameInput:SetText(cv.clanName or "") end
     y = y + 28
-    at(v.homeLabel, 4, 5); at(v.homeDD, 130, 0); y = y + 28
-    at(v.homeInputLabel, 20, 5); at(v.homeInput, 130, 0); after(v.homeSet, v.homeInput, 4)
+    at(v.homeLabel, 4, 5); at(v.homeDD, 150, 0); y = y + 28
+    at(v.homeInputLabel, 20, 5); at(v.homeInput, 150, 0); after(v.homeSet, v.homeInput, 4)
     if not v.homeInput:HasFocus() then
         local _, homeOption = engine:GetHometown()
         v.homeInput:SetText((cv.hometown and not homeOption) and cv.hometown or "")
     end
     y = y + 28
-    at(v.allegianceLabel, 4, 5); at(v.allegianceDD, 130, 0); y = y + 30
-    at(v.professionLabel, 4, 5); at(v.professionDD, 130, 0); y = y + 30
+    at(v.allegianceLabel, 4, 5); at(v.allegianceDD, 150, 0); y = y + 30
+    at(v.professionLabel, 4, 5); at(v.professionDD, 150, 0); y = y + 30
     local detected = {}
     for _, key in ipairs(engine:DetectProfessions()) do
         detected[#detected + 1] = engine.Data.Professions[key].name
@@ -1596,9 +1635,9 @@ function UI:LayoutVoice()
     noteAt(v.professionNote)
 
     -- Character Builder
-    at(v.upbringingLabel, 4, 5); at(v.upbringingDD, 130, 0); y = y + 30
-    at(v.traitLabel, 4, 5); at(v.traitDD, 130, 0); y = y + 30
-    at(v.trait2Label, 4, 5); at(v.trait2DD, 130, 0); y = y + 30
+    at(v.upbringingLabel, 4, 5); at(v.upbringingDD, 150, 0); y = y + 30
+    at(v.traitLabel, 4, 5); at(v.traitDD, 150, 0); y = y + 30
+    at(v.trait2Label, 4, 5); at(v.trait2DD, 150, 0); y = y + 30
     local blurbs = {}
     local upbringing = cv.upbringing and engine.Data.Upbringings[cv.upbringing]
     local trait = cv.trait and engine.Data.Traits[cv.trait]
@@ -1610,27 +1649,27 @@ function UI:LayoutVoice()
     v.builderNote:SetText("|cff888888" .. table.concat(blurbs, " ") .. "|r")
     noteAt(v.builderNote)
     for _, anchor in ipairs(v.anchors) do
-        at(anchor.label, 4, 5); at(anchor.input, 130, 0); after(anchor.set, anchor.input, 4)
+        at(anchor.label, 4, 5); at(anchor.input, 150, 0); after(anchor.set, anchor.input, 4)
         if not anchor.input:HasFocus() then anchor.input:SetText(cv[anchor.field] or "") end
         y = y + 24
-        at(anchor.hint, 130); y = y + 16
+        at(anchor.hint, 150); y = y + 16
     end
     y = y + 4
-    at(v.strengthLabel, 4, 5); at(v.strengthDD, 130, 0); y = y + 30
+    at(v.strengthLabel, 4, 5); at(v.strengthDD, 150, 0); y = y + 30
     local strength = cv.dialectStrength or "FULL"
     v.strengthNote:SetText("|cff888888" .. ((strength == "LIGHT" and "Light Flavor: key word swaps and the odd oath, no accent respelling.")
         or (strength == "CLEAN" and "Clean: standard spelling. Your clan, allegiance, upbringing and the rest still shape what you say.")
         or "Full Dialect: the accent level from the General tab, with every respelling and swap.") .. "|r")
     noteAt(v.strengthNote)
-    at(v.moodLabel, 4, 5); at(v.moodDD, 130, 0); y = y + 30
+    at(v.moodLabel, 4, 5); at(v.moodDD, 150, 0); y = y + 30
     noteAt(v.moodNote)
-    at(v.roleLabel, 4, 5); at(v.roleDD, 130, 0); y = y + 30
+    at(v.roleLabel, 4, 5); at(v.roleDD, 150, 0); y = y + 30
     local okRole, role, why = pcall(MonologueEngine.PlayerRole, MonologueEngine)
     v.roleNote:SetText("|cff888888Only tanks say \"get behind me\", only healers promise heals, and in a group "
         .. "your role has its own lines (also /mono role). "
         .. (okRole and role and ("Right now: " .. tostring(role):lower() .. " (" .. tostring(why) .. ").") or "") .. "|r")
     noteAt(v.roleNote)
-    at(v.tongueLabel, 4, 5); at(v.tongueDD, 130, 0); y = y + 30
+    at(v.tongueLabel, 4, 5); at(v.tongueDD, 150, 0); y = y + 30
     local okTongue, tongue = pcall(MonologueEngine.MyTongue, MonologueEngine)
     tongue = okTongue and tongue or nil
     v.tongueNote:SetText("|cff888888" .. (tongue
@@ -1643,22 +1682,21 @@ function UI:LayoutVoice()
     -- Cross-race stances
     at(v.hStance, 0); y = y + 22
     noteAt(v.stanceHint)
-    at(v.stanceRaceDD, 4); after(v.stanceDD, v.stanceRaceDD, 2); after(v.setStance, v.stanceDD, 2)
-    y = y + 30
-    local stanceEntries = {}
-    for _, race in ipairs(SortedKeys(cv.raceStances)) do
-        stanceEntries[#stanceEntries + 1] = {
-            text = string.format("|cff00ccff%s|r  %s", RaceLabel(race), StanceLabel(cv.raceStances[race])),
-            remove = function() engine:CustomVoiceSetStance(race, nil) end,
-        }
+    -- Every race, two to a line
+    local races = engine:GetStanceRaceKeys()
+    for i, race in ipairs(races) do
+        local row, x = v.StanceRow(race), (i % 2 == 1) and 4 or 300
+        at(row.label, x, 5); at(row.dropdown, x + 90, 0)
+        row.dropdown:GenerateMenu()
+        if i % 2 == 0 or i == #races then y = y + 30 end
     end
-    listRows(stanceEntries)
+    y = y + 4
 
     -- Enemy Faction
     at(v.hEnemy, 0); y = y + 22
     noteAt(v.enemyHint)
-    at(v.tauntLabel, 4, 5); at(v.tauntDD, 130, 0); y = y + 30
-    at(v.nickLabel, 4, 5); at(v.nickDD, 130, 0); y = y + 30
+    at(v.tauntLabel, 4, 5); at(v.tauntDD, 150, 0); y = y + 30
+    at(v.nickLabel, 4, 5); at(v.nickDD, 150, 0); y = y + 30
     at(v.chargeTaunt, 0); v.chargeTaunt:Refresh(); y = y + 28
     local nickParts = {}
     local nicknames = engine.Data.Taunts and engine.Data.Taunts.Nicknames or {}
@@ -1695,7 +1733,7 @@ function UI:LayoutVoice()
     at(v.hSwaps, 0); y = y + 22
     noteAt(v.swapHint)
     at(v.fromLabel, 4, 5); at(v.fromInput, 44); y = y + 28
-    at(v.toLabel, 4, 5); at(v.toInput, 190); y = y + 28
+    at(v.toLabel, 4, 5); at(v.toInput, 220); y = y + 28
     at(v.addWord, 4); after(v.addPhrase, v.addWord, 6)
     y = y + 28
     entries = {}
@@ -1868,7 +1906,7 @@ local function GetAbilityRow(a, index)
     row.label:SetPoint("LEFT", 2, 0)
     row.label:SetWidth(150)
     row.label:SetWordWrap(false)
-    row.kind = CreateDropdown(row, 160,
+    row.kind = CreateDropdown(row, 200,
         function()
             local options = { { value = "Auto", text = "Auto: " .. engine:DescribeAbility(row.spell or "") } }
             for _, option in ipairs(ABILITY_CHOICES) do options[#options + 1] = option end
@@ -1879,7 +1917,7 @@ local function GetAbilityRow(a, index)
             if row.spell then engine:SetAbilityCategory(row.spell, value) end
         end)
     row.kind:SetPoint("LEFT", 156, 0)
-    row.every = CreateDropdown(row, 130, EVERY_CHOICES,
+    row.every = CreateDropdown(row, 150, EVERY_CHOICES,
         function() return engine:GetAbilityEvery(row.spell or "") end,
         function(value)
             if row.spell then engine:SetAbilityEvery(row.spell, value) end
@@ -2211,8 +2249,8 @@ function UI:LayoutAbilities()
             used = used + 1
             local row = GetQuirkRow(a, used)
             row:ClearAllPoints()
-            row:SetPoint("TOPLEFT", content, "TOPLEFT", 18, -y)
-            row.text:SetText(line)
+            row:SetPoint("TOPLEFT", content, "TOPLEFT", 4, -y)
+            row.text:SetText("    " .. line)
             row.remove:SetScript("OnClick", function() engine:QuirkRemove(qi, li); UI:OnAbilitiesChanged() end)
             row:Show()
             y = y + 20
@@ -2617,9 +2655,9 @@ end
 -- Remove). Both read this character's MonologueCharDB and redraw when it changes.
 ---------------------------------------------------------------------------
 
-local ROSTER_WIDTH = 660
+local ROSTER_WIDTH = 690
 local ROSTER_HEIGHT = 450
-local ROSTER_ROW_WIDTH = 590
+local ROSTER_ROW_WIDTH = 620
 local ROSTER_NAME_WIDTH = 165 -- wide enough for two-word names such as "Sota Ironbeard"
 local ROSTER_ROW_HEIGHT = 26
 local ROSTER_SCROLL_TOP = -84
@@ -2676,6 +2714,7 @@ local function CreateRowButton(row, x, width, text)
     button:SetSize(width, 20)
     button:SetPoint("LEFT", row, "LEFT", x, 0)
     button:SetText(text)
+    FitButton(button, width)
     return button
 end
 
@@ -2700,7 +2739,7 @@ function UI:GetFriendRow(index)
         row.note = CreateCell(row, 252, 150)
         row.edit = CreateRowButton(row, 406, 44, "Edit")
         row.added = CreateCell(row, 454, 72)
-        row.remove = CreateRowButton(row, 530, 48, "Remove")
+        row.remove = CreateRowButton(row, 532, 70, "Remove")
         row.edit:SetScript("OnClick", function() UI:ShowNotePopup(row.key) end)
         row.remove:SetScript("OnClick", function() MonologueEngine:RemoveFriend(row.key) end)
         self.FriendRows[index] = row
@@ -2716,8 +2755,8 @@ function UI:GetRivalRow(index)
         row.tier = CreateCell(row, 173, 82)
         row.record = CreateCell(row, 259, 60)
         row.zone = CreateCell(row, 323, 140)
-        row.pin = CreateRowButton(row, 467, 56, "Pin")
-        row.remove = CreateRowButton(row, 527, 56, "Remove")
+        row.pin = CreateRowButton(row, 467, 60, "Unpin")
+        row.remove = CreateRowButton(row, 532, 70, "Remove")
         row.pin:SetScript("OnClick", function()
             local rival = MonologueCharDB.Rivals[row.rivalName]
             MonologueEngine:SetRivalPinned(row.rivalName, not (rival and rival.pinned))
@@ -2735,7 +2774,7 @@ function UI:GetDuelRow(index)
         row.name = CreateCell(row, 4, ROSTER_NAME_WIDTH)
         row.record = CreateCell(row, 173, 70)
         row.zone = CreateCell(row, 247, 250)
-        row.remove = CreateRowButton(row, 502, 56, "Remove")
+        row.remove = CreateRowButton(row, 532, 70, "Remove")
         row.remove:SetScript("OnClick", function() MonologueEngine:RemoveDuel(row.key) end)
         self.DuelRows[index] = row
     end
@@ -2966,6 +3005,7 @@ function UI:ShowNotePopup(key)
 
         p.title = CreateLabel(p, "", "GameFontNormal")
         p.title:SetPoint("TOPLEFT", 20, -20)
+        OneLine(p.title, 320)
 
         local edit = CreateFrame("EditBox", nil, p, "InputBoxTemplate")
         edit:SetSize(310, 28)
@@ -3280,6 +3320,207 @@ function UI:CreateQueueBubble()
     self.QueueBubble = bubble
 end
 
+---------------------------------------------------------------------------
+-- Pick from three lines (keybind, /mono pick). The lines come from engine/Choices.lua; a
+-- click says the one you see. Press the key again, or Escape, to close.
+---------------------------------------------------------------------------
+function UI:CreateChoices()
+    if self.Choices then return self.Choices end
+    local f = CreateFrame("Frame", "MonologueChoices", UIParent, "BackdropTemplate")
+    f:SetSize(360, 150)
+    f:SetFrameStrata("HIGH")
+    f:SetClampedToScreen(true)
+    f:SetMovable(true)
+    f:EnableMouse(true)
+    f:RegisterForDrag("LeftButton")
+    f:SetBackdrop({
+        bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
+        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+        tile = true, tileSize = 16, edgeSize = 16,
+        insets = { left = 4, right = 4, top = 4, bottom = 4 },
+    })
+    f:SetBackdropColor(0, 0, 0, 0.85)
+    local pos = MonologueDB.choicesPos
+    if type(pos) == "table" and type(pos.point) == "string" and type(pos.relPoint) == "string"
+        and type(pos.x) == "number" and type(pos.y) == "number" then
+        f:SetPoint(pos.point, UIParent, pos.relPoint, pos.x, pos.y)
+    else
+        f:SetPoint("CENTER", UIParent, "CENTER", 0, -40)
+    end
+    f:SetScript("OnDragStart", function(self) self:StartMoving() end)
+    f:SetScript("OnDragStop", function(self)
+        self:StopMovingOrSizing()
+        local point, _, relPoint, x, y = self:GetPoint(1)
+        if point then MonologueDB.choicesPos = { point = point, relPoint = relPoint, x = x, y = y } end
+    end)
+    f.title = CreateLabel(f, "", "GameFontNormal")
+    f.title:SetPoint("TOPLEFT", 12, -10)
+    OneLine(f.title, 310)
+    f.close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
+    f.close:SetPoint("TOPRIGHT", 2, 2)
+    f.close:SetScript("OnClick", function() f:Hide() end)
+    f.rows = {}
+    for i = 1, MonologueEngine.Tune.CHOICES do
+        local row = CreateFrame("Button", nil, f)
+        row:SetSize(336, 30)
+        row:RegisterForClicks("LeftButtonUp")
+        row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
+        row.kind = CreateLabel(row, "", "GameFontDisableSmall")
+        row.kind:SetPoint("TOPLEFT", 4, -4)
+        row.line = CreateLabel(row, "", "GameFontHighlight")
+        row.line:SetPoint("TOPLEFT", 48, -3)
+        row.line:SetWidth(284)
+        row.line:SetJustifyH("LEFT")
+        row.line:SetWordWrap(true)
+        row:SetScript("OnClick", function(self) UI:PickChoice(self.choice) end)
+        f.rows[i] = row
+    end
+    f.more = CreateButton(f, "Three others", 110, function() UI:RefreshChoices() end)
+    f.more:SetPoint("BOTTOMRIGHT", -10, 8)
+    f.tick = 0
+    f:SetScript("OnUpdate", function(self, elapsed)
+        self.tick = self.tick + elapsed
+        if self.tick < 0.2 then return end
+        self.tick = 0
+        -- A new target: lines for them
+        if MonologueEngine:ChoiceTarget() ~= self.target then UI:RefreshChoices() end
+    end)
+    f:Hide()
+    if type(UISpecialFrames) == "table" then table.insert(UISpecialFrames, "MonologueChoices") end
+    self.Choices = f
+    return f
+end
+
+function UI:RefreshChoices()
+    local f = self:CreateChoices()
+    local engine = MonologueEngine
+    f.target = engine:ChoiceTarget()
+    local list = engine:ChooseLines()
+    local name = f.target ~= "none" and engine.Clean(engine.Safe.UnitName("target")) or nil
+    f.title:SetText(#list == 0 and "Nothing fits right now" or (name and ("Say to " .. name) or "Say something"))
+    local y = -30
+    for i, row in ipairs(f.rows) do
+        local choice = list[i]
+        row.choice = choice
+        row:SetShown(choice ~= nil)
+        if choice then
+            row.kind:SetText(engine.Tune.CHOICE_LABELS[choice.mode] or "")
+            row.line:SetText(choice.text)
+            row:ClearAllPoints()
+            row:SetPoint("TOPLEFT", 12, y)
+            local height = math.max(22, row.line:GetStringHeight() + 8)
+            row:SetHeight(height)
+            y = y - height - 2
+        end
+    end
+    f:SetHeight(-y + 40)
+end
+
+function UI:PickChoice(choice)
+    if not choice then return end
+    -- The target changed since these were drawn: show lines for the new one instead
+    if MonologueEngine:ChoiceTarget() ~= self.Choices.target then return self:RefreshChoices() end
+    local ok, why = MonologueEngine:SayChoice(choice)
+    if ok or (why ~= "wait" and why ~= "cant") then self.Choices:Hide() end
+end
+
+function UI:ToggleChoices()
+    if not MonologueDB or not MonologueCharDB then return end
+    if self.Choices and self.Choices:IsShown() then self.Choices:Hide(); return end
+    self:RefreshChoices()
+    self.Choices:Show()
+end
+
+---------------------------------------------------------------------------
+-- Speech bubbles for quiet lines (engine/Bubbles.lua): yours and your party's, the newest at
+-- the bottom. They fade after a few seconds; right-drag one to move them all.
+---------------------------------------------------------------------------
+function UI:CreateSpeechBubbles()
+    if self.SpeechBubbles then return self.SpeechBubbles end
+    local holder = CreateFrame("Frame", "MonologueSpeechBubbles", UIParent)
+    holder:SetSize(280, 10)
+    holder:SetFrameStrata("MEDIUM")
+    holder:SetClampedToScreen(true)
+    holder:SetMovable(true)
+    local pos = MonologueDB.speechBubblePos
+    if type(pos) == "table" and type(pos.point) == "string" and type(pos.relPoint) == "string"
+        and type(pos.x) == "number" and type(pos.y) == "number" then
+        holder:SetPoint(pos.point, UIParent, pos.relPoint, pos.x, pos.y)
+    else
+        holder:SetPoint("CENTER", UIParent, "CENTER", 0, 170)
+    end
+    holder.list = {}
+    for i = 1, 4 do
+        local b = CreateFrame("Frame", nil, holder, "BackdropTemplate")
+        b:SetSize(280, 40)
+        b:SetBackdrop({
+            bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
+            edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+            tile = true, tileSize = 16, edgeSize = 14,
+            insets = { left = 4, right = 4, top = 4, bottom = 4 },
+        })
+        b:SetBackdropColor(0, 0, 0, 0.75)
+        b.name = CreateLabel(b, "", "GameFontNormalSmall")
+        b.name:SetPoint("TOPLEFT", 10, -7)
+        OneLine(b.name, 260)
+        b.line = CreateLabel(b, "", "GameFontHighlight")
+        b.line:SetPoint("TOPLEFT", 10, -20)
+        b.line:SetWidth(260)
+        b.line:SetJustifyH("LEFT")
+        b.line:SetWordWrap(true)
+        b:EnableMouse(true)
+        b:RegisterForDrag("RightButton")
+        b:SetScript("OnDragStart", function() holder:StartMoving() end)
+        b:SetScript("OnDragStop", function()
+            holder:StopMovingOrSizing()
+            local point, _, relPoint, x, y = holder:GetPoint(1)
+            if point then MonologueDB.speechBubblePos = { point = point, relPoint = relPoint, x = x, y = y } end
+        end)
+        b:Hide()
+        holder.list[i] = b
+    end
+    holder.tick = 0
+    holder:SetScript("OnUpdate", function(self, elapsed)
+        self.tick = self.tick + elapsed
+        if self.tick < 0.1 then return end
+        self.tick = 0
+        local now, any = GetTime(), false
+        for _, b in ipairs(self.list) do
+            if b:IsShown() then
+                local left = b.untilTime - now
+                if left <= 0 then b:Hide() else any = true; b:SetAlpha(math.min(1, left)) end
+            end
+        end
+        if not any then self:Hide() end
+    end)
+    holder:Hide()
+    self.SpeechBubbles = holder
+    return holder
+end
+
+function UI:ShowSpeechBubble(name, text, kind, mine)
+    local holder = self:CreateSpeechBubbles()
+    -- The oldest one makes room
+    local list = holder.list
+    local b = table.remove(list, 1)
+    list[#list + 1] = b
+    b.name:SetText(mine and name or ("|cff8fd0ff" .. name .. "|r"))
+    local color = kind == "Y" and BUBBLE_COLORS.YELL or kind == "E" and BUBBLE_COLORS.EMOTE or BUBBLE_COLORS.SAY
+    b.line:SetTextColor(color[1], color[2], color[3])
+    b.line:SetText(text)
+    b:SetHeight(b.line:GetStringHeight() + 30)
+    b:SetAlpha(1)
+    b.untilTime = GetTime() + math.min(12, 4 + #text / 18)
+    b:Show()
+    local y = 0
+    for i = #list, 1, -1 do
+        list[i]:ClearAllPoints()
+        list[i]:SetPoint("BOTTOMLEFT", holder, "BOTTOMLEFT", 0, y)
+        if list[i]:IsShown() then y = y + list[i]:GetHeight() + 2 end
+    end
+    holder:Show()
+end
+
 local cryButtonFrame = CreateFrame("Frame")
 cryButtonFrame:RegisterEvent("PLAYER_LOGIN")
 cryButtonFrame:SetScript("OnEvent", function(self)
@@ -3411,7 +3652,7 @@ end
 function UI:ShowWelcome()
     if MonologueCharDB then MonologueCharDB.welcomed = true end
     if not self.WelcomeFrame then
-        local f = CreateModal("MonologueWelcomeFrame", 420, 250, "Welcome to Monologue")
+        local f = CreateModal("MonologueWelcomeFrame", 420, 290, "Welcome to Monologue")
         local body = CreateLabel(f, "", "GameFontHighlight")
         body:SetPoint("TOPLEFT", LEFT, -52)
         body:SetWidth(376)
@@ -3421,6 +3662,8 @@ function UI:ShowWelcome()
         body:SetText("Your character can now talk on their own: a line now and then as you fight, greet friends, "
             .. "spot rivals or sit down to eat, in your race's accent.\n\n"
             .. "Want to give them a personality first? It takes a minute, and you can change it any time with |cffffd100/mono|r.\n\n"
+            .. ((MonologueDB and MonologueDB.greetButtonShown and MonologueDB.sayButtonShown)
+                and "The Greet and Say Something buttons are on your screen to try: right-drag to move them.\n\n" or "")
             .. "|cff888888Alpha build " .. tostring(MonologueEngine.VERSION) .. ". /mono bug makes a bug report for Discord. Thanks for testing!|r")
         local open = CreateButton(f, "Set Up My Character", 150, function()
             f:Hide()
@@ -3444,7 +3687,8 @@ end
 -- two views always agree. "Show all options" switches to the full tabs.
 ---------------------------------------------------------------------------
 
-local SIMPLE_HEIGHT = 610
+local SIMPLE_HEIGHT = 734
+local SIMPLE_STORY_WIDTH = 320  -- the longest allegiance names
 -- "How chatty?" sets the three pacing sliders together; NORMAL is the defaults
 local CHATTY_PRESETS = {
     QUIET = { pullEvery = 6, chattiness = 0.5, situationChance = 30 },
@@ -3543,11 +3787,19 @@ function UI:CreateSimplePanel()
 
     local function CV() return engine:GetCustomVoice() or {} end
 
-    CreateSectionHeader(f, "Who You Are", -100)
-    s.persona = CreateDropdown(f, DROPDOWN_WIDTH, VoicePersonaOptions,
+    CreateSectionHeader(f, "Who You Are", -96)
+    s.persona = CreateDropdown(f, DROPDOWN_WIDTH,
+        function()
+            -- No choice here: personalities by level when any are set (General tab), else none
+            local options = VoicePersonaOptions()
+            local byLevel = MonologueDB.selectedPersona ~= nil
+                or (type(MonologueCharDB.GrowthArc) == "table" and next(MonologueCharDB.GrowthArc) ~= nil)
+            options[1].text = byLevel and "By level (set in all options)" or "None (just my race and class)"
+            return options
+        end,
         function() return CV().persona or VOICE_FOLLOW_ARC end,
         function(value) engine:CustomVoiceSetPersona(value) end)
-    CreateRow(f, "Personality:", -118, s.persona)
+    CreateRow(f, "Personality:", -112, s.persona)
     s.temper = CreateDropdown(f, DROPDOWN_WIDTH,
         function()
             local options = {}
@@ -3564,21 +3816,21 @@ function UI:CreateSimplePanel()
             return "Default"
         end,
         function(value) engine:CustomVoiceSetRacePreset(value) end)
-    CreateRow(f, "Temperament:", -150, s.temper)
+    CreateRow(f, "Temperament:", -140, s.temper)
     s.accent = CreateDropdown(f, DROPDOWN_WIDTH, INTENSITY_OPTIONS,
         function() return MonologueDB.translationIntensity end,
         function(value) MonologueDB.translationIntensity = value end)
-    CreateRow(f, "Accent strength:", -182, s.accent)
+    CreateRow(f, "Accent strength:", -168, s.accent)
     s.mood = CreateDropdown(f, DROPDOWN_WIDTH, {
             { value = "NORMAL", text = "Normal" }, { value = "Grim", text = "Grim" },
             { value = "Weary", text = "Weary" }, { value = "Cheerful", text = "Cheerful" },
-            { value = "Fierce", text = "Fierce" },
+            { value = "Fierce", text = "Fierce" }, { value = "Drift", text = "Let it drift" },
         },
-        function() return engine:GetMood() or "NORMAL" end,
+        function() return engine:MoodSetting() or "NORMAL" end,
         function(value) engine:SetMood(value ~= "NORMAL" and value or nil) end)
-    CreateRow(f, "Mood today:", -214, s.mood)
+    CreateRow(f, "Mood today:", -196, s.mood)
     s.companion = CreateInput(f, 160, 80)
-    CreateRow(f, "Companion:", -246, s.companion)
+    CreateRow(f, "Companion:", -224, s.companion)
     local function SetCompanion()
         local ok, message = engine:CustomVoiceSetIdentity("companion", s.companion:GetText())
         if not ok and message then engine.Print("|cffff8800" .. message .. "|r") end
@@ -3590,7 +3842,27 @@ function UI:CreateSimplePanel()
     local companionHint = CreateLabel(f, "|cff888888a pet's name, or 'the bird'|r", "GameFontHighlightSmall")
     companionHint:SetPoint("LEFT", s.companionSet, "RIGHT", 8, 0)
 
-    CreateSectionHeader(f, "How You Talk", -286)
+    -- Your story: all optional, each adds its own lines
+    CreateSectionHeader(f, "Your Story (optional)", -262)
+    local function SetStory(field) return function(value)
+        local ok, message = engine:CustomVoiceSetIdentity(field, value)
+        if not ok and message then engine.Print("|cffff8800" .. message .. "|r") end
+    end end
+    local function GetStory(field) return function() return CV()[field] or "" end end
+    s.upbringing = CreateDropdown(f, SIMPLE_STORY_WIDTH, UI.UpbringingOptions, GetStory("upbringing"), SetStory("upbringing"))
+    CreateRow(f, "Upbringing:", -278, s.upbringing)
+    s.trait = CreateDropdown(f, SIMPLE_STORY_WIDTH, UI.TraitOptions, GetStory("trait"), SetStory("trait"))
+    CreateRow(f, "Defining trait:", -306, s.trait)
+    s.clan = CreateDropdown(f, SIMPLE_STORY_WIDTH, UI.ClanOptions, GetStory("clan"), SetStory("clan"))
+    CreateRow(f, "Clan or people:", -334, s.clan)
+    s.home = CreateGroupedDropdown(f, SIMPLE_STORY_WIDTH, UI.HometownGroups, GetStory("hometown"), SetStory("hometown"))
+    CreateRow(f, "Hometown:", -362, s.home)
+    s.allegiance = CreateDropdown(f, SIMPLE_STORY_WIDTH, UI.AllegianceOptions,
+        function() return CV().allegiance or "Independent" end,
+        function(value) SetStory("allegiance")(value ~= "Independent" and value or nil) end)
+    CreateRow(f, "Allegiance:", -390, s.allegiance)
+
+    CreateSectionHeader(f, "How You Talk", -424)
     s.chatty = CreateDropdown(f, DROPDOWN_WIDTH, function()
             local options = {
                 { value = "QUIET", text = "Quiet (a line every few fights)" },
@@ -3607,7 +3879,7 @@ function UI:CreateSimplePanel()
             for key, v in pairs(preset) do MonologueDB[key] = v end
             if engine.ResetPullPacing then pcall(engine.ResetPullPacing, engine) end
         end)
-    CreateRow(f, "How chatty?", -304, s.chatty)
+    CreateRow(f, "How chatty?", -440, s.chatty)
     s.route = CreateDropdown(f, DROPDOWN_WIDTH, {
             { value = "LOUD", text = "Out loud, in /say" },
             { value = "LOCAL", text = "Only in my own chat window" },
@@ -3617,43 +3889,43 @@ function UI:CreateSimplePanel()
             MonologueDB.strictSafeMode = value == "LOCAL"
             if value == "LOUD" then MonologueDB.backgroundSpeech = "QUEUE" end
         end)
-    CreateRow(f, "Lines go:", -336, s.route)
+    CreateRow(f, "Lines go:", -468, s.route)
     s.taunts = CreateDropdown(f, DROPDOWN_WIDTH, {
             { value = "OFF", text = "Off" }, { value = "CIVIL", text = "Civil (an honest rivalry)" },
             { value = "ROUGH", text = "Rough (trash talk)" }, { value = "SAVAGE", text = "Savage (race nicknames)" },
         },
         function() return CV().taunts or "OFF" end,
         function(value) engine:CustomVoiceSetIdentity("taunts", value) end)
-    CreateRow(f, "Taunt the other faction:", -368, s.taunts)
+    CreateRow(f, "Taunt the other faction:", -496, s.taunts)
     local buttonsLabel = CreateLabel(f, "On-screen buttons:")
-    buttonsLabel:SetPoint("TOPLEFT", LEFT, -406)
-    s.cry = CreateCheckbox(f, "Battle Cry", -400,
+    buttonsLabel:SetPoint("TOPLEFT", LEFT, -532)
+    s.cry = CreateCheckbox(f, "Battle Cry", -526,
         function() return MonologueDB.buttonShown end,
         function(value) UI:SetCryButtonShown(value) end)
-    s.greet = CreateCheckbox(f, "Greet", -400,
+    s.greet = CreateCheckbox(f, "Greet", -526,
         function() return MonologueDB.greetButtonShown end,
         function(value) UI:SetGreetButtonShown(value) end)
-    s.taunt = CreateCheckbox(f, "Taunt", -400,
+    s.taunt = CreateCheckbox(f, "Taunt", -526,
         function() return MonologueDB.tauntButtonShown end,
         function(value) UI:SetTauntButtonShown(value) end)
-    s.say = CreateCheckbox(f, "Say", -400,
+    s.say = CreateCheckbox(f, "Say", -526,
         function() return MonologueDB.sayButtonShown end,
         function(value) UI:SetSayButtonShown(value) end)
     for i, cb in ipairs({ s.cry, s.greet, s.taunt, s.say }) do
         cb:ClearAllPoints()
-        cb:SetPoint("TOPLEFT", CONTROL_X - 4 + (i - 1) * 88, -400)
+        cb:SetPoint("TOPLEFT", CONTROL_X - 4 + (i - 1) * 104, -526)
     end
 
-    CreateSectionHeader(f, "Try Your Accent", -442)
+    CreateSectionHeader(f, "Try Your Accent", -562)
     s.test = CreateFrame("EditBox", nil, f, "InputBoxTemplate")
     s.test:SetSize(300, 28)
-    s.test:SetPoint("TOPLEFT", LEFT + 6, -460)
+    s.test:SetPoint("TOPLEFT", LEFT + 6, -578)
     s.test:SetAutoFocus(false)
     s.test:SetMaxLetters(255)
     s.test:SetText("Hello friend, do you want a beer?")
     s.test:SetScript("OnEscapePressed", s.test.ClearFocus)
     s.out = CreateLabel(f, "|cff888888Type a line and press Translate.|r", "GameFontHighlightSmall")
-    s.out:SetPoint("TOPLEFT", LEFT, -494)
+    s.out:SetPoint("TOPLEFT", LEFT, -610)
     s.out:SetWidth(PANEL_WIDTH - LEFT * 2)
     s.out:SetHeight(36)
     s.out:SetJustifyV("TOP")
@@ -3671,8 +3943,7 @@ function UI:CreateSimplePanel()
     testBtn:SetPoint("LEFT", s.test, "RIGHT", 10, 0)
     s.test:SetScript("OnEnterPressed", RunTest)
 
-    local more = CreateLabel(f, "|cff888888Where you speak, chat channels, your own lines, word swaps, clan and hometown, "
-        .. "quirks, rivals and more are under Show all options.|r", "GameFontHighlightSmall")
+    local more = CreateLabel(f, "|cff888888Your own lines, word swaps, races you like or don't, quirks and more: Show all options.|r", "GameFontHighlightSmall")
     more:SetPoint("BOTTOMLEFT", LEFT, 52)
     more:SetWidth(PANEL_WIDTH - LEFT * 2)
     more:SetWordWrap(true)
@@ -3690,7 +3961,12 @@ function UI:RefreshSimple()
     local s = self.Simple
     if not s or not self.SimpleFrame or not self.SimpleFrame:IsShown() or not MonologueDB then return end
     for _, cb in ipairs({ s.enabled, s.ic, s.cry, s.greet, s.taunt, s.say }) do cb:Refresh() end
-    for _, dd in ipairs({ s.persona, s.temper, s.accent, s.mood, s.chatty, s.route, s.taunts }) do dd:Refresh() end
+    -- A hometown typed on My Voice isn't in the list: show it all the same
+    local _, listed = MonologueEngine:GetHometown()
+    local home = (MonologueEngine:GetCustomVoice() or {}).hometown
+    if s.home.SetDefaultText then s.home:SetDefaultText(home and not listed and home or "None") end
+    for _, dd in ipairs({ s.persona, s.temper, s.accent, s.mood, s.upbringing, s.trait, s.clan, s.home, s.allegiance,
+        s.chatty, s.route, s.taunts }) do dd:Refresh() end
     if not s.companion:HasFocus() then
         local cv = MonologueEngine:GetCustomVoice()
         s.companion:SetText(cv and cv.companion or "")
@@ -3772,7 +4048,7 @@ function UI:CreateStoryPopup()
     f.text = text
 
     -- "Go on": the next line of the story being told (and "Tell one" when there's nothing to pick)
-    local tell = CreateButton(f, "Go on", 110, function()
+    local tell = CreateButton(f, "Go on", 140, function()
         MonologueEngine:TellStoryStep()
         UI:RefreshStoryPopup()
     end)
@@ -3906,7 +4182,12 @@ function UI:RefreshStoryPopup()
     f.label = f.tell:GetText()
     self:UpdateStoryButton()
     if spot == "answer" and not index then f.tell:LockHighlight() else f.tell:UnlockHighlight() end
-    f:SetSize(picking and 292 or 290, picking and (40 + #list * 26) or 62)
+    local top = 10 + math.max(12, math.ceil(f.text:GetStringHeight())) + 8
+    for i, b in ipairs(f.choices) do
+        b:ClearAllPoints()
+        b:SetPoint("TOPLEFT", 10, -top - (i - 1) * 26)
+    end
+    f:SetSize(picking and 292 or 290, top + (picking and #list * 26 + 8 or 30))
     f:Show()
 end
 
@@ -4005,7 +4286,7 @@ function UI:CreateStoriesPanel()
     st.body = body
     st.count = CreateLabel(f, "", "GameFontHighlightSmall")
     st.count:SetPoint("TOPLEFT", LEFT, -646)
-    st.count:SetWidth(width)
+    OneLine(st.count, width)
     st.count:SetJustifyH("LEFT")
 
     st.save = CreateButton(f, "Save", 80, function()
@@ -4088,7 +4369,7 @@ function UI:RefreshStories()
             row:SetSize(st.list:GetWidth(), STORY_ROW_HEIGHT)
             row.text = CreateLabel(row, "", "GameFontHighlight")
             row.text:SetPoint("LEFT", 4, 0)
-            row.text:SetWidth(260)
+            OneLine(row.text, st.list:GetWidth() - 190)
             row.text:SetJustifyH("LEFT")
             row.del = CreateButton(row, "Delete", 60, nil)
             row.del:SetPoint("RIGHT", 0, 0)

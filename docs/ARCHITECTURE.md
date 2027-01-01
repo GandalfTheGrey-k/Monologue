@@ -18,6 +18,10 @@ On top of that: at most one public line every 6 seconds (`Tune.SEND_MIN_GAP`), a
 | `Monologue_v.1.toc` | Load order and saved variables |
 | `Monologue_Core.lua` | The engine: events, profile building, line picking, speech routing, comms, journal, dungeons, stories, slash commands |
 | `engine/Awareness.lua` | Where you are and what you're doing: territory, zone and landmark lines, raids, the quest log, NPCs by name or role. Loaded right after Core; hooks into `Engine:Context`, `ContextPool`, `PickSomething`, `TauntCreature` and `FigureAt` |
+| `engine/Memory.lua` | Which lines have been used, per pool, kept across logins (`MonologueCharDB.UsedLines`). `GetShuffledLine` leaves them out when it deals a deck. |
+| `engine/Mood.lua` | The drifting mood: events add points (`Engine:MoodEvent`), points wear off, `GetMood` asks `DriftingMood`. |
+| `engine/Choices.lua` | Pick from three. `PeekLine` runs a button's own code with `State.Choosing` set: nothing is drawn, spent or said, and `Speak` hands the finished line back. `SayChoice` says it. |
+| `engine/Bubbles.lua` | Quiet party bubbles: `Speak`'s route for automatic lines when they're on, and the `U` addon message. |
 | `Monologue_Translator.lua` | The accent: hooks the chat box, translates what you type and what Monologue says, live preview |
 | `Monologue_Words.lua` | Typo fixes for typed chat |
 | `Monologue_RPBridge.lua` | Fills `{tokens}` in lines (`{target}`, `{zone}`, `{boss}`...), reads Total RP 3 / MSP names |

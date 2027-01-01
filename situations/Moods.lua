@@ -2,7 +2,8 @@
     Monologue Data Module: Moods
     PURE DATA TABLE.
 
-    A mood is how your character feels today (/mono mood, or the My Voice tab). While a mood
+    A mood is how your character feels today (/mono mood, or the My Voice tab), or it drifts
+    with how the day goes ("Let it drift", engine/Mood.lua). While a mood
     is set, about 40% of greetings, idle chatter, kill lines and low-health lines come from
     its pool below; the rest stay your normal voice. Moods also nudge how chatty you are
     (Weary and Grim speak a little less, Cheerful a little more).
@@ -31,6 +32,11 @@ MonologueEngine.Data.MoodLines = {
             "Keep your voice down, {target}.",
             "Trouble on the road, {target}.",
             "Don't stop for long, {target}.",
+            "Be careful who you walk with, {target}.",
+            "I'd say good day, {target}. I won't lie to you.",
+            "Say your goodbyes early, {target}. It saves time.",
+            "Nobody's safe out here, {target}. You included.",
+            "We've lost good people, {target}. Stay near.",
         },
         Idle = {
             "Every road out here ends in a grave. Most of them, anyway.",
@@ -45,6 +51,11 @@ MonologueEngine.Data.MoodLines = {
             "There's always another one.",
             "The crows are watching.",
             "Rain's coming. And worse.",
+            "I keep counting who's left.",
+            "Names. Too many names to remember now.",
+            "Fresh graves in {zone}. I didn't look at the stones.",
+            "No songs tonight. Not after this.",
+            "Whoever said it gets easier never buried anyone.",
         },
         Kill = {
             "One less.",
@@ -59,6 +70,11 @@ MonologueEngine.Data.MoodLines = {
             "That's the job.",
             "It had to be done.",
             "Silence. For now.",
+            "That won't bring anyone back.",
+            "Dead. I feel nothing. That worries me.",
+            "For the ones who didn't make it.",
+            "Leave it for the crows.",
+            "Cold work on a cold day.",
         },
         LowHP = {
             "Not like this.",
@@ -73,6 +89,11 @@ MonologueEngine.Data.MoodLines = {
             "Hold the line. Even me.",
             "So this is how it goes.",
             "Not yet. Not yet.",
+            "I can see where this is going.",
+            "If this is my grave, dig it deep.",
+            "The dead are making room for me.",
+            "Go on without me if you must.",
+            "I always knew it'd be a place like this.",
         },
     },
     Weary = {
@@ -89,6 +110,11 @@ MonologueEngine.Data.MoodLines = {
             "Hello, {target}. Don't make me walk anywhere.",
             "Got anything hot to drink, {target}?",
             "Oh. Hi. Long night.",
+            "You look rested, {target}. I hate you for it.",
+            "Is that you, {target}? My eyes aren't what they were this morning.",
+            "Talk slowly, {target}. I'm nearly asleep.",
+            "I'd wave, {target}, but my arm's too heavy.",
+            "Wake me if it's important, {target}.",
         },
         Idle = {
             "I could sleep standing up.",
@@ -103,6 +129,11 @@ MonologueEngine.Data.MoodLines = {
             "I'd kill for a hot bath.",
             "Is the next town close? Say yes.",
             "My eyes keep closing on their own.",
+            "I've been knocked down enough for one day.",
+            "Whose idea was it to walk?",
+            "When did I last sit down? I can't remember.",
+            "My shadow looks tired too.",
+            "All I can think about is a chair.",
         },
         Kill = {
             "Finally.",
@@ -117,6 +148,11 @@ MonologueEngine.Data.MoodLines = {
             "That's the last for a while.",
             "Fine. It's dead. I'm nearly.",
             "Somebody else take the next.",
+            "Please tell me that was the only one.",
+            "I'd cheer, but I haven't the breath.",
+            "You fall down, I'd like to sit down.",
+            "Dead. Lucky thing gets to lie there.",
+            "My arm's going to hurt tomorrow. It hurts now.",
         },
         LowHP = {
             "Too tired for this.",
@@ -131,6 +167,11 @@ MonologueEngine.Data.MoodLines = {
             "Body's giving up before I am.",
             "Give me a moment. Please.",
             "Just tired. And bleeding.",
+            "Dying again. I haven't the energy.",
+            "If I lie down, I'm not getting up.",
+            "My arms won't lift.",
+            "Everything's gone heavy.",
+            "Let me catch my breath, you brute.",
         },
     },
     Cheerful = {
@@ -147,6 +188,11 @@ MonologueEngine.Data.MoodLines = {
             "Hello hello, {target}.",
             "Oh, {target}. You've made my day.",
             "Come and sit, {target}. I've news.",
+            "There's that face, {target}! Share my bread?",
+            "You've caught me in a good mood, {target}.",
+            "What a day to run into you, {target}!",
+            "I was just thinking this day needed company, {target}.",
+            "Pull up a rock, {target}. I'm buying, once we find a tavern.",
         },
         Idle = {
             "What a day for it.",
@@ -161,6 +207,11 @@ MonologueEngine.Data.MoodLines = {
             "I'd whistle, but you'd all complain.",
             "Good boots, good weather, good friends.",
             "Can't help smiling today.",
+            "I've eaten, I've slept, and nobody's chasing me.",
+            "Luck's with me today. I'm not asking why.",
+            "If I had a drum, I'd be playing it.",
+            "Everything's going right. Should I worry? No.",
+            "Remind me of today when it's raining.",
         },
         Kill = {
             "Ha! Got it!",
@@ -175,6 +226,11 @@ MonologueEngine.Data.MoodLines = {
             "There we are. Tidy.",
             "Well, that went nicely.",
             "Ha. Couldn't have gone better.",
+            "Did everyone see that one?",
+            "I could do this all afternoon.",
+            "No hard feelings, down there.",
+            "My good luck's holding.",
+            "Worth getting up for, that was.",
         },
         LowHP = {
             "Ow. Well, that's a scratch.",
@@ -189,6 +245,11 @@ MonologueEngine.Data.MoodLines = {
             "Heh. That'll leave a story.",
             "I'm fine. Really. Mostly.",
             "Ouch. Right, carry on.",
+            "It was such a nice day, too!",
+            "I had plans for this evening!",
+            "You've bled on my good mood!",
+            "I've still got lunch to finish!",
+            "Not even this is spoiling my day!",
         },
     },
     Fierce = {
@@ -205,6 +266,11 @@ MonologueEngine.Data.MoodLines = {
             "You're late, {target}. The fight won't wait.",
             "Stay sharp, {target}. Stay close.",
             "Good. Another blade.",
+            "I'm not done fighting yet, {target}. Coming?",
+            "Smell that, {target}? That's a fight, not far off.",
+            "My blade's still warm, {target}.",
+            "Keep up if you can, {target}.",
+            "We could take anything today, {target}.",
         },
         Idle = {
             "Come on. Something come at me.",
@@ -219,6 +285,11 @@ MonologueEngine.Data.MoodLines = {
             "My axe is getting bored.",
             "I need to hit something.",
             "Restless. Always restless.",
+            "Nothing in {zone} can stop me today.",
+            "I can still hear the last fight ringing.",
+            "Standing still is harder than fighting.",
+            "Somewhere out there is something big enough.",
+            "My hands haven't stopped shaking. The good kind.",
         },
         Kill = {
             "Who's next?",
@@ -233,6 +304,11 @@ MonologueEngine.Data.MoodLines = {
             "Who wants to be next?",
             "Hardly started.",
             "That's one. I want ten.",
+            "Leave some for me, they said. No.",
+            "I've lost count. Good.",
+            "You were brave. It didn't help.",
+            "Keep them coming!",
+            "That one barely slowed me down.",
         },
         LowHP = {
             "Is that all?",
@@ -247,6 +323,11 @@ MonologueEngine.Data.MoodLines = {
             "Blood's nothing. Keep coming.",
             "I've bled more for less.",
             "That's it? Pathetic.",
+            "Now it's a fight!",
+            "I can do this on one leg!",
+            "You'll need a bigger army!",
+            "I've killed worse than you half dead!",
+            "My blood, your grave!",
         },
     },
 }

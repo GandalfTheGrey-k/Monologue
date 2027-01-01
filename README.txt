@@ -1,4 +1,4 @@
-MONOLOGUE  -  version 0.1.7.1 (alpha)
+MONOLOGUE  -  version 0.1.8.0 (alpha)
 A roleplay voice addon for WoW Forever
 
 Your character talks on their own. They say a line when they pull with a big move (Charge,
@@ -29,6 +29,16 @@ UPDATING
        https://github.com/GandalfTheGrey-k/Monologue/releases/latest
 4. Extract it into AddOns as in INSTALLING, start the game, and type /mono version.
 
+
+NEW IN 0.1.8.0
+--------------
+- About 1,900 new lines for zones, named places, famous quests and well-known NPCs.
+- Pick from three lines: a keybind or /mono pick shows three, click the one to say.
+- Moods that drift with your day, and quiet party bubbles (both optional).
+- Lines you've used stay used after a reload or logging out.
+- Make a whole character in the simple view: upbringing, trait, clan, hometown, allegiance.
+- Every race has its own dropdown for how you treat them.
+- Greet and Say Something always have something for strangers. Menu text fits its boxes.
 
 NEW IN 0.1.7.1
 --------------
@@ -265,7 +275,10 @@ SLASH COMMANDS
   /mono sendkey <enter|shift|ctrl>  translate on Enter, or only on Shift/Ctrl+Enter
   /mono ic | ooc     in character / out of character (also a keybind)
   /mono keep <word>  a word that is never translated (/mono unkeep removes it)
-  /mono mood <grim|weary|cheerful|fierce|off>   how your character feels today
+  /mono mood <grim|weary|cheerful|fierce|drift|off>   how your character feels today
+                     (drift: it follows how the day goes)
+  /mono pick         choose from three lines for your target or the moment (also a keybind)
+  /mono bubbles <on|off>   automatic lines only for you and Monologue users in your group
   /mono say <kind> [chance]   a line on demand, for macros, e.g. "/mono say interrupt 30"
                      (idle, kill, pull, hurt, interrupt, heal, defend, greet, cry)
   /mono map <spell> <kind>   what kind of move a spell is (attack, burst, defend,
